@@ -1,0 +1,32 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadsall'}) %><%- include('../partials/lead-style') %>
+<% var name = function (i) { var c = callers.find(function (x) { return x.id === i; }); return c ? c.name : 'Nobody yet'; };
+   var to = function (st) { var p = new URLSearchParams(); if (q) p.set('q', q); if (st) p.set('status', st); if (source) p.set('source', source); if (who) p.set('who', 'me'); var s = p.toString(); return '/portal/admin/leads/all' + (s ? '?' + s : ''); };
+   var all = Object.keys(counts).reduce(function (n, k) { return n + counts[k]; }, 0); %>
+<div class="wrap">
+<div class="ld-head"><div><h1>All leads</h1><p>Everybody from our website, ads and WhatsApp, and where each one stands.</p></div>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/leads.csv">Download list</a><a class="btn btn-purple" href="/portal/admin/leads/add">Add leads</a></div></div>
+<%- include('../partials/lead-live') %>
+<nav class="ld-chips" aria-label="Status"><a href="<%= to('') %>" class="<%= status ? '' : 'on' %>"<%- status ? '' : ' aria-current="true"' %>>Everyone <b><%= all %></b></a>
+<% Object.keys(L.STATUSES).forEach(function (k) { %><a href="<%= to(k) %>" class="<%= status === k ? 'on' : '' %>"<%- status === k ? ' aria-current="true"' : '' %>><%= L.STATUSES[k] %> <b><%= counts[k] || 0 %></b></a><% }) %></nav>
+<form class="ld-find" action="/portal/admin/leads/all">
+  <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
+  <input name="q" type="search" aria-label="Name, phone or campaign" placeholder="Name, phone or campaign" value="<%= q %>">
+  <select name="source" aria-label="Where from"><option value="">From everywhere</option><% Object.keys(L.SOURCES).forEach(function (k) { %><option value="<%= k %>"<%= source === k ? ' selected' : '' %>><%= L.SOURCES[k] %></option><% }) %></select>
+  <select name="who" aria-label="Caller"><option value="">Every caller</option><option value="me"<%= who ? ' selected' : '' %>>Only mine</option></select>
+  <button class="btn btn-purple" type="submit">Show</button>
+</form>
+<div id="live">
+<p class="muted"><%= count > rows.length ? 'Showing the newest ' + rows.length + ' of ' + count + '. Search to find an older one.' : count + (count === 1 ? ' lead' : ' leads') %><% if (q || source || who || status) { %>. <a href="/portal/admin/leads/all">Clear the filters</a><% } %></p>
+<% if (rows.length) { %>
+<div class="card" style="padding:0;overflow-x:auto"><table>
+<tr><th>Name</th><th>Phone or email</th><th>From</th><th>Status</th><th>Next call</th><th>Caller</th></tr>
+<% rows.forEach(function (l) { %><tr data-lead="<%= l.id %>">
+  <td><span style="display:flex;align-items:center;gap:12px"><span class="ld-av src-<%= l.source %>" style="width:38px;height:38px" aria-hidden="true"><%= l.name.trim().charAt(0).toUpperCase() %></span><span><a href="/portal/admin/leads/<%= l.id %>"><b><%= l.name %></b></a><% if (l.city) { %><br><span class="muted"><%= l.city %></span><% } %></span></span></td>
+  <td><% if (l.phone) { %><a href="tel:<%= l.phone %>"><%= l.phone %></a><% } else { %><a href="mailto:<%= l.email %>"><%= l.email %></a><% } %></td>
+  <td><span class="ld-src <%= l.source %>"><%= L.SOURCES[l.source] %></span><% if (l.campaign) { %><br><span class="muted"><%= l.campaign %></span><% } %></td>
+  <td><span class="st <%= l.status %>"><%= L.STATUSES[l.status] %></span></td>
+  <td><%= l.status === 'new' ? 'Now' : l.nextCallOn ? new Date(l.nextCallOn + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + (l.nextCallAt ? ', ' + l.nextCallAt : '') : 'None' %></td><td><%= name(l.assignedTo) %></td></tr>
+<% }) %></table></div>
+<% } else { %><div class="ld-empty">No lead matches this. <a href="/portal/admin/leads/all">See everyone</a></div><% } %>
+</div>
+</div></body></html>

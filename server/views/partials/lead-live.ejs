@@ -1,0 +1,54 @@
+<%# Keeps the part of the page marked id="live" up to date: every 45 seconds the
+    same page is asked for again and only that part is swapped. Nothing is
+    swapped while somebody is typing or choosing in it, or marking text. %>
+<div class="ld-live"><span class="dot" aria-hidden="true"></span><span id="liveSay">New leads appear here by themselves, every 45 seconds.</span>
+  <button type="button" id="liveNow">Refresh now</button><button type="button" id="liveStop" aria-pressed="false">Pause</button></div>
+<div id="liveNew" class="alert ok" role="status" hidden></div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var EVERY = 45000, say = document.getElementById('liveSay'), news = document.getElementById('liveNew'), stop = document.getElementById('liveStop'), line = say.parentNode;
+  var paused = false, busy = false, last = Date.now(), added = {}, title = document.title;
+  function leads(root) { var o = {}; root.querySelectorAll('[data-lead]').forEach(function (e) { o[e.dataset.lead] = e; }); return o; }
+  function inUse() {
+    var live = document.getElementById('live'), a = document.activeElement, sel = window.getSelection();
+    return live.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || sel && !sel.isCollapsed && live.contains(sel.anchorNode);
+  }
+  function mark() { var now = leads(document); Object.keys(added).forEach(function (k) { if (now[k]) now[k].classList.add('is-new'); }); }
+  function go(asked) {
+    if (busy) return; busy = true;
+    fetch(location.href, { headers: { 'X-Live': '1' }, cache: 'no-store' }).then(function (r) {
+      if (r.redirected && /signin/.test(r.url)) { paused = true; throw new Error('You are signed out. Sign in again to see new leads.'); }
+      if (!r.ok) throw new Error('No connection. Trying again soon.');
+      return r.text();
+    }).then(function (html) {
+      if (!asked && inUse()) return;
+      var doc = new DOMParser().parseFromString(html, 'text/html'), next = doc.getElementById('live'), live = document.getElementById('live');
+      if (!next) throw new Error('No connection. Trying again soon.');
+      var was = leads(live), a = document.activeElement, href = live.contains(a) && a.getAttribute('href');
+      Object.keys(leads(next)).forEach(function (k) { if (!was[k]) added[k] = 1; });
+      live.innerHTML = next.innerHTML; mark();
+      if (window.stackTables) window.stackTables(live);
+      if (href) { var back = [].find.call(live.querySelectorAll('a'), function (x) { return x.getAttribute('href') === href; }); if (back) back.focus({ preventScroll: true }); }
+      /* The counts on the status buttons and in the side bar too. */
+      var side = doc.getElementById('side');
+      ['.ld-chips a', '#side summary'].forEach(function (q) { var to = doc.querySelectorAll(q); document.querySelectorAll(q).forEach(function (x, i) { if (to[i] && to[i].innerHTML !== x.innerHTML) x.innerHTML = to[i].innerHTML; }); });
+      if (side) document.querySelectorAll('#side li a').forEach(function (x) { var y = [].find.call(side.querySelectorAll('li a'), function (z) { return z.getAttribute('href') === x.getAttribute('href'); }); if (y && y.innerHTML !== x.innerHTML) x.innerHTML = y.innerHTML; });
+      var n = Object.keys(added).length;
+      news.hidden = !n; if (n) news.textContent = n + (n === 1 ? ' new lead has' : ' new leads have') + ' come in since you opened this page.';
+      document.title = (n ? '(' + n + ') ' : '') + title;
+      last = Date.now(); line.classList.remove('bad'); tell();
+    }).catch(function (e) { line.classList.add('bad'); say.textContent = e.message.indexOf('fetch') > -1 ? 'No connection. Trying again soon.' : e.message; last = Date.now(); })
+      .then(function () { busy = false; });
+  }
+  function tell() {
+    if (line.classList.contains('bad')) return;
+    var s = Math.round((Date.now() - last) / 1000);
+    say.textContent = paused ? 'Paused. New leads are not shown until you go on.' : 'Updated ' + (s < 5 ? 'just now' : s + ' seconds ago') + '. New leads appear by themselves every 45 seconds.';
+  }
+  setInterval(function () { if (document.hidden) return; if (!paused && Date.now() - last >= EVERY) go(false); else tell(); }, 5000);
+  /* Coming back to this tab after a while: do not show an old list. */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !paused && Date.now() - last >= EVERY) go(false); });
+  document.getElementById('liveNow').addEventListener('click', function () { go(true); });
+  stop.addEventListener('click', function () { paused = !paused; stop.setAttribute('aria-pressed', String(paused)); stop.textContent = paused ? 'Go on' : 'Pause'; line.classList.remove('bad'); line.classList.toggle('off', paused); if (paused) tell(); else go(true); });
+});
+</script>

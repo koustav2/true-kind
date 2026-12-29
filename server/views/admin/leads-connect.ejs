@@ -1,0 +1,38 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadscon'}) %><%- include('../partials/lead-style') %>
+<div class="wrap">
+<div class="ld-head"><div><h1>Facebook and Instagram</h1><p>Connect once, and everyone who fills in the form on your ad appears under Calls to make within seconds.</p></div></div>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
+<% if (problem) { %><div class="alert err">The last lead could not be read. <%= problem %> Facebook tries again by itself. If this stays, make a new Page access token and save it below.</div><% } %>
+<div class="of-state"><span class="ld-av" style="background:<%= s.page ? '#3b7a00' : '#1668d9' %>;border-radius:13px"><%- include('../partials/icon', { name: 'link' }) %></span><div style="flex:1 1 260px"><strong><%= s.page ? 'Connected to ' + s.page : 'Not connected yet' %></strong><span><%= s.page ? (last ? 'Last lead: ' + last.name + ', ' + last.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'No lead has arrived yet.') : 'Until then, download the leads from Facebook and add the file.' %></span></div>
+  <% if (s.page) { %><form method="post" action="/portal/admin/leads/connect"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" onclick="return confirm('Stop receiving leads from Facebook and Instagram?')">Disconnect</button></form>
+  <% } else { %><a class="btn btn-ghost" href="/portal/admin/leads/add">Add a file</a><% } %></div>
+<div class="ld-cols main">
+<div class="ld-card">
+  <div class="ld-cap" style="--c:#1668d9"><span class="sq"><%- include('../partials/icon', { name: 'globe' }) %></span><h2>Step 1: in Facebook, once</h2></div>
+  <ol class="of-steps">
+    <li>At <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> create an app of the type Business.</li>
+    <li>Add the product Webhooks, choose <strong>Page</strong>, and enter these two:
+      <span class="of-copy" style="margin:8px 0"><input id="fbUrl" readonly aria-label="Callback URL" value="<%= hook %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#fbUrl">Copy</button></span>
+      <span class="of-copy"><input id="fbTok" readonly aria-label="Verify token" value="<%= s.verifyToken %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#fbTok">Copy</button></span></li>
+    <li>Subscribe to the field <strong>leadgen</strong>.</li>
+    <li>In Business settings make a system user, give it your Page, and create a Page access token with <strong>leads_retrieval</strong>, <strong>pages_show_list</strong>, <strong>pages_manage_metadata</strong> and <strong>pages_read_engagement</strong>.</li>
+    <li>Switch the app to Live. Facebook may ask for a review before it sends real leads.</li>
+  </ol>
+  <p class="of-hint">This needs the website to be online at its https address. It cannot be tried on a local computer.</p>
+</div>
+<form method="post" action="/portal/admin/leads/connect" class="ld-card" autocomplete="off"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'key' }) %></span><h2>Step 2: here</h2></div>
+  <label for="c-sec">App secret</label><input id="c-sec" name="appSecret" type="password" maxlength="120" autocomplete="new-password"><p class="of-hint"><%= s.hasSecret ? 'Saved. Leave empty to keep it.' : 'In your app: App settings, Basic.' %></p>
+  <label for="c-tok">Page access token</label><input id="c-tok" name="pageToken" type="password" maxlength="600" autocomplete="new-password"><p class="of-hint"><%= s.hasToken ? 'Saved. Leave empty to keep it.' : 'The long text from step 4.' %></p>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Check and connect</button></div>
+</form>
+</div>
+<form method="post" action="/portal/admin/leads/connect" class="ld-card" style="margin-top:20px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="ld-cap" style="--c:#3b7a00"><span class="sq"><%- include('../partials/icon', { name: 'phone' }) %></span><h2>What to say on the call</h2></div>
+  <p>Shown to the caller beside every lead, in the language they choose.</p>
+  <div class="ld-lang" role="group" aria-label="Language"><% langs.forEach(function (g) { %><button type="button" data-lang-set="<%= g.key %>" lang="<%= g.key %>" aria-pressed="<%= g.key === 'en' %>"><%= g.label %></button><% }) %></div>
+  <% langs.forEach(function (g) { %><div data-lang="<%= g.key %>"<%- g.key === 'en' ? '' : ' hidden' %>><label for="c-<%= g.key %>">Words in <%= g.name || g.label %></label><textarea id="c-<%= g.key %>" lang="<%= g.key %>" name="<%= g.field %>" rows="11" maxlength="3000"><%= g.script %></textarea></div><% }) %>
+  <p class="of-hint">{name} and {source} are filled in for each lead. Empty a box and save to get our words back. All three languages are saved together.</p>
+  <div class="of-acts"><button class="btn btn-purple" name="do" value="script">Save the words</button></div>
+</form>
+</div></body></html>

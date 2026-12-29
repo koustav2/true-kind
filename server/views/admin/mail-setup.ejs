@@ -1,0 +1,28 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'mailsetup'}) %><%- include('../partials/office-style') %>
+<div class="wrap">
+<h1>Mail setup</h1>
+<p class="of-lead">The email account that sends the thank-you and welcome letters.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
+<div class="of-state"><div><strong><%= ready ? 'Emails go out from ' + s.fromEmail : 'Not set up yet' %></strong><span><%= ready ? 'Send yourself a test after every change.' : 'Letters that could not go out are kept under Sent emails, and you can send them later.' %></span></div>
+  <% if (ready) { %><form method="post" action="/portal/admin/mail/setup" class="of-copy"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input name="to" type="email" required aria-label="Send a test to" value="<%= me %>" style="background:#fff"><button class="btn btn-purple btn-sm" name="do" value="test">Send a test</button></form><% } %></div>
+<style>.ms-more{margin-top:20px;border:1px solid var(--rule);border-radius:14px}.ms-more summary{min-height:50px;padding:13px 18px;font-weight:600;cursor:pointer}.ms-more>div{padding:0 18px 18px}</style>
+<div class="of-two">
+<form method="post" action="/portal/admin/mail/setup" class="of-form" autocomplete="off"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <label for="s-from">Email address *</label><input id="s-from" name="fromEmail" type="email" required maxlength="160" value="<%= s.fromEmail || '' %>" placeholder="office@yourdomain.org"><p class="of-hint">Letters go out from this address.</p>
+  <label for="s-pass">Password<%= hasPass ? '' : ' *' %></label><input id="s-pass" name="pass" type="password" maxlength="200" autocomplete="new-password"<%= hasPass ? '' : ' required' %>><p class="of-hint"><%= hasPass ? 'A password is saved. Leave this empty to keep it.' : 'For Gmail this is the 16-letter app password.' %></p>
+  <details class="ms-more"<%= notice && !notice.ok ? ' open' : '' %>><summary>More settings (usually not needed)</summary><div>
+    <label for="s-pre">Who runs your email?</label>
+    <select id="s-pre"><option value="">Find out by itself</option><option value="smtp.gmail.com|465">Gmail or Google Workspace</option><option value="smtp.hostinger.com|465">Hostinger</option><option value="smtppro.zoho.in|465">Zoho Mail, India, own domain</option><option value="smtp.titan.email|465">Titan</option><option value="smtpout.secureserver.net|465">GoDaddy</option><option value="smtp.office365.com|587">Microsoft 365</option></select>
+    <div class="row"><div><label for="s-host">Mail server</label><input id="s-host" name="host" maxlength="120" value="<%= s.host || '' %>" spellcheck="false"></div><div><label for="s-port">Port</label><input id="s-port" name="port" type="number" min="1" max="65535" value="<%= s.port || '' %>"></div></div>
+    <label for="s-user">Username</label><input id="s-user" name="user" maxlength="160" autocomplete="off" value="<%= s.user && s.user !== s.fromEmail ? s.user : '' %>"><p class="of-hint">Empty: the email address above.</p>
+    <div class="row"><div><label for="s-name">Sender name</label><input id="s-name" name="fromName" maxlength="80" value="<%= s.fromName || org.name %>"></div><div><label for="s-rep">Replies go to</label><input id="s-rep" name="replyTo" type="email" maxlength="160" value="<%= s.replyTo || '' %>"></div></div>
+  </div></details>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Save and check</button></div>
+</form>
+<div><h2 class="of-h">If you use Gmail</h2>
+  <ol class="of-steps"><li>Your normal Gmail password does not work here. Google needs an app password.</li><li>Switch on 2-Step Verification in your Google account.</li><li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>, make one, and paste its 16 letters into Password.</li></ol>
+  <h2 class="of-h">So letters do not land in spam</h2><p>With your own domain, ask your email provider to switch on SPF and DKIM. Then send a test to a Gmail address and check where it arrives.</p></div>
+</div>
+</div>
+<script>document.getElementById('s-pre').addEventListener('change', function () { var v = this.value.split('|'); document.getElementById('s-host').value = v[0]; document.getElementById('s-port').value = v[1] || ''; });</script>
+</body></html>

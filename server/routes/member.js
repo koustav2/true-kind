@@ -3,11 +3,12 @@ const bcrypt = require('bcryptjs');
 const config = require('../config');
 const { requireLogin } = require('../middleware/auth');
 const { User, Donation, Certificate, CertificateIssue, FormConfig, UserAccess,
-        MembershipPayment, Notice, CertificateStyle, IdCardProfile } = require('../models');
+        MembershipPayment, Notice, IdCardProfile } = require('../models');
 const { Op } = require('sequelize');
-const { qrDataUrl, barcodeDataUrl } = require('../utils/codes');
+const { qrDataUrl } = require('../utils/codes');
 const verify = require('../utils/verify');
-const { receiptPdf, membershipReceiptPdf, certificatePdf } = require('../utils/pdf');
+const { receiptPdf, membershipReceiptPdf } = require('../utils/pdf');
+const certificates = require('../utils/certificates');
 const { idCardPdf, cardContext } = require('../utils/idcard');
 
 router.use(requireLogin);
@@ -65,8 +66,7 @@ router.get('/card', async (req, res) => {
   if (!req.user.membershipValid) return res.redirect('/portal/member');
   res.render('member/card', {
     title: 'Membership card',
-    qr: await qrDataUrl(verify.verifyUrl(req.user.memberId)),
-    barcode: await barcodeDataUrl(req.user.memberId)
+    qr: await qrDataUrl(verify.printUrl(req.user.memberId))
   });
 });
 /* The member downloading their own card gets THE SAME DOCUMENT the office
@@ -118,17 +118,15 @@ router.get('/certificate/:certId/:serial', async (req, res) => {
   if (!issuance) return res.status(404).render('error', { title: 'Not found', message: 'Certificate not found.' });
   res.render('member/certificate', {
     title: issuance.certificate.title, cert: issuance.certificate, issuance,
-    qr: await qrDataUrl(verify.verifyUrl(issuance.serial)),
-    barcode: await barcodeDataUrl(issuance.serial)
+    qr: await qrDataUrl(verify.printUrl(issuance.serial))
   });
 });
 router.get('/certificate/:certId/:serial/pdf', async (req, res) => {
   const issuance = await findIssue(req);
   if (!issuance) return res.status(404).send('Not found');
-  // Same design the admin sees — a member downloading their own certificate must
-  // not get a different-looking document from the one the office printed.
-  const style = await CertificateStyle.findOne({ where: { certificateId: issuance.certificateId } });
-  await certificatePdf(res, issuance.certificate, issuance, req.user, style ? style.template : 'navy');
+  // Same design and details the admin sees — a member downloading their own
+  // certificate must not get a different document from the one the office printed.
+  await certificates.print(res, issuance, req.user);
 });
 
 // 4. Receipts
@@ -137,8 +135,7 @@ router.get('/receipt/:id', async (req, res) => {
   if (!d) return res.status(404).render('error', { title: 'Not found', message: 'Receipt not found.' });
   res.render('member/receipt', {
     title: 'Donation receipt', d,
-    qr: await qrDataUrl(verify.verifyUrl(d.receiptNo)),
-    barcode: await barcodeDataUrl(d.receiptNo)
+    qr: await qrDataUrl(verify.printUrl(d.receiptNo))
   });
 });
 router.get('/receipt/:id/pdf', async (req, res) => {

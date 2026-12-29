@@ -93,8 +93,8 @@ const base = 'http://127.0.0.1:3995';
   check('the guest tab is titled New memberships', html.includes('New membership requests'));
   check('the unpaid registration is listed there', html.includes('Cash Payer'));
   check('...marked Unpaid', /Cash Payer[\s\S]{0,900}?pill warn">Unpaid/.test(html));
-  check('...with the record-payment form on the row',
-    html.includes(`action="/portal/admin/members/${cashUser.id}/membership"`));
+  check('...with a button that opens the payment popup for that person',
+    html.includes(`data-pay="${cashUser.id}"`) && html.includes('id="payPop"'));
   check('the payment form offers cash, bank, UPI and cheque',
     ['cash', 'bank', 'upi', 'cheque'].every(m => html.includes(`value="${m}"`)));
   check('the form does NOT offer "online" as a choice',
@@ -310,7 +310,7 @@ const base = 'http://127.0.0.1:3995';
   html = await (await get('/portal/admin/membership-receipts')).text();
   check('the membership receipts page renders', html.includes('Membership receipts'));
   check('...listing every payment', (html.match(/TKF-MR-/g) || []).length >= 3);
-  check('...both the cash and the online one', html.includes('Cash') && html.includes('Online (Razorpay)'));
+  check('...both the cash and the online one', /pill info">Cash</.test(html) && /pill ok">Online</.test(html));
   check('...and separating by-hand from gateway',
     html.includes('by hand') && html.includes('gateway'));
 

@@ -43,22 +43,24 @@ const SECTIONS = [
   { key: 'members',      label: 'Member list (read only)',
     help: 'Open the member list and member pages. Cannot deactivate anyone.' },
   { key: 'certificates', label: 'Certificates',
-    help: 'Issue, withdraw and print certificates, including visitor certificates.' },
+    help: 'Issue, email, withdraw and print certificates, including visitor certificates.' },
   { key: 'idcards',      label: 'ID cards',
     help: 'Fill in card details and print ID cards.' },
   /* Its own grant, NOT folded into certificates. An appointment letter carries
      salary and terms of employment; someone trusted to print training
-     certificates is not automatically someone who should see or set pay. */
+     certificates is not automatically someone who may appoint people. */
   { key: 'letters',      label: 'Appointment letters',
-    help: 'Write, issue and withdraw appointment letters. This includes setting the pay figure printed on them.' },
+    help: 'Write, issue and withdraw appointment letters.' },
   { key: 'donations',    label: 'Donations',
     help: 'See donations and record one taken offline.' },
+  { key: 'leads',        label: 'Donation leads',
+    help: 'Call the people from ads, website forms and WhatsApp, answer them and send donation links.' },
   { key: 'volunteers',   label: 'Volunteer applications',
     help: 'Work the volunteer queue and update statuses. Cannot create logins.' },
   { key: 'enquiries',    label: 'Contact enquiries',
     help: 'Read and update contact enquiries.' },
   { key: 'notices',      label: 'Notices',
-    help: 'Post and withdraw portal notices.' },
+    help: 'Post and withdraw portal notices. Sending them by email is for administrators only.' },
   { key: 'verification', label: 'Verification log',
     help: 'See which cards and certificates have been scanned.' },
   { key: 'reports',      label: 'Report downloads',
@@ -75,6 +77,12 @@ const SECTION_KEYS = SECTIONS.map(s => s.key);
 const ALLOW = [
   // The dashboard is visible to any manager — it is counts, nothing more.
   [null,           'GET',  /^\/$/],
+  // One list of open requests; the route shows only the queues they hold.
+  ['memberships',  'GET',  /^\/requests$/],
+  ['volunteers',   'GET',  /^\/requests$/],
+  ['leads',        'GET',  /^\/requests$/],
+  ['enquiries',    'GET',  /^\/requests$/],
+  ['members',      'GET',  /^\/find$/],
 
   ['memberships',  'GET',  /^\/members(\?.*)?$/],
   ['memberships',  'POST', /^\/members\/\d+\/membership$/],
@@ -92,8 +100,14 @@ const ALLOW = [
   ['certificates', 'GET',  /^\/certificates$/],
   ['certificates', 'GET',  /^\/certificates\/\d+$/],
   ['certificates', 'POST', /^\/certificates$/],
+  ['certificates', 'POST', /^\/certificates\/presets$/],
+  ['certificates', 'GET',  /^\/samples\/(cert|visitor)\/[a-z]+\.pdf$/],
   ['certificates', 'POST', /^\/certificates\/\d+\/issue$/],
   ['certificates', 'POST', /^\/certificates\/\d+\/style$/],
+  ['certificates', 'POST', /^\/certificates\/\d+\/preview$/],
+  ['certificates', 'GET',  /^\/certificates\/issued\/\d+$/],
+  ['certificates', 'POST', /^\/certificates\/issued\/\d+$/],
+  ['certificates', 'POST', /^\/certificates\/issued\/\d+\/send$/],
   ['certificates', 'GET',  /^\/certificates\/generate$/],
   ['certificates', 'GET',  /^\/certificates\/issued$/],
   ['certificates', 'POST', /^\/members\/\d+\/certificate$/],
@@ -115,9 +129,21 @@ const ALLOW = [
   ['letters',      'POST', /^\/appointments\/\d+\/restore$/],
 
   ['donations',    'GET',  /^\/donations$/],
+  ['donations',    'GET',  /^\/donation-report$/],
   ['donations',    'GET',  /^\/receipts$/],
+  ['donations',    'GET',  /^\/samples\/receipt\/[a-z]+\.pdf$/],
   ['donations',    'GET',  /^\/receipts\/[a-z-]+$/],
   ['donations',    'POST', /^\/donations\/offline$/],
+
+  ['donations',    'GET',  /^\/donation-links$/],
+  ['donations',    'POST', /^\/donation-links$/],
+  ['donations',    'POST', /^\/donation-links\/\d+\/toggle$/],
+  ['donations',    'GET',  /^\/donation-links\/\d+\/qr\.png$/],
+
+  // Connecting Facebook or WhatsApp is not here: it holds access tokens, so it is admin only.
+  ['leads',        'GET',  /^\/leads(\/(all|results|add|\d+))?$/],
+  ['leads',        'POST', /^\/leads(\/import|\/website)?$/],
+  ['leads',        'POST', /^\/leads\/\d+\/(call|update|link|whatsapp)$/],
 
   ['volunteers',   'GET',  /^\/volunteers$/],
   ['volunteers',   'POST', /^\/volunteers\/\d+\/status$/],

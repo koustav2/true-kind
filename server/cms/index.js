@@ -359,6 +359,11 @@ async function valuesForPage(SiteContent, pageName) {
 /* Apply a patch of {fieldId: value}. Only ids present in the registry are
    accepted, and each is validated by its own declared type. Returns which ids
    changed and any per-field errors, so the form can redisplay them in place. */
+function isOriginal(id, value) {
+  const field = BY_ID.get(id), flat = v => JSON.stringify(v == null ? '' : v).replace(/\\r/g, '');
+  return flat(value) === flat(coerce(field, field.default).value) || flat(value) === flat(field.default);
+}
+
 async function savePatch(SiteContent, pageName, patch) {
   /* One editor may cover more than one page (see MERGED_INTO), so a field is
      written to ITS OWN page's row, never to the row of the screen it was typed
@@ -385,6 +390,9 @@ async function savePatch(SiteContent, pageName, patch) {
     });
     const before = row.data || {};
     for (const id of Object.keys(accepted)) {
+      /* The form sends every box. One still holding the page's original words is
+         not an edit, and storing it would freeze that text for good. */
+      if (!Object.prototype.hasOwnProperty.call(before, id) && isOriginal(id, accepted[id])) { delete accepted[id]; continue; }
       if (JSON.stringify(before[id]) !== JSON.stringify(accepted[id])) changed.push(id);
     }
     // Whole-object reassignment: Sequelize does not mark an in-place mutation of

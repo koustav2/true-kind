@@ -30,7 +30,7 @@
 </style>
 
 <div class="wrap">
-<p class="eyebrow">Website</p>
+<p class="eyebrow">Website setup</p>
 <h1 style="margin-bottom:6px">Gallery</h1>
 <p class="muted" style="margin:0 0 20px;max-width:70ch">
   Photographs from events your team has run. These appear on the public
@@ -75,7 +75,7 @@
       <%# Delete is its own form: a submit button inside the edit form would post
           the edits to the delete route. %>
       <form method="post" action="/portal/admin/gallery/<%= m.id %>/delete" style="padding:0 18px 18px"
-            onsubmit="return confirm('Delete “<%= m.title %>”? The photograph is removed from the server too.')">
+            data-ask="Delete “<%= m.title %>”? The photograph is removed from the server too." onsubmit="return confirm(this.dataset.ask)">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" type="submit">Delete</button>
       </form>

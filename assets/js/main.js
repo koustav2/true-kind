@@ -300,6 +300,69 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
         which is what the placeholder cards do, so a half-filled board still
         looks deliberate.
      ---------------------------------------------------------------------- */
+  /* Our Partners in Change: the logos come from the admin's Partners screen. The
+     list is written once for reading; the copies that make the loop are hidden
+     from screen readers and from the Tab key. */
+  (function partners() {
+    var part = document.querySelector(".partners"), box = part && part.querySelector(".pn-window");
+    if (!box) return;
+    var row = document.createElement("div"), list = [];
+    row.className = "pn-row"; box.appendChild(row);
+
+    function set(copy) {
+      var ul = document.createElement("ul"); ul.className = "pn-set";
+      if (copy) ul.setAttribute("aria-hidden", "true");
+      list.forEach(function (p) {
+        var li = document.createElement("li"), link = /^https?:\/\//i.test(p.url || ""), card = document.createElement(link ? "a" : "div"), el;
+        li.className = "pn-card";
+        if (link) { card.href = p.url; card.target = "_blank"; card.rel = "noopener"; if (copy) card.tabIndex = -1; }
+        if (p.logo) { el = document.createElement("img"); el.src = p.logo; el.alt = p.name; } else { el = document.createElement("strong"); el.textContent = p.name; }
+        card.appendChild(el);
+        if (p.kind === "csr") { el = document.createElement("small"); el.textContent = "CSR partner"; card.appendChild(el); }
+        li.appendChild(card); ul.appendChild(li);
+      });
+      return ul;
+    }
+    function lay() {
+      box.classList.remove("runs"); row.textContent = ""; row.appendChild(set());
+      var far = row.firstChild.offsetWidth, runs = far - 22 > box.clientWidth && !reduceMotion;
+      if (runs) {
+        row.appendChild(set(true));
+        row.style.setProperty("--pn-far", far + "px"); row.style.setProperty("--pn-time", Math.round(far / 45) + "s"); box.classList.add("runs");
+      }
+    }
+    fetch(API_BASE + "/partners", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        list = (data && data.partners) || [];
+        if (!list.length) return;
+        part.classList.add("on"); lay();
+        var wide = innerWidth; addEventListener("resize", function () { if (innerWidth !== wide) { wide = innerWidth; lay(); } });
+      }).catch(function () {});
+  })();
+
+  /* Where we work: the places come from the admin's Places screen. If the
+     server does not answer, the map stays without pins and the list as written. */
+  (function places() {
+    var box = document.querySelector(".im-map"), list = document.querySelector(".footprint-list");
+    if (!box || !window.TKMap) return;
+    fetch(API_BASE + "/places", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        TKMap.draw(box, data.places);
+        if (!list) return;
+        list.textContent = "";
+        data.places.forEach(function (p) {
+          var row = document.createElement("div"), dot = document.createElement("span"), words = document.createElement("span");
+          if (p.main) row.className = "main";
+          dot.className = "fp-dot"; words.textContent = p.name;
+          if (p.note) { var s = document.createElement("small"); s.textContent = " (" + p.note + ")"; words.appendChild(s); }
+          row.appendChild(dot); row.appendChild(words); list.appendChild(row);
+        });
+      }).catch(function () {});
+  })();
+
   (function board() {
     var grid = document.querySelector(".board-grid");
     if (!grid) return;
@@ -334,7 +397,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       el.className = "board-card";
 
       var ring = document.createElement("div");
-      ring.className = "board-avatar cms-photo-slot cms-photo-round";
+      ring.className = "board-avatar cms-photo-slot";
       if (m.photo) {
         var img = document.createElement("img");
         img.className = "cms-photo";
@@ -344,42 +407,46 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
         ring.classList.add("has-photo");
         ring.appendChild(img);
       } else {
-        ring.textContent = initials(m.name);
+        ring.textContent = initials(m.name);   // the stylesheet shows a figure instead
         ring.setAttribute("aria-hidden", "true");
       }
-      el.appendChild(ring);
+      var face = document.createElement("div");
+      face.className = "board-face";
+      face.appendChild(ring);
+      el.appendChild(face);
+
+      var body = document.createElement("div");
+      body.className = "board-body";
+      el.appendChild(body);
 
       var h = document.createElement("h3");
       h.textContent = m.name || "";
-      el.appendChild(h);
+      body.appendChild(h);
 
       if (m.designation) {
         var role = document.createElement("p");
         role.className = "role";
         role.textContent = m.designation;
-        el.appendChild(role);
-      }
-
-      if (m.email) {
-        var mail = document.createElement("p");
-        mail.className = "board-mail";
-        var a = document.createElement("a");
-        // encodeURIComponent, not the raw string: an address with a space or a
-        // stray quote must not be able to shape the mailto: URL.
-        a.href = "mailto:" + encodeURIComponent(m.email).replace(/%40/g, "@");
-        a.textContent = m.email;
-        mail.appendChild(a);
-        el.appendChild(mail);
+        body.appendChild(role);
       }
 
       if (m.bio) {
         var bio = document.createElement("p");
         bio.className = "board-bio";
         bio.textContent = m.bio;
-        el.appendChild(bio);
+        body.appendChild(bio);
       }
 
       var links = [];
+      if (m.email) {
+        var a = document.createElement("a");
+        a.className = "board-mail";
+        // encodeURIComponent, not the raw string: an address with a space or a
+        // stray quote must not be able to shape the mailto: URL.
+        a.href = "mailto:" + encodeURIComponent(m.email).replace(/%40/g, "@");
+        a.textContent = m.email;
+        links.push(a);
+      }
       Object.keys(ICONS).forEach(function (k) {
         var href = safeHref(m.social && m.social[k]);
         if (!href) return;
@@ -393,9 +460,9 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       });
       if (links.length) {
         var row = document.createElement("div");
-        row.className = "board-social";
+        row.className = "board-foot";
         links.forEach(function (s) { row.appendChild(s); });
-        el.appendChild(row);
+        body.appendChild(row);
       }
       return el;
     }
@@ -769,7 +836,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
     var lift = ".mvv-card, .ring-card, .press-card, .voice-card, .commit-card, " +
                ".hstat, .form-card, .trust-panel, .contact-info-card, .section-head, " +
                ".tier-card, .board-card, .story-grid > div, .contact-grid > div, " +
-               ".cp-wrap > div, .hero-grid > div, .bank-details, .footprint-wrap > div";
+               ".hero-grid > div, .bank-details, .footprint-wrap > div";
     var fade = ".work-card";
 
     var i = 0;

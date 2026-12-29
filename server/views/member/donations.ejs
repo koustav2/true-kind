@@ -7,7 +7,7 @@
 <% if (!donations.length) { %><tr><td colspan="6" class="muted">No donations yet — <a href="/portal/member/donate">add one</a>.</td></tr><% } %>
 <% donations.forEach(d => { const c = certByDonation[String(d._id)]; %>
 <tr>
-  <td><%= d.createdAt.toDateString() %></td>
+  <td><%= onDay(d.createdAt) %></td>
   <td><%= d.category %></td>
   <td>₹<%= (d.amount/100).toLocaleString('en-IN') %></td>
   <td><span class="pill <%= d.status==='paid'?'ok':(d.status==='failed'?'warn':'info') %>"><%= d.status %></span></td>

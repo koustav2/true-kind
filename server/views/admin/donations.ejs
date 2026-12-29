@@ -1,47 +1,33 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active:'don'}) %>
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'don'}) %><%- include('../partials/lead-style') %>
 <%#
   Donations, plus the form for one taken offline.
 
   A cash donation is stored as an ordinary Donation with an OfflineDonation row
   beside it, so it counts in every total while staying identifiable as something
-  a person keyed in rather than a gateway confirmed. The "How" column is that
-  distinction, and it is the column you reconcile against the cash book.
+  a person keyed in rather than a gateway confirmed. The "Paid by" column is
+  that distinction, and it is the column you reconcile against the cash book.
 %>
 <style>
-.od-panel{margin:0 0 20px}
-.od-panel > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
-  padding:10px 18px;border-radius:100px;background:var(--purple);color:#fff;
-  font:500 .86rem 'Work Sans',sans-serif}
-.od-panel > summary::-webkit-details-marker{display:none}
-.od-panel[open] > summary{background:var(--purple-deep)}
-.od-body{margin-top:14px;max-width:660px}
-.od-row{display:grid;gap:12px}
-@media(min-width:560px){.od-row.two{grid-template-columns:1fr 1fr}}
+.od-panel{margin:0 0 22px}
+.od-panel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:16px 20px;border:2px dashed #b99bd8;border-radius:16px;background:var(--tint);color:#4a2a78;font-weight:600}
+.od-panel>summary::-webkit-details-marker{display:none}.od-panel>summary:hover{background:#ece2f8}.od-panel>summary small{font-weight:400;font-size:.93rem;color:var(--text-soft)}
+.od-panel[open]>summary{border-style:solid;border-radius:16px 16px 0 0;border-bottom:0}
+.od-panel[open] .card{border-radius:0 0 16px 16px;border:2px solid #b99bd8;border-top:0}
+.od-row{display:grid;gap:0 18px}@media(min-width:560px){.od-row.two{grid-template-columns:1fr 1fr}}
 </style>
-
 <div class="wrap">
-<p class="eyebrow">Donations</p><h1 style="margin-bottom:6px">Donations</h1>
-<%#
-  These are FILTERS, not pages — the same list, narrowed. They used to be
-  .tabs, which was also what the section navigation used, so "Visitor
-  donations" and "All receipts" looked like the same kind of control while one
-  narrowed the list in place and the other left for a different screen. Filters
-  have their own mark now, and the page link moved to the section strip.
-%>
-<div class="filters">
-  <span class="filters-lbl">Show</span>
-  <a href="/portal/admin/donations" class="<%= kind==='member'?'on':'' %>">Member donations</a>
-  <a href="/portal/admin/donations?kind=guest" class="<%= kind==='guest'?'on':'' %>">Visitor donations</a>
-  <a class="dl" href="/portal/admin/donations.csv">Download CSV</a>
+<div class="ld-head"><div><h1>Donations</h1><p>Every donation received, online and by hand.</p></div>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/donations.csv">Download list</a><a class="btn btn-purple" href="/portal/admin/donation-links">Donation links</a></div></div>
+<div class="ld-tiles">
+<% [['Received in all', totals.all, '#3b7a00', 'chart', '/portal/admin/donation-report?period=all'], ['This month', totals.month, '#6a3a9e', 'heart', '/portal/admin/donation-report'], ['From members', totals.member, '#0276AC', 'people', '/portal/admin/donations?kind=member'], ['From visitors', totals.guest, '#c22437', 'visitor', '/portal/admin/donations?kind=guest']].map(function (t) { return [t[0] + ' (' + t[1].n + ')', '₹' + (t[1].sum / 100).toLocaleString('en-IN')].concat(t.slice(2)); }).forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
 </div>
-
 <% if (saved) { %><div class="alert ok">Recorded — receipt <span class="serial"><%= saved %></span>.</div><% } %>
 <% if (error === 'mode') { %><div class="alert err">Pick how the donation was received. "Online" cannot be entered by hand — that is only ever set by the payment gateway.</div><% } %>
 <% if (error === 'amount') { %><div class="alert err">Enter an amount of at least ₹1.</div><% } %>
 <% if (error === 'name') { %><div class="alert err">A donor name is required — it goes on the receipt.</div><% } %>
 
-<details class="od-panel">
-  <summary>Record a donation taken offline</summary>
+<details class="od-panel"<%= error ? ' open' : '' %>>
+  <summary><%- include('../partials/icon', { name: 'plus' }) %><span>Record a donation taken offline <small>cash, bank transfer, UPI or cheque</small></span></summary>
   <form method="post" action="/portal/admin/donations/offline" class="od-body">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <div class="card" style="margin:0">
@@ -79,32 +65,9 @@
   </form>
 </details>
 
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Receipt</th><th>Date</th><th>Donor</th><th>Programme</th><th>Amount</th><th>How</th><th></th></tr>
-<% if (!donations.length) { %><tr><td colspan="7" class="muted" style="padding:18px">None yet.</td></tr><% } %>
-<% donations.forEach(d => { var who = d.user || d.guest || {}; var off = offlineBy[d.id]; %>
-<tr>
-  <td class="serial"><%= d.receiptNo || '—' %></td>
-  <td><%= (d.paidAt || d.createdAt).toDateString() %></td>
-  <td><%= who.name || '—' %><% if (who.email) { %><br><span class="muted" style="font-size:.76rem"><%= who.email %></span><% } %></td>
-  <td><%= d.category %></td>
-  <td>₹<%= (d.amount/100).toLocaleString('en-IN') %></td>
-  <td>
-    <% if (off) { %>
-      <span class="pill info"><%= modeLabel[off.mode] || off.mode %></span>
-      <br><span class="muted" style="font-size:.72rem">by hand</span>
-    <% } else { %>
-      <span class="pill ok">Gateway</span>
-      <br><span class="serial" style="font-size:.7rem"><%= d.gatewayRef || d.txnId %></span>
-    <% } %>
-  </td>
-  <td style="display:flex;gap:6px;flex-wrap:wrap">
-    <% if (d.txnId) { %><a class="btn btn-ghost btn-sm" href="/portal/receipt/<%= d.txnId %>/pdf" target="_blank" rel="noopener">PDF</a><% } %>
-    <% if (d.receiptNo) { %><a class="btn btn-ghost btn-sm" href="/verify/<%= d.receiptNo %>" target="_blank" rel="noopener">Verify</a><% } %>
-  </td>
-</tr>
-<% }) %>
-</table>
-</div>
+<div class="filters"><span class="filters-lbl">Show</span>
+  <a href="/portal/admin/donations" class="<%= kind ? '' : 'on' %>">All donations</a>
+  <a href="/portal/admin/donations?kind=member" class="<%= kind==='member'?'on':'' %>">Member donations</a>
+  <a href="/portal/admin/donations?kind=guest" class="<%= kind==='guest'?'on':'' %>">Visitor donations</a></div>
+<%- include('../partials/donation-table') %>
 </div></body></html>

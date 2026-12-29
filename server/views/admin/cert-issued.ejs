@@ -12,7 +12,7 @@
 <p class="eyebrow">Certificates</p>
 <h1 style="margin-bottom:6px">Issued certificates</h1>
 <div class="actions">
-  <a href="/portal/admin/certificates.csv">⬇ CSV</a>
+  <a href="/portal/admin/certificates.csv">Download list</a>
 </div>
 
 <div class="grid g3" style="margin-bottom:18px">
@@ -22,7 +22,7 @@
 </div>
 
 <div class="card" style="padding:0;overflow-x:auto">
-<table>
+<table data-face="2">
 <tr><th>Serial</th><th>Certificate</th><th>Issued to</th><th>Type</th><th>Date</th><th>Status</th><th></th></tr>
 <% if (!rows.length) { %>
   <tr><td colspan="7" class="muted" style="padding:18px">
@@ -36,7 +36,7 @@
   <td><%= r.title %></td>
   <td><%= r.holder %><% if (r.extra) { %><br><span class="muted" style="font-size:.76rem"><%= r.extra %></span><% } %></td>
   <td><% if (r.kind === 'visitor') { %><span class="pill info">visitor</span><% } else { %><span class="pill ok">member</span><% } %></td>
-  <td><%= new Date(r.issuedAt).toDateString() %></td>
+  <td><%= onDay(new Date(r.issuedAt)) %></td>
   <td>
     <% if (revoked[r.serial]) { %>
       <span class="pill warn">Withdrawn</span>
@@ -44,7 +44,8 @@
     <% } else { %><span class="pill ok">Valid</span><% } %>
   </td>
   <td style="display:flex;gap:6px;flex-wrap:wrap">
-    <% if (r.pdf) { %><a class="btn btn-ghost btn-sm" href="<%= r.pdf %>" target="_blank" rel="noopener">PDF</a><% } %>
+    <% if (r.pdf) { %><a class="btn btn-ghost btn-sm" href="<%= r.pdf %>" data-doc="Certificate <%= r.serial %>" target="_blank" rel="noopener">PDF</a><% } %>
+    <% if (r.memberId) { %><a class="btn btn-ghost btn-sm" href="/portal/admin/certificates/issued/<%= r.issueId %>">Details or send</a><% } %>
     <a class="btn btn-ghost btn-sm" href="/verify/<%= r.serial %>" target="_blank" rel="noopener">Verify</a>
     <% if (r.kind === 'visitor') { %>
       <% if (revoked[r.serial]) { %>

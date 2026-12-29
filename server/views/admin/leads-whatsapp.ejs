@@ -1,0 +1,37 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadswa'}) %><%- include('../partials/lead-style') %>
+<div class="wrap">
+<div class="ld-head"><div><h1>WhatsApp Business</h1><p>Connect the Foundation’s WhatsApp number once. Everyone who writes to it appears under Calls to make, and you can answer from here.</p></div></div>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
+<% if (problem) { %><div class="alert err">The last message could not be saved. <%= problem %></div><% } %>
+<div class="of-state"><span class="ld-av" style="background:<%= s.number ? '#1a7a3c' : '#64748b' %>;border-radius:13px"><%- include('../partials/icon', { name: 'phone' }) %></span><div style="flex:1 1 260px"><strong><%= s.number ? 'Connected: ' + s.number : 'Not connected yet' %></strong><span><%= s.number ? (last ? 'Last message came ' + last.sentAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'No message has arrived yet.') : 'Until then, the WhatsApp buttons open WhatsApp on your own phone or computer.' %></span></div>
+  <% if (s.number) { %><form method="post" action="/portal/admin/leads/whatsapp"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" onclick="return confirm('Stop receiving WhatsApp messages here?')">Disconnect</button></form><% } %></div>
+<div class="ld-cols main">
+<div class="ld-card">
+  <div class="ld-cap" style="--c:#1a7a3c"><span class="sq"><%- include('../partials/icon', { name: 'globe' }) %></span><h2>Step 1: at Meta, once</h2></div>
+  <ol class="of-steps">
+    <li>At <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> open your Business app, or create one. It can be the same app as for Facebook leads.</li>
+    <li>Add the product <strong>WhatsApp</strong> and add the Foundation’s phone number under API Setup. Read what Meta says there first: a number used this way may stop working in the normal WhatsApp app.</li>
+    <li>Open WhatsApp, Configuration, and enter these two under Webhook:
+      <span class="of-copy" style="margin:8px 0"><input id="waUrl" readonly aria-label="Callback URL" value="<%= hook %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#waUrl">Copy</button></span>
+      <span class="of-copy"><input id="waTok" readonly aria-label="Verify token" value="<%= s.verifyToken %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#waTok">Copy</button></span></li>
+    <li>Subscribe to the field <strong>messages</strong>.</li>
+    <li>In Business settings make a system user, give it this app and the WhatsApp account, and create a token that never expires with <strong>whatsapp_business_messaging</strong> and <strong>whatsapp_business_management</strong>.</li>
+  </ol>
+  <p class="of-hint">This needs the website to be online at its https address. Meta may charge for template messages. Check its price list.</p>
+</div>
+<form method="post" action="/portal/admin/leads/whatsapp" class="ld-card" autocomplete="off"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'key' }) %></span><h2>Step 2: here</h2></div>
+  <label for="w-ph">Phone number ID</label><input id="w-ph" name="phoneId" inputmode="numeric" required maxlength="40" value="<%= s.phoneId || '' %>"><p class="of-hint">Under API Setup. It is not the phone number itself.</p>
+  <label for="w-ac">WhatsApp Business Account ID</label><input id="w-ac" name="accountId" inputmode="numeric" required maxlength="40" value="<%= s.accountId || '' %>"><p class="of-hint">On the same page.</p>
+  <label for="w-sec">App secret</label><input id="w-sec" name="appSecret" type="password" maxlength="120" autocomplete="new-password"><p class="of-hint"><%= s.hasSecret ? 'Saved. Leave empty to keep it.' : 'In your app: App settings, Basic.' %></p>
+  <label for="w-tok">Access token</label><input id="w-tok" name="token" type="password" maxlength="600" autocomplete="new-password"><p class="of-hint"><%= s.hasToken ? 'Saved. Leave empty to keep it.' : 'The long text from step 5.' %></p>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Check and connect</button></div>
+</form>
+</div>
+<section class="ld-card" style="margin-top:20px">
+  <div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'doc' }) %></span><h2>Writing after 24 hours</h2><% if (s.templates.length) { %><span class="num"><%= s.templates.length %></span><% } %></div>
+  <p style="max-width:75ch">WhatsApp lets you write freely for 24 hours after a person’s last message. After that, only a message that Meta has approved goes through. Write such templates in <a href="https://business.facebook.com/wa/manage/message-templates/" target="_blank" rel="noopener">WhatsApp Manager</a>. Those with no blanks, or only the person’s name, can be used here.</p>
+  <% if (s.templates.length) { %><ul class="of-list"><% s.templates.forEach(function (t) { %><li><div><b><%= t.name %></b><small><%= t.language %>: <%= t.text %></small></div></li><% }) %></ul><% } %>
+  <% if (s.number) { %><form method="post" action="/portal/admin/leads/whatsapp" class="of-acts"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="templates">Get the approved templates again</button></form><% } %>
+</section>
+</div></body></html>

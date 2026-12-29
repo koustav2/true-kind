@@ -9,6 +9,8 @@ const PORT = process.env.PORT || 3000;
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.onDay = require('./utils/pdf-kit').fmtDate;            // "26 Dec 2026", the same on screen as on paper
+app.locals.adminNav = require('./utils/admin-nav').adminNav;   // sidebar + dashboard cards
 app.set('trust proxy', 1); // behind nginx
 // The Razorpay webhook needs the UNTOUCHED request body to verify its HMAC
 // signature (server-to-server, no session, no form field to carry a token) —
@@ -16,6 +18,7 @@ app.set('trust proxy', 1); // behind nginx
 // express.json() below, which would otherwise JSON.parse the body before the
 // route ever sees the exact bytes Razorpay signed.
 app.use('/portal/pay/webhook', express.raw({ type: 'application/json' }));
+app.use(['/portal/hooks/facebook', '/portal/hooks/whatsapp'], express.raw({ type: '*/*', limit: '1mb' }));    // signed the same way
 
 // 1mb, not the old 64kb: a CMS save can carry a long article body plus the
 // surrounding block metadata. Same for urlencoded, whose default was 100kb.
@@ -72,7 +75,7 @@ app.use((req, res, next) => { res.locals.session = req.session; res.locals.user 
 // form on the site.
 const { csrfContext, csrfGuard } = require('./middleware/csrf');
 app.use(csrfContext);
-app.use(csrfGuard(['/api/volunteer', '/api/contact', '/portal/pay/webhook']));
+app.use(csrfGuard(['/api/volunteer', '/api/contact', '/portal/pay/webhook', '/portal/hooks/facebook', '/portal/hooks/whatsapp']));
 
 // Portal
 app.use('/portal', require('./routes/auth'));
@@ -82,23 +85,20 @@ app.use('/portal/admin', require('./routes/admin'));
 app.use('/portal/admin/cms', require('./routes/cms'));
 app.get('/portal', async (req, res) => {
   if (!req.session.userId) return res.redirect('/portal/signin');
-  if (req.session.role === 'admin') return res.redirect('/portal/admin');
-  // A manager is a member row with a grant, so the session role does not say so.
   try {
-    const { ManagerAccess } = require('./models');
-    const grant = await ManagerAccess.findOne({ where: { userId: req.session.userId, active: true } });
-    if (grant && (grant.sections || []).length) return res.redirect('/portal/admin');
-  } catch (e) { /* fall through to the member area */ }
+    const user = await require('./models').User.findByPk(req.session.userId);
+    if (user) return res.redirect((await require('./utils/home').homeFor(user)).href);
+  } catch (e) { /* the member area checks the account again */ }
   res.redirect('/portal/member');
 });
 
 // Guest donation + guest receipt
 const config = require('./config');
-const { Donation, FormConfig, SiteContent, Volunteer, Enquiry, BoardMember, PressItem, GalleryItem } = require('./models');
-const { qrDataUrl, barcodeDataUrl } = require('./utils/codes');
+const { User, Donation, FormConfig, SiteContent, Volunteer, Enquiry, BoardMember, PressItem, GalleryItem } = require('./models');
+const { qrDataUrl } = require('./utils/codes');
 const verify = require('./utils/verify');
 const { receiptPdf } = require('./utils/pdf');
-app.get('/portal/donate', async (req, res) => {
+async function donatePage(req, res, link) {
   let extraFields = [];
   try { const f = await FormConfig.findOne({ where: { formKey: 'donation' } }); extraFields = f ? f.fields : []; } catch (e) {}
   // The public Donate page links here with ?amount= and ?category= from its cost
@@ -110,8 +110,14 @@ app.get('/portal/donate', async (req, res) => {
     amount: Number.isFinite(amt) && amt > 0 && amt <= 10000000 ? amt : '',
     category: config.donationCategories.includes(req.query.category) ? req.query.category : ''
   };
+  if (link) {
+    if (link.amount) preset.amount = link.amount / 100;
+    if (link.category) preset.category = link.category;
+  }
   res.render('guest-donate', {
-    title: 'Donate', categories: config.donationCategories, extraFields, preset,
+    title: link ? link.title : 'Donate', link: link || null, extraFields, preset,
+    categories: link && link.category ? [link.category] : config.donationCategories,
+    payClosed: require('./utils/razorpay').closed(),
     presets: config.donationPresets,
     blurbs: config.donationCategoryBlurbs || {},
     impact: config.donationImpact || {},
@@ -123,16 +129,98 @@ app.get('/portal/donate', async (req, res) => {
       ? 'Please check your details — we need a name, a working email address, a mobile number and an amount of at least ₹1.'
       : null
   });
+}
+app.get('/portal/donate', (req, res) => donatePage(req, res, null));
+
+/* A donation link made in the admin, sent to somebody or shared in a post. */
+app.get('/give/:code', async (req, res, next) => {
+  try {
+    const { DonationLink } = require('./models');
+    const link = await DonationLink.findOne({ where: { code: String(req.params.code).toLowerCase().slice(0, 40) } });
+    if (!link || !link.active || (link.lastDay && link.lastDay < require('./utils/leads').today())) {
+      return res.status(404).render('error', { title: 'This link is closed', message: 'This donation link is no longer open. You can still give from the Donate page of our website.' });
+    }
+    await donatePage(req, res, link);
+  } catch (e) { next(e); }
+});
+
+/* Facebook and Instagram lead ads. GET proves the address is ours; POST brings
+   the number of each new lead. An error answer makes Facebook try again later. */
+app.get('/portal/hooks/facebook', (req, res) => {
+  const { verifyToken } = require('./utils/settings').get('meta');
+  if (verifyToken && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === verifyToken) return res.type('text').send(String(req.query['hub.challenge'] || ''));
+  res.sendStatus(403);
+});
+app.post('/portal/hooks/facebook', async (req, res) => {
+  const meta = require('./utils/meta'), settings = require('./utils/settings');
+  if (!Buffer.isBuffer(req.body) || !meta.signed(req.body, req.get('x-hub-signature-256'))) return res.sendStatus(403);
+  try {
+    const body = JSON.parse(req.body.toString('utf8'));
+    for (const entry of body.entry || []) for (const c of entry.changes || []) {
+      if (c.field === 'leadgen' && c.value && c.value.leadgen_id) await require('./utils/leads').add(await meta.fetchLead(c.value.leadgen_id), { reopen: true });
+    }
+    if (settings.get('meta').problem) await settings.set('meta', { ...settings.get('meta'), problem: null });
+    res.sendStatus(200);
+  } catch (e) {
+    console.error('Facebook lead not saved:', e.message);
+    await settings.set('meta', { ...settings.get('meta'), problem: e.message.slice(0, 300) }).catch(() => {});
+    res.sendStatus(500);
+  }
+});
+/* WhatsApp Business: the same handshake, then one call per message. */
+app.get('/portal/hooks/whatsapp', (req, res) => {
+  const { verifyToken } = require('./utils/settings').get('whatsapp');
+  if (verifyToken && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === verifyToken) return res.type('text').send(String(req.query['hub.challenge'] || ''));
+  res.sendStatus(403);
+});
+app.post('/portal/hooks/whatsapp', async (req, res) => {
+  const wa = require('./utils/whatsapp'), settings = require('./utils/settings');
+  if (!Buffer.isBuffer(req.body) || !wa.signed(req.body, req.get('x-hub-signature-256'))) return res.sendStatus(403);
+  try {
+    await wa.receive(JSON.parse(req.body.toString('utf8')));
+    if (wa.conf().problem) await settings.set('whatsapp', { ...wa.conf(), problem: null });
+    res.sendStatus(200);
+  } catch (e) {
+    console.error('WhatsApp message not saved:', e.message);
+    await settings.set('whatsapp', { ...wa.conf(), problem: e.message.slice(0, 300) }).catch(() => {});
+    res.sendStatus(500);
+  }
+});
+/* "Stop these emails", from the foot of an email sent to many. The link is
+   signed for one address; opening it changes nothing until the button is
+   pressed, because mail programs open links by themselves. */
+app.get('/portal/emails', async (req, res, next) => {
+  try {
+    const e = require('./utils/bulk-mail').known(req.query);
+    if (!e) return res.status(404).render('error', { title: 'This link does not work', message: 'Please open the link from the email again.' });
+    res.render('emails', { title: 'Our emails to you', e, k: String(req.query.k), stopped: !!await require('./models').MailStop.count({ where: { email: e } }) });
+  } catch (err) { next(err); }
+});
+app.post('/portal/emails', async (req, res, next) => {
+  try {
+    const e = require('./utils/bulk-mail').known(req.body), { MailStop } = require('./models');
+    if (!e) return res.status(404).render('error', { title: 'This link does not work', message: 'Please open the link from the email again.' });
+    if (req.body.do === 'start') await MailStop.destroy({ where: { email: e } }); else await MailStop.findOrCreate({ where: { email: e } });
+    res.redirect('/portal/emails?e=' + encodeURIComponent(e) + '&k=' + encodeURIComponent(req.body.k));
+  } catch (err) { next(err); }
 });
 app.get('/portal/receipt/:txnId', async (req, res) => {
   const d = await Donation.findOne({ where: { txnId: req.params.txnId, status: 'paid' } });
   if (!d) return res.status(404).render('error', { title: 'Not found', message: 'Receipt not found.' });
-  res.render('member/receipt', { title: 'Donation receipt', d, qr: await qrDataUrl(verify.verifyUrl(d.receiptNo)), barcode: await barcodeDataUrl(d.receiptNo) });
+  res.render('member/receipt', { title: 'Donation receipt', d, qr: await qrDataUrl(verify.printUrl(d.receiptNo)) });
 });
 app.get('/portal/receipt/:txnId/pdf', async (req, res) => {
   const d = await Donation.findOne({ where: { txnId: req.params.txnId, status: 'paid' } });
   if (!d) return res.status(404).send('Not found');
-  await receiptPdf(res, d, null);
+  // A member's receipt names the member. This link is public, so their contact
+  // details are printed only for that member or an administrator.
+  let holder = null;
+  if (d.kind === 'member' && d.userId) {
+    const u = await User.findByPk(d.userId);
+    const viewer = req.session.userId ? await User.findByPk(req.session.userId) : null;
+    if (u) holder = viewer && (viewer.id === u.id || viewer.role === 'admin') ? u : { name: u.name, memberId: u.memberId };
+  }
+  await receiptPdf(res, d, holder);
 });
 
 // CORS for the /api routes.
@@ -191,7 +279,7 @@ const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
    URL signature — is what actually stops enumeration. (utils/verify.js explains
    at length why the signature is advisory and must never be a gate.)
    ========================================================================== */
-const { IdCardProfile, Revocation, VerificationScan, User: UserModel,
+const { IdCardProfile, CertificateDetail, Revocation, VerificationScan, User: UserModel,
         CertificateIssue, Certificate, MembershipPayment,
         VisitorCertificate, AppointmentLetter } = require('./models');
 
@@ -221,7 +309,7 @@ function verifyRateLimited(req) {
  * can cause to be queried, and that set should be written down on purpose. */
 const VERIFY_MODELS = () => ({
   User: UserModel, CertificateIssue, Certificate, Donation, MembershipPayment,
-  VisitorCertificate, AppointmentLetter, Revocation
+  VisitorCertificate, AppointmentLetter, Revocation, CertificateDetail
 });
 
 /* Logging a scan must never be able to fail a verification. Fire and forget. */
@@ -298,13 +386,14 @@ app.post('/api/volunteer', async (req, res) => {
     const name = clean(b.name, 120), email = clean(b.email, 160).toLowerCase(), phone = clean(b.phone, 30);
     if (!name || !validEmail(email) || phone.replace(/\D/g, '').length < 7)
       return res.status(400).json({ ok: false, error: 'Name, a valid email and phone number are required.' });
-    await Volunteer.create({
+    const v = await Volunteer.create({
       name, email, phone,
       city: clean(b.city, 120), type: clean(b.type, 60),
       availability: clean(b.availability, 60),
       interests: clean(b.interest || b.interests, 400),
       message: String(b.message ?? '').trim().slice(0, 2000)
     });
+    await require('./utils/leads').website('volunteer', v);
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ ok: false, error: 'Could not save your registration.' }); }
 });
@@ -317,7 +406,9 @@ app.post('/api/contact', async (req, res) => {
     const message = String(b.message ?? '').trim().slice(0, 4000);
     if (!name || !validEmail(email) || !message)
       return res.status(400).json({ ok: false, error: 'Name, a valid email and a message are required.' });
-    await Enquiry.create({ name, email, subject: clean(b.subject, 200), message });
+    const phone = clean(b.phone, 30), subject = clean(b.subject, 200);
+    await Enquiry.create({ name, email, subject, message: phone ? message + '\n\nPhone: ' + phone : message });
+    await require('./utils/leads').website('contact', { name, email, phone, subject, message });
     res.json({ ok: true });
   } catch (e) { res.status(500).json({ ok: false, error: 'Could not save your message.' }); }
 });
@@ -337,11 +428,14 @@ app.get('/api/content/:key', async (req, res) => {
 // echoing them back would double the payload and risk a stale copy overwriting
 // good markup.
 const cms = require('./cms');
+const cmsLayout = require('./cms/layout');
 app.get('/api/cms/:page', async (req, res) => {
   try {
     const known = ['global', ...cms.PAGE_KEYS];
     if (!known.includes(req.params.page)) return res.json({ page: req.params.page, fields: {} });
     const bundle = await cms.bundleForPage(SiteContent, req.params.page);
+    const layout = await cmsLayout.read(SiteContent, req.params.page);
+    if (layout) bundle.layout = layout;
     res.set('Cache-Control', 'no-cache');
     res.json(bundle);
   } catch (e) { res.status(500).json({ page: req.params.page, fields: {} }); }
@@ -372,6 +466,24 @@ app.get('/api/board', async (req, res) => {
       }
     })) });
   } catch (e) { res.status(500).json({ ok: false, members: [] }); }
+});
+
+/* CSR and partner organisations, for the running row on the home page. */
+app.get('/api/partners', async (req, res) => {
+  try {
+    const rows = await require('./models').Partner.findAll({ where: { visible: true }, order: [['sortOrder', 'ASC'], ['id', 'ASC']] });
+    res.set('Cache-Control', 'no-cache');
+    res.json({ ok: true, partners: rows.map(p => ({ name: p.name, kind: p.kind, url: p.url || '', logo: p.photoUrl || '' })) });
+  } catch (e) { res.status(500).json({ ok: false, partners: [] }); }
+});
+
+/* The pins on the map of India, for the Impact page. An error keeps the ones in the page. */
+app.get('/api/places', async (req, res) => {
+  try {
+    const rows = await require('./utils/places').all({ visible: true });
+    res.set('Cache-Control', 'no-cache');
+    res.json({ ok: true, places: rows.map(p => ({ name: p.name, note: p.note || '', lat: p.lat, lon: p.lon, main: p.main })) });
+  } catch (e) { res.status(500).json({ ok: false, places: [] }); }
 });
 
 /* Press & media coverage, for the Press page.
@@ -448,6 +560,7 @@ app.use((req, res, next) => {
 // Uploads. nosniff + a locked-down CSP because these are user-supplied files
 // served from the same origin as the portal session cookie — an uploaded
 // .html or .svg would otherwise execute as first-party script.
+app.get('/assets/img/:name', require('./utils/brand').serve);      // a logo changed in the admin
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads'), {
   index: false,
   dotfiles: 'deny',
@@ -465,6 +578,8 @@ app.use((req, res) => res.status(404).render('error', { title: 'Not found', mess
     await ensureDatabase();
     await sequelize.authenticate();
     await sequelize.sync();                 // creates tables on first boot
+    await require('./utils/org').load(SiteContent);   // saved Foundation details
+    await require('./utils/settings').load();         // gateway, mail and Facebook
     console.log(`✓ Database connected (${process.env.DB_DIALECT || 'postgres'}), schema synced`);
   } catch (e) {
     console.error('✗ Database not reachable — portal pages will fail until it is.', e.message);

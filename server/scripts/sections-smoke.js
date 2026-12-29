@@ -250,7 +250,7 @@ const base = 'http://127.0.0.1:3993';
   check('...with all four lists', ['Membership receipts', 'Member donation receipts',
     'Visitor donation receipts', 'Cash & offline'].every(t => html.includes(t.replace('&', '&amp;'))));
   check('...and says plainly that cash overlaps the others',
-    html.includes('not a\n  fifth kind of money') || html.includes('fifth kind of money'));
+    html.includes('Cash and offline receipts are also counted under member or visitor donations'));
 
   for (const [kind, must] of [['membership', 'Membership receipts'],
                               ['member', 'Member donation'],
@@ -283,8 +283,8 @@ const base = 'http://127.0.0.1:3993';
 
   html = await grabToken('admin', '/portal/admin/notices');
   check('the notices page renders', html.includes('Send a notice'));
-  check('...and states plainly that it does not email or text',
-    /not emailed and not sent by SMS/.test(html));
+  check('...and an administrator can choose portal, email or both',
+    /value="portal" checked/.test(html) && html.includes('value="email"') && html.includes('value="both"'));
 
   r = await post('/portal/admin/notices', {
     title: 'Annual general meeting', body: 'Saturday 14 September, 10am, Bhadrak office.',
@@ -338,48 +338,79 @@ const base = 'http://127.0.0.1:3993';
     csv2.includes('"Nayak, Priya ""PN"""'), (csv2.split('\n').find(l => l.includes('Nayak')) || '').slice(0, 80));
 
   /* ---- the navigation --------------------------------------------------
-     This block used to be one assertion, /class="n">\d+<\/span>/, and it broke
-     the moment a nested <span> was added inside the badge — it was matching the
-     markup rather than the behaviour. What actually matters is structural:
-     sections in the bar, the current section's pages beneath it, and a badge
-     that only ever means "somebody has to do something".
+     Sections in the sidebar, each holding its pages; the section you are in is
+     open; a badge only ever means "somebody has to do something".
      ---------------------------------------------------------------------- */
 
+  const sideOf = h => (h.match(/<aside class="side"[\s\S]*?<\/aside>/) || [''])[0];
+
   html = await (await get('/portal/admin')).text();
-
-  /* The bar is SECTIONS, and there are far fewer of them than there are pages.
-     The whole point of the rebuild was that a flat list of every page had grown
-     unusable, so a ceiling here is the thing worth defending against drift. */
-  var secCount = (html.match(/<li><a href="[^"]*"[^>]*>/g) || []).length;
-  check('the bar holds a handful of sections, not every page',
+  let side = sideOf(html);
+  const secCount = (side.match(/class="side-sec/g) || []).length;
+  check('the sidebar holds a handful of sections, not a flat list of pages',
     secCount > 3 && secCount <= 12, 'sections=' + secCount);
-
-  check('the section you are on is marked, exactly once',
-    (html.match(/class="on"[^>]*aria-current="true"/g) || []).length === 1);
+  check('the page you are on is marked, exactly once',
+    (side.match(/aria-current="page"/g) || []).length === 1);
+  check('on the dashboard every section starts closed', !/<details[^>]* open>/.test(side));
 
   /* Unpaid registrations are seeded, so this count is real and actionable. */
   check('an actionable count shows as an alert badge',
-    /<span class="n">\d+<span class="sr-only"> needing attention<\/span><\/span>/.test(html));
+    /<span class="n">\d+<span class="sr-only"> needing attention<\/span><\/span>/.test(side));
 
-  /* The dashboard is a one-page section, so it must NOT print a strip
-     containing a single tab pointing at the page you are already on. */
-  check('a one-page section renders no section strip', !/class="subnav"/.test(html));
+  check('the dashboard has a short report on every part of the portal',
+    ['Members', 'Donations', 'Membership fees', 'Certificates', 'Appointment letters', 'Volunteers', 'Enquiries',
+     'Website', 'Notices', 'Document checks', 'Accounts'].every(t => (html.split('class="dash-rep"')[1] || '').includes('<h3>' + t + '</h3>')));
 
-  /* A multi-page section does, and it lists that section's pages. */
-  html = await (await get('/portal/admin/members')).text();
-  check('a multi-page section renders its strip', /class="subnav"/.test(html));
-  ['New memberships', 'Active members', 'Membership receipts'].forEach(function (p) {
-    check('...listing ' + p, html.includes('>' + p));
+  side = sideOf(await (await get('/portal/admin/members')).text());
+  check('only the section you are in is open',
+    (side.match(/<details[^>]* open>/g) || []).length === 1 && /side-group mine" open>/.test(side));
+  ['Waiting for you', 'Members', 'Notices'].forEach(function (p) {
+    check('...listing ' + p, side.includes('>' + p));
   });
   check('...with the current page marked',
-    /aria-current="page"/.test(html));
+    /href="\/portal\/admin\/members" class="on" aria-current="page"/.test(side));
+
+  const tabbed = await (await get('/portal/admin/members?status=guest')).text();
+  check('related pages are tabs on the page', /class="page-tabs"[\s\S]*?New memberships[\s\S]*?Volunteers[\s\S]*?Enquiries/.test(tabbed));
+
+  /* ---- moving and hiding home page sections ---- */
+  const layoutOf = async () => (await (await fetch(base + '/api/cms/index')).json()).layout;
+  check('with nothing saved the home page keeps its own order',
+    JSON.stringify(await layoutOf()) === JSON.stringify({ order: ['who', 'board', 'work', 'partners', 'how', 'voices', 'donate'], hidden: [] }));
+  await grabToken('admin', '/portal/admin/cms/page/index');
+  await post('/portal/admin/cms/page/index', { 'layout[order]': 'voices,hero,nonsense,who', 'layout[hidden]': 'board,hero,numbers' });
+  const lay = await layoutOf();
+  check('a saved order is used, and unknown or fixed sections are ignored',
+    lay.order.join() === 'voices,who,board,work,partners,how,donate' && lay.hidden.join() === 'numbers,board', JSON.stringify(lay));
+  check('every section the editor lists exists on the home page, with all its fields', (() => {
+    const page = require('fs').readFileSync(require('path').join(__dirname, '../../index.html'), 'utf8');
+    const groups = require('../cms').groupsForPage('index').map(g => g.name);
+    return require('../cms/layout').BLOCKS.index.every(b => page.includes(`data-block="${b.key}"`) && b.groups.every(g => groups.includes(g)));
+  })());
+
+  /* ---- Foundation details ---- */
+  const org = require('../config').org, was = { ...org };
+  await grabToken('admin', '/portal/admin/foundation');
+  r = await post('/portal/admin/foundation', { ...was, signatory: 'Test Signer', phone: '12345' });
+  check('Foundation details are saved and used', r.status === 302 && org.phone === '12345' && org.signatory === 'Test Signer');
+  r = await post('/portal/admin/foundation', { ...was, pan: 'WRONG' });
+  check('a wrong PAN is refused and changes nothing', r.status === 400 && org.pan === was.pan && org.phone === '12345');
+  r = await post('/portal/admin/foundation', { ...was, name: ' ' });
+  check('so is an empty name', r.status === 400 && org.name === was.name);
+  await models.SiteContent.destroy({ where: { key: 'org' } });
+  Object.assign(org, was); delete org.signatory; delete org.signatoryRole;
+
+  /* ---- the search box ---- */
+  const hits = await (await get('/portal/admin/find?q=' + encodeURIComponent(member.name.slice(0, 5)))).json();
+  check('search finds a member by name, and sends no contact details',
+    hits.some(h => h.id === member.id) && hits.every(h => Object.keys(h).join() === 'id,name,memberId'));
 
   /* Totals are NOT alerts. A red pill on "you have 3 users" is an alarm about
-     nothing, and nine of them was most of why the old bar was unreadable. */
-  html = await (await get('/portal/admin/users')).text();
+     nothing. */
+  side = sideOf(await (await get('/portal/admin/notices')).text());
+  const openGroup = (side.match(/<details[^>]* open>[\s\S]*?<\/details>/) || [''])[0];
   check('a plain total is not dressed as an alert',
-    /<span class="t">\d+<span class="sr-only"> in total<\/span><\/span>/.test(html)
-    && !/class="n"/.test(html.split('class="subnav"')[1] || ''));
+    /<span>Members<\/span><span class="t">\d+<span class="sr-only"> in total<\/span><\/span>/.test(openGroup));
 
   /* ==================================================================== */
   /* ---- THE PERMISSION SWEEP ------------------------------------------ */
@@ -411,6 +442,8 @@ const base = 'http://127.0.0.1:3993';
        worth guarding. */
     ['GET', `/portal/admin/members/${member.id}/idcard.pdf`],
     ['GET', `/portal/admin/members/${member.id}/receipt.pdf`],
+    ['GET', '/portal/admin/requests'], ['GET', '/portal/admin/find?q=te'], ['GET', '/portal/admin/foundation'],
+    ['POST', '/portal/admin/foundation'],
     ['GET', '/portal/admin/appointments'],
     ['POST', '/portal/admin/appointments'],
     ['POST', '/portal/admin/appointments/preview']
@@ -425,16 +458,29 @@ const base = 'http://127.0.0.1:3993';
 
   /* The dashboard is the one thing they get — it is counts only. */
   r = await get('/portal/admin', 'mgr');
-  check('...except the dashboard, which is counts only', r.status === 200, String(r.status));
+  check('...except the dashboard', r.status === 200, String(r.status));
+  const bareDash = await r.text();
+  check('...which shows them no figures, names or money',
+    !/class="(dash-rep|db-(money|bars|wait|last|new))"/.test(bareDash) && /class="db-money"/.test(html) && !/₹/.test(bareDash));
 
   /* 2. One section, and only that section. */
   await grant.update({ sections: ['enquiries'] });
   r = await get('/portal/admin/enquiries', 'mgr');
   check('granting one section opens exactly that section', r.status === 200, String(r.status));
+  html = await (await get('/portal/admin', 'mgr')).text();
+  check('...and its part of the dashboard report, alone',
+    (html.split('class="dash-rep"')[1].match(/<h3>[^<]+<\/h3>/g) || []).join() === '<h3>Enquiries</h3>');
+  html = await (await get('/portal/admin/requests', 'mgr')).text();
+  check('...and only that queue in the waiting list', !/new membership|volunteer sign-up/.test(html));
   r = await get('/portal/admin/donations', 'mgr');
   check('...and no other', r.status === 403, String(r.status));
   r = await get('/portal/admin/users', 'mgr');
   check('...including All users', r.status === 403, String(r.status));
+
+  html = await (await get('/portal/admin', 'mgr')).text();
+  check('...and their menus offer only that section',
+    html.includes('/portal/admin/enquiries') &&
+    !/href="\/portal\/admin\/(?!enquiries|requests)/.test(html));
 
   /* 3. The never-grantable routes stay closed with EVERY section held. */
   await grant.update({ sections: SECTION_KEYS });

@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Skill Development &amp; Women's Empowerment | True Kind Foundation</title>
+<title>Skill Development &amp; Women's Empowerment | True Kind Foundation: Together, We Can</title>
 <meta name="description" content="True Kind Foundation runs skilling, women's empowerment, digital education, health and environment programs across India — measured, reported and followed through.">
 <meta name="theme-color" content="#FBF9F5">
 <meta property="og:type" content="website">
@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://truekindfoundation.org/index.html">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
+<script src="assets/js/loader.js"></script>
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -26,7 +27,7 @@
 <header class="site">
   <nav class="nav" aria-label="Main">
     <a href="index.html" class="brand" aria-label="True Kind Foundation — home">
-      <img class="mark" src="assets/img/logo.png" width="58" height="44" alt="True Kind Foundation" fetchpriority="high" data-cms="global.header.img.1">
+      <img class="mark" src="assets/img/logo-lockup.png" width="174" height="48" alt="True Kind Foundation" fetchpriority="high" data-cms="global.header.img.1">
     </a>
     <ul class="navlinks" id="navlinks">
       <li><a href="index.html" class="active" aria-current="page" data-cms="global.header.a.1">Home</a></li>
@@ -50,7 +51,7 @@
 <main id="main-content">
 
   <!-- ================= HERO ================= -->
-  <section class="hero">
+  <section data-block="hero" class="hero">
     <div class="wrap hero-grid">
       <div>
         <p class="eyebrow" data-cms="index.p.1">Registered non-profit · Bhadrak, Odisha</p>
@@ -113,7 +114,7 @@
     </div>
 
     <div class="wrap">
-<div class="cms-video" data-cms-video="index.video.hero" data-aspect="16/9" hidden=""></div><div class="hero-stats-strip">
+<div class="cms-video" data-cms-video="index.video.hero" data-aspect="16/9" hidden=""></div><div class="hero-stats-strip" data-block="numbers">
         <div class="hstat"><b data-cms="index.b.1">11,400+</b><span data-cms="index.span.1">People trained or placed</span></div>
         <div class="hstat"><b data-cms="index.b.2">3,600+</b><span data-cms="index.span.2">Women in livelihood programs</span></div>
         <div class="hstat"><b data-cms="index.b.3">62</b><span data-cms="index.span.3">Partner communities</span></div>
@@ -123,7 +124,7 @@
   </section>
 
   <!-- ================= WHO WE ARE ================= -->
-  <section class="surface-ink" id="about">
+  <section data-block="who" class="surface-ink" id="about">
     <div class="wrap story-grid">
       <div>
         <p class="eyebrow" data-cms="index.p.4">Who we are</p>
@@ -142,7 +143,7 @@
   </section>
 
   <!-- ================= IMPACT RINGS ================= -->
-  <section>
+  <section data-block="board">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -209,7 +210,7 @@
   </section>
 
   <!-- ================= PROGRAMS ================= -->
-  <section class="surface-paper2" id="work">
+  <section data-block="work" class="surface-paper2" id="work">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -295,8 +296,23 @@
     </div>
   </section>
 
+  <!-- ================= PARTNERS =================
+       Hidden until /api/partners has somebody: main.js builds the row. -->
+  <section data-block="partners" class="partners" id="partners">
+    <div class="wrap">
+      <div class="section-head center">
+        <div>
+          <p class="eyebrow" data-cms="index.p.29">CSR &amp; Our Partners</p>
+          <h2 data-cms="index.h2.9">Our Partners in Change</h2>
+        </div>
+        <p data-cms="index.p.30">Companies, foundations and local organisations that work with us to reach more people.</p>
+      </div>
+    </div>
+    <div class="pn-window"></div>
+  </section>
+
   <!-- ================= APPROACH ================= -->
-  <section>
+  <section data-block="how">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -326,7 +342,7 @@
   </section>
 
   <!-- ================= VOICES ================= -->
-  <section>
+  <section data-block="voices">
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -357,7 +373,7 @@
   </section>
 
   <!-- ================= CTA BAND ================= -->
-  <section class="ctaband" id="give">
+  <section data-block="donate" class="ctaband" id="give">
     <div class="wrap">
       <div class="ctaband-head">
         <h2 data-cms="index.h2.5">Every rupee is tracked to a program, not a fundraiser.</h2>

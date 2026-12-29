@@ -18,8 +18,8 @@
 <h3>Add a field</h3>
 <form method="post" action="/portal/admin/form/add"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <label>Label *</label><input name="label" required placeholder="Occupation">
-<label>Type</label>
-<select name="type"><option>text</option><option>email</option><option>tel</option><option>number</option><option>select</option><option>textarea</option></select>
+<label for="f-type">Type</label>
+<select id="f-type" name="type"><option>text</option><option>email</option><option>tel</option><option>number</option><option>select</option><option>textarea</option></select>
 <label>Options (for select — comma separated)</label><input name="options" placeholder="Student, Professional, Other">
 <label style="display:flex;align-items:center;gap:8px;font-weight:400"><input type="checkbox" name="required" style="width:auto"> Required</label>
 <div style="margin-top:18px"><button class="btn btn-purple" type="submit">Add field</button></div>

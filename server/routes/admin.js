@@ -6,17 +6,29 @@ const { User, Donation, Certificate, CertificateIssue, SiteContent, FormConfig, 
         UserAccess, VolunteerLogin, CertificateFile, BoardMember,
         MembershipPayment, IdCardProfile, Revocation, VerificationScan,
         CertificateStyle, VisitorCertificate, OfflineDonation, Notice,
-        ManagerAccess, AppointmentLetter, PressItem, GalleryItem, PaymentEvent
+        ManagerAccess, AppointmentLetter, AppointmentSubject, PressItem, GalleryItem, PaymentEvent,
+        DonationLink, Lead, MailLog
 } = require('../models');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const config = require('../config');
 const membership = require('../utils/membership');
+const org = require('../utils/org');
+const brand = require('../utils/brand');
+const { donationReport, PERIODS, isoDay } = require('../utils/donation-report');
 const { serial } = require('../utils/codes');
+const leads = require('../utils/leads');
+const after = require('../utils/after-payment');
 const { certificatePdf, visitorCertificatePdf, membershipReceiptPdf,
-        MODE_LABEL, CERT_TEMPLATES, CERT_TEMPLATE_KEYS } = require('../utils/pdf');
+        samplePdf, MODE_LABEL, CERT_TEMPLATES, CERT_TEMPLATE_KEYS,
+        VISITOR_TEMPLATES, VISITOR_TEMPLATE_KEYS, CERT_PRESETS } = require('../utils/pdf');
+const certificates = require('../utils/certificates');
+const mailer = require('../utils/mailer');
+const settings = require('../utils/settings');
+const bulkMail = require('../utils/bulk-mail');
+const { postNotice } = require('../utils/notices');
 const { idCardPdf, cardContext } = require('../utils/idcard');
-const { appointmentLetterPdf } = require('../utils/letter');
+const { appointmentLetterPdf, SUBJECTS } = require('../utils/letter');
 
 /* The eight real blood groups. A free-text blood group on a card that may be
    read in an emergency is worse than a blank one. */
@@ -45,7 +57,7 @@ router.use(async (req, res, next) => {
   res.locals.navCounts = {};
   try {
     const [active, guests, certs, visitorCerts, donations, receipts,
-           newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents] = await Promise.all([
+           newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents, links, allLeads, leadsDue, mailMissed] = await Promise.all([
       User.count({ where: { role: 'member', status: 'active' } }),
       User.count({ where: { role: 'member', status: 'guest' } }),
       CertificateIssue.count(),
@@ -58,33 +70,185 @@ router.use(async (req, res, next) => {
       User.count(),
       UserAccess.count({ where: { blocked: true } }),
       ManagerAccess.count({ where: { active: true } }),
-      PaymentEvent.count()
+      PaymentEvent.count(),
+      DonationLink.count({ where: { active: true } }),
+      Lead.count(),
+      Lead.count({ where: leads.dueWhere() }),
+      MailLog.count({ where: { status: ['failed', 'notset'], kind: ['donation', 'welcome'] } })
     ]);
     res.locals.navCounts = {
       active, guests,
       certificates: certs + visitorCerts,
-      donations, receipts: receipts + donations,
-      newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents
+      donations, fees: receipts, receipts: receipts + donations,
+      newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents,
+      links, leads: allLeads, leadsDue, mailMissed
     };
   } catch (e) { /* chrome only — leave the counts empty */ }
   next();
 });
 
-router.get('/', async (req, res) => {
-  const [active, guests, rows, newVolunteers, newEnquiries] = await Promise.all([
-    User.count({ where: { status: 'active', role: 'member' } }),
-    User.count({ where: { status: 'guest', role: 'member' } }),
-    Donation.findAll({
-      where: { status: 'paid' },
-      attributes: ['kind', [fn('SUM', col('amount')), 'total'], [fn('COUNT', col('id')), 'n']],
-      group: ['kind'], raw: true
-    }),
-    Volunteer.count({ where: { status: 'new' } }),
-    Enquiry.count({ where: { status: 'new' } })
+/* What is waiting for somebody: only the queues this person may open. */
+async function waitingFor(res, limit) {
+  const may = key => res.locals.isAdmin || (res.locals.managerSections || []).includes(key);
+  const newest = { order: [['createdAt', 'DESC']], limit };
+  const [callNow, guests, volunteers, enquiries] = await Promise.all([
+    may('leads') ? Lead.findAll({ where: leads.dueWhere(), ...newest }) : [],
+    may('memberships') ? User.findAll({ where: { status: 'guest', role: 'member' }, ...newest }) : [],
+    may('volunteers') ? Volunteer.findAll({ where: { status: 'new' }, ...newest }) : [],
+    may('enquiries') ? Enquiry.findAll({ where: { status: 'new' }, ...newest }) : []
   ]);
-  const donations = rows.map(r => ({ _id: r.kind, total: +r.total, n: +r.n }));
-  res.render('admin/dashboard', { title: 'Admin', active, guests, donations, newVolunteers, newEnquiries });
+  const c = res.locals.navCounts;
+  return [
+    { key: 'leads', one: 'donation lead to call', many: 'donation leads to call', href: '/portal/admin/leads', rows: callNow, n: c.leadsDue },
+    { key: 'guests', one: 'new membership', many: 'new memberships', href: '/portal/admin/members?status=guest', rows: guests, n: c.guests },
+    { key: 'volunteers', one: 'volunteer sign-up', many: 'volunteer sign-ups', href: '/portal/admin/volunteers', rows: volunteers, n: c.newVolunteers },
+    { key: 'enquiries', one: 'enquiry', many: 'enquiries', href: '/portal/admin/enquiries', rows: enquiries, n: c.newEnquiries }
+  ].filter(q => q.rows.length).map(q => ({ ...q, n: q.n || q.rows.length }));
+}
+
+router.get('/', async (req, res) => {
+  const isAdmin = res.locals.isAdmin;
+  const money = isAdmin || (res.locals.managerSections || []).includes('donations');
+  // Six months of money, this one last: donations and membership fees together.
+  const now = new Date(), start = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+  const since = { paidAt: { [Op.gte]: start } };
+  const [waiting, gifts, fees, report, latest] = await Promise.all([
+    waitingFor(res, 3),
+    money ? Donation.findAll({ where: { status: 'paid', ...since }, attributes: ['amount', 'kind', 'paidAt'], raw: true }) : [],
+    money ? MembershipPayment.findAll({ where: since, attributes: ['amount', 'paidAt'], raw: true }) : [],
+    reportFor(res),
+    money ? Donation.findAll({ where: { status: 'paid' }, order: [['paidAt', 'DESC']], limit: 5 }) : []
+  ]);
+  const months = [0, 1, 2, 3, 4, 5].map(i => {
+    const d = new Date(start.getFullYear(), start.getMonth() + i, 1);
+    return { short: d.toLocaleDateString('en-IN', { month: 'short' }), full: d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }), member: 0, guest: 0, fee: 0 };
+  });
+  gifts.concat(fees.map(f => ({ ...f, kind: 'fee' }))).forEach(r => {
+    const d = new Date(r.paidAt), m = months[(d.getFullYear() - start.getFullYear()) * 12 + d.getMonth() - start.getMonth()];
+    if (m) m[r.kind] += r.amount;
+  });
+  months.forEach(m => { m.total = m.member + m.guest + m.fee; });
+  const ids = latest.map(d => d.userId).filter(Boolean);
+  const givers = ids.length ? await User.findAll({ where: { id: ids }, attributes: ['id', 'name'] }) : [];
+  const nameOf = d => (givers.find(u => u.id === d.userId) || d.guest || {}).name || 'Name not given';
+  res.render('admin/dashboard', {
+    title: 'Dashboard', waiting, report,
+    latest: latest.map(d => ({ name: nameOf(d), kind: d.kind === 'member' ? 'Member' : 'Visitor', amount: d.amount, paidAt: d.paidAt, txnId: d.txnId })),
+    today: now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    months: money ? months : null
+  });
 });
+
+/* The dashboard's short report: a few figures from every part of the portal,
+   and only the parts this person may open. */
+async function reportFor(res) {
+  const may = key => res.locals.isAdmin || (res.locals.managerSections || []).includes(key);
+  const c = res.locals.navCounts, A = '/portal/admin', soon = new Date(Date.now() + 30 * 864e5);
+  const paid = { status: 'paid' };
+  const part = async (ok, title, href, rows) => ok
+    ? { title, href, rows: await Promise.all(rows.map(async ([label, value, money]) => [label, (await value) || 0, money])) } : null;
+  const parts = await Promise.all([
+    part(may('members') || may('memberships'), 'Members', A + '/members', [
+      ['Active members', User.count({ where: { role: 'member', status: 'active' } })],
+      ['Waiting to pay', User.count({ where: { role: 'member', status: 'guest' } })],
+      ['Ending in 30 days', User.count({ where: { role: 'member', status: 'active', membershipValidTill: { [Op.between]: [new Date(), soon] } } })],
+      ['Already ended', User.count({ where: { role: 'member', status: 'active', membershipValidTill: { [Op.lt]: new Date() } } })]]),
+    part(may('donations'), 'Donations', A + '/donations', [
+      ['Total received', Donation.sum('amount', { where: paid }), true],
+      ['From members', Donation.count({ where: { ...paid, kind: 'member' } })],
+      ['From visitors', Donation.count({ where: { ...paid, kind: 'guest' } })],
+      ['Cash and offline', OfflineDonation.count()]]),
+    part(may('leads'), 'Donation leads', A + '/leads', [
+      ['To call now', c.leadsDue],
+      ['Promised to donate', Lead.count({ where: { status: 'promised' } })],
+      ['Donated', Lead.count({ where: { status: 'donated' } })],
+      ['All leads', c.leads]]),
+    part(may('memberships'), 'Membership fees', A + '/membership-receipts', [
+      ['Total received', MembershipPayment.sum('amount'), true],
+      ['Receipts given', MembershipPayment.count()]]),
+    part(may('certificates'), 'Certificates', A + '/certificates', [
+      ['Certificate types', Certificate.count()],
+      ['Given to members', CertificateIssue.count()],
+      ['Given to visitors', VisitorCertificate.count()],
+      ['Withdrawn', Revocation.count({ where: { kind: 'certificate' } })]]),
+    part(may('letters'), 'Appointment letters', A + '/appointments', [
+      ['Letters issued', AppointmentLetter.count()],
+      ['Withdrawn', Revocation.count({ where: { kind: 'appointment' } })]]),
+    part(may('volunteers'), 'Volunteers', A + '/volunteers', [
+      ['New', Volunteer.count({ where: { status: 'new' } })],
+      ['Active', Volunteer.count({ where: { status: 'active' } })],
+      ['All sign-ups', Volunteer.count()]]),
+    part(may('enquiries'), 'Enquiries', A + '/enquiries', [
+      ['New', Enquiry.count({ where: { status: 'new' } })],
+      ['Replied', Enquiry.count({ where: { status: 'replied' } })],
+      ['All messages', Enquiry.count()]]),
+    part(res.locals.isAdmin, 'Website', A + '/cms', [
+      ['Gallery photos', GalleryItem.count()],
+      ['Press items', PressItem.count()],
+      ['Board members', BoardMember.count()]]),
+    part(res.locals.isAdmin, 'Emails', A + '/mail/sent', [
+      ['Sent', MailLog.count({ where: { status: 'sent' } })],
+      ['Not sent', c.mailMissed]]),
+    part(may('notices'), 'Notices', A + '/notices', [['Showing now', Notice.count({ where: { active: true } })]]),
+    part(may('verification'), 'Document checks', A + '/verification-log', [
+      ['Last 30 days', VerificationScan.count({ where: { createdAt: { [Op.gte]: new Date(Date.now() - 30 * 864e5) } } })],
+      ['All checks', VerificationScan.count()]]),
+    part(res.locals.isAdmin, 'Accounts', A + '/users', [
+      ['All users', c.users], ['Managers', c.managers], ['Blocked', c.blocked]])
+  ]);
+  return parts.filter(Boolean);
+}
+
+/* Every open request in one list. */
+router.get('/requests', async (req, res) => {
+  res.render('admin/requests', { title: 'Waiting for you', waiting: await waitingFor(res, 100), saved: req.query.saved });
+});
+
+/* The search box in the top bar: members by name, ID, phone or email. */
+router.get('/find', async (req, res) => {
+  const q = String(req.query.q || '').trim().slice(0, 60);
+  if (q.length < 2) return res.json([]);
+  const like = { [Op.like]: `%${q}%` };
+  const rows = await User.findAll({
+    where: { role: 'member', [Op.or]: [{ name: like }, { memberId: like }, { email: like }, { phone: like }] },
+    attributes: ['id', 'name', 'memberId'], order: [['name', 'ASC']], limit: 6
+  });
+  res.json(rows.map(u => ({ id: u.id, name: u.name, memberId: u.memberId })));
+});
+
+/* Foundation details, printed on every document. */
+router.get('/foundation', adminOnly, (req, res) => {
+  res.render('admin/foundation', { title: 'Foundation details', fields: org.FIELDS, values: config.org,
+    saved: req.query.saved, error: null });
+});
+router.post('/foundation', adminOnly, async (req, res) => {
+  const bad = await org.save(SiteContent, req.body || {});
+  if (!bad) return res.redirect('/portal/admin/foundation?saved=1');
+  res.status(400).render('admin/foundation', { title: 'Foundation details', fields: org.FIELDS, values: req.body, saved: null, error: bad });
+});
+
+/* The logo, in its three shapes (utils/brand.js). */
+router.get('/logo', adminOnly, (req, res) => {
+  const changed = {};
+  Object.keys(brand.SHAPES).forEach(k => { changed[k] = !!brand.own(k); });
+  res.render('admin/logo', { title: 'Logo', shapes: brand.SHAPES, changed, version: Date.now(), saved: req.query.saved, error: req.query.error });
+});
+router.post('/logo', adminOnly, async (req, res, next) => {
+  try {
+    const shape = Object.prototype.hasOwnProperty.call(brand.SHAPES, req.body.shape) && req.body.shape;
+    let ok = !!shape;
+    if (shape && req.body.do === 'reset') await brand.reset(shape);
+    else if (shape) ok = await brand.save(shape, req.body.data);
+    res.redirect('/portal/admin/logo?' + (ok ? 'saved=1' : 'error=1'));
+  } catch (e) { next(e); }
+});
+
+/* Donation links and gateway, donation leads, emails. */
+router.use(require('./giving').router);
+router.use(require('./leads'));
+router.use(require('./mail'));
+router.use(require('./places'));
+router.use(require('./partners'));
 
 // 1. Member list — Active / Guest
 //
@@ -150,6 +314,7 @@ router.post('/members/:id/membership', async (req, res) => {
   const when = req.body.paidAt ? new Date(req.body.paidAt) : null;
   const paidAt = when && !isNaN(when) && when <= new Date(Date.now() + 86400000) ? when : new Date();
 
+  const first = !user.memberId;
   const payment = await membership.activate({
     user, MembershipPayment, plan, amount, mode,
     reference: String(req.body.reference || '').trim().slice(0, 120) || null,
@@ -157,6 +322,7 @@ router.post('/members/:id/membership', async (req, res) => {
     recordedBy: req.session.userId,
     paidAt
   });
+  if (first) after.later(after.memberJoined(payment));
 
   res.redirect(`/portal/admin/members/${user.id}?saved=${encodeURIComponent(payment.receiptNo)}`);
 });
@@ -222,6 +388,16 @@ router.get('/members/:id/receipt.pdf', async (req, res) => {
   await membershipReceiptPdf(res, payment, user);
 });
 
+/* The one place a member's certificate is created. The automatic email only goes
+   out if it is switched on in Mail design, and never holds up the page. */
+async function issueCertificate(cert, user, extra = {}) {
+  const issue = await CertificateIssue.create({ certificateId: cert.id, userId: user.id, serial: serial('TKF-C'),
+    ...(extra.issuedAt ? { issuedAt: extra.issuedAt } : {}) });
+  if (extra.details) await certificates.saveDetails(issue.id, extra.details);
+  mailer.sendFor('certificate', issue.id).catch(e => console.error('certificate email:', e.message));
+  return issue;
+}
+
 /* Issue a certificate to this member, from the member's own row.
    The existing route is POST /certificates/:id/issue, which starts from the
    certificate and picks a member; this starts from the member and picks a
@@ -241,9 +417,7 @@ router.post('/members/:id/certificate', async (req, res) => {
   });
   if (already) return res.redirect(`/portal/admin/members/${user.id}?error=duplicate`);
 
-  const issue = await CertificateIssue.create({
-    certificateId: cert.id, userId: user.id, serial: serial('TKF-C')
-  });
+  const issue = await issueCertificate(cert, user);
   res.redirect(`/portal/admin/members/${user.id}?saved=${encodeURIComponent(issue.serial)}`);
 });
 
@@ -390,20 +564,28 @@ router.get('/members/:id/idcard.pdf', async (req, res) => {
    would otherwise retype on every letter, NOT policy decisions. Anything that
    is a real term of employment is left blank so somebody has to think about it
    and type it in. */
-const LETTER_KINDS = ['staff', 'volunteer', 'board'];
-const LETTER_KIND_LABEL = { staff: 'Staff', volunteer: 'Volunteer', board: 'Board / trustee' };
+const LETTER_KIND_LABEL = { staff: 'Staff', volunteer: 'Volunteer', board: 'Board / trustee',
+  intern: 'Intern', advisor: 'Advisor', other: 'Other' };
+
+/* The subject line, chosen from SUBJECTS. "Other" is typed in. Every letter
+   needs one: it decides the duties the letter prints. */
+function subjectFromForm(body) {
+  const pick = SUBJECTS.find(s => s.key === body.subject);
+  if (!pick) return { subject: '', kind: 'other', role: '' };
+  const typed = String(body.subjectOther || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  const subject = pick.subject || typed;
+  return { subject, kind: pick.kind, role: pick.role || subject.replace(/^appointment as (an? )?/i, '') };
+}
 
 /* Read the form once, for both preview and issue, so the document you looked at
    is the document you sent. Two readers would drift. */
 function letterFromForm(body, user) {
   const s = (v, n) => String(v == null ? '' : v).trim().slice(0, n) || null;
-  const n = (v) => {
-    const x = parseInt(String(v == null ? '' : v).replace(/[^\d]/g, ''), 10);
-    return Number.isFinite(x) && x > 0 ? x : null;
-  };
+  const about = subjectFromForm(body);
   return {
     userId: user ? user.id : null,
-    kind: LETTER_KINDS.includes(body.kind) ? body.kind : 'staff',
+    subject: about.subject,   // saved in AppointmentSubject
+    kind: about.kind,
     // Snapshotted from the member record, overridable — the address on file is
     // often the one the letter should go to, but not always.
     name:    s(body.name, 120) || (user && user.name) || null,
@@ -411,15 +593,13 @@ function letterFromForm(body, user) {
     phone:   s(body.phone, 30)  || (user && user.phone) || null,
     email:   s(body.email, 160) || (user && user.email) || null,
 
-    designation:    s(body.designation, 120),
+    designation:    s(body.designation, 120) || s(about.role, 120),
     department:     s(body.department, 120),
     reportsTo:      s(body.reportsTo, 120),
     location:       s(body.location, 120),
     joiningDate:    s(body.joiningDate, 10),
-    employmentType: s(body.employmentType, 60),
-    probation:      s(body.probation, 60),
-    grossMonthly:   n(body.grossMonthly),
-    annualCtc:      n(body.annualCtc),
+    // No pay, probation or employment type: every position is honorary. The
+    // columns stay for letters issued before that.
     hours:          s(body.hours, 120),
     notice:         s(body.notice, 60),
 
@@ -429,37 +609,27 @@ function letterFromForm(body, user) {
   };
 }
 
-/* The list: active members on the left, letters already issued below. */
+/* One form (choose the member, choose the subject), then the register. */
 router.get('/appointments', async (req, res) => {
-  const q = String(req.query.q || '').trim();
-  const where = { role: 'member', status: 'active' };
-  if (q) {
-    where[Op.or] = [
-      { name: { [Op.like]: `%${q}%` } },
-      { email: { [Op.like]: `%${q}%` } },
-      { memberId: { [Op.like]: `%${q}%` } }
-    ];
-  }
   const [members, letters] = await Promise.all([
-    User.findAll({ where, order: [['name', 'ASC']], limit: 300 }),
+    User.findAll({ where: { role: 'member', status: 'active' }, order: [['name', 'ASC']],
+      attributes: ['id', 'name', 'memberId', 'city'] }),
     AppointmentLetter.findAll({ order: [['createdAt', 'DESC']], limit: 300 })
   ]);
-  const revoked = {};
-  const revs = letters.length
-    ? await Revocation.findAll({ where: { code: letters.map(l => l.serial) } })
-    : [];
+  const [revs, abouts] = letters.length ? await Promise.all([
+    Revocation.findAll({ where: { code: letters.map(l => l.serial) } }),
+    AppointmentSubject.findAll({ where: { letterId: letters.map(l => l.id) } })
+  ]) : [[], []];
+  const revoked = {}, subjectOf = {}, counts = {};
   revs.forEach(r => { revoked[r.code] = r; });
-
-  // userId -> how many letters that person already has, so the row can say so
-  // rather than letting somebody issue a second one by accident.
-  const counts = {};
+  abouts.forEach(a => { subjectOf[a.letterId] = a.subject; });
+  // userId -> letters that person already has, so a second one is not issued by accident.
   letters.forEach(l => { if (l.userId) counts[l.userId] = (counts[l.userId] || 0) + 1; });
 
   res.render('admin/appointments', {
     title: 'Appointment letters',
-    members, letters, revoked, counts, q,
-    kinds: LETTER_KINDS, kindLabel: LETTER_KIND_LABEL,
-    org: config.org,
+    members, letters, revoked, counts, subjectOf, subjects: SUBJECTS,
+    kindLabel: LETTER_KIND_LABEL, chosen: String(req.query.member || ''),
     saved: req.query.saved, error: req.query.error
   });
 });
@@ -470,6 +640,7 @@ router.get('/appointments', async (req, res) => {
 router.post('/appointments/preview', async (req, res) => {
   const user = req.body.userId ? await User.findByPk(req.body.userId) : null;
   const draft = letterFromForm(req.body, user);
+  if (draft.subject === '') return res.redirect('/portal/admin/appointments?error=subject');
   if (!draft.name) return res.redirect('/portal/admin/appointments?error=name');
   await appointmentLetterPdf(res, draft, { specimen: true });
 });
@@ -480,7 +651,8 @@ router.post('/appointments', async (req, res) => {
   if (!user || user.role !== 'member' || user.status !== 'active') {
     return res.redirect('/portal/admin/appointments?error=member');
   }
-  const data = letterFromForm(req.body, user);
+  const { subject, ...data } = letterFromForm(req.body, user);
+  if (subject === '') return res.redirect('/portal/admin/appointments?error=subject');
   if (!data.name) return res.redirect('/portal/admin/appointments?error=name');
   if (!data.designation) return res.redirect('/portal/admin/appointments?error=designation');
 
@@ -488,6 +660,9 @@ router.post('/appointments', async (req, res) => {
     serial: serial('TKF-AL'),
     issuedBy: req.session.userId
   }));
+  // A letter must never exist without the subject it was issued under.
+  try { await AppointmentSubject.create({ letterId: row.id, subject }); }
+  catch (e) { await row.destroy(); throw e; }
   res.redirect(`/portal/admin/appointments?saved=${encodeURIComponent(row.serial)}`);
 });
 
@@ -496,7 +671,8 @@ router.post('/appointments', async (req, res) => {
 router.get('/appointments/:id.pdf', async (req, res) => {
   const l = await AppointmentLetter.findByPk(req.params.id);
   if (!l) return res.status(404).send('Not found');
-  await appointmentLetterPdf(res, l, { specimen: false });
+  const about = await AppointmentSubject.findOne({ where: { letterId: l.id } });
+  await appointmentLetterPdf(res, { ...l.get({ plain: true }), subject: about && about.subject }, { specimen: false });
 });
 
 /* Withdrawal, not deletion — same as cards and certificates. A letter that has
@@ -537,8 +713,7 @@ router.get('/members/:id/certificate/:issueId.pdf', async (req, res) => {
   });
   if (!issue) return res.status(404).send('Not found');
   const user = await User.findByPk(req.params.id);
-  const style = await CertificateStyle.findOne({ where: { certificateId: issue.certificateId } });
-  await certificatePdf(res, issue.certificate, issue, user, style ? style.template : 'navy');
+  await certificates.print(res, issue, user);
 });
 
 /* 1b. Membership receipts — every fee received, in one list. */
@@ -589,11 +764,48 @@ router.get('/certificates', async (req, res) => {
     include: [{ model: CertificateIssue, as: 'issued' }],
     order: [['createdAt', 'DESC']]
   });
-  res.render('admin/certificates', { title: 'Certificates', certs });
+  const have = new Set(certs.map(c => sameTitle(c.title)));
+  res.render('admin/certificates', {
+    title: 'Certificates', certs, styles: await styleMap(certs.map(c => c.id)),
+    designs: CERT_TEMPLATES, presets: CERT_PRESETS.filter(p => !have.has(sameTitle(p.title))),
+    saved: req.query.saved, added: Number(req.query.n) || 0, error: req.query.error
+  });
 });
+
+const sameTitle = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/* Create a type and its design together. Null if the title is already in use:
+   two types with one name cannot be told apart when issuing. */
+async function createCertType({ title, description, template }) {
+  const all = await Certificate.findAll({ attributes: ['title'] });
+  if (all.some(c => sameTitle(c.title) === sameTitle(title))) return null;
+  const cert = await Certificate.create({ title, description });
+  await CertificateStyle.create({ certificateId: cert.id, template });
+  return cert;
+}
+
 router.post('/certificates', async (req, res) => {
-  await Certificate.create({ title: req.body.title, description: req.body.description });
-  res.redirect('/portal/admin/certificates');
+  const title = String(req.body.title || '').trim().slice(0, 120);
+  if (!title) return res.redirect('/portal/admin/certificates?error=title');
+  const made = await createCertType({
+    title, description: String(req.body.description || '').trim().slice(0, 400) || null,
+    template: CERT_TEMPLATE_KEYS.includes(req.body.template) ? req.body.template : 'navy'
+  });
+  res.redirect('/portal/admin/certificates?' + (made ? 'saved=created' : 'error=exists'));
+});
+
+/* Add ready-made types: one by key, or every one not there yet. */
+router.post('/certificates/presets', async (req, res) => {
+  let n = 0;
+  for (const p of CERT_PRESETS) {
+    if ((req.body.key === 'all' || req.body.key === p.key) && await createCertType(p)) n++;
+  }
+  res.redirect('/portal/admin/certificates' + (n ? `?saved=presets&n=${n}` : ''));
+});
+
+/* A printed design filled with sample details and marked SAMPLE. */
+router.get('/samples/:set/:key.pdf', async (req, res) => {
+  if (!await samplePdf(res, req.params.set, req.params.key)) res.status(404).send('Not found');
 });
 /* ORDER MATTERS. These two must stay ABOVE '/certificates/:id' — Express
    matches in declaration order, so with :id first a request for
@@ -629,6 +841,56 @@ router.get('/certificates/generate', async (req, res) => {
     title: 'Generate certificate', members, certs, already, q,
     saved: req.query.saved, error: req.query.error
   });
+});
+
+/* The signature on every certificate (utils/brand.js keeps the picture; a white
+   copy is for the dark designs). */
+router.get('/certificates/signature', adminOnly, (req, res) => {
+  res.render('admin/cert-signature', { title: 'Signature', org: config.org, has: !!brand.own('signature'), version: Date.now(),
+    saved: req.query.saved, error: req.query.error });
+});
+router.get('/certificates/signature.png', adminOnly, (req, res) => {
+  const p = brand.own('signature');
+  if (!p) return res.status(404).send('Not found');
+  res.set('Cache-Control', 'no-store').sendFile(p);
+});
+router.post('/certificates/signature', adminOnly, async (req, res, next) => {
+  try {
+    const b = req.body || {}, done = ok => res.redirect('/portal/admin/certificates/signature?' + (ok ? 'saved=1' : 'error=1'));
+    if (b.do === 'name') return done(!await org.save(SiteContent, { ...config.org, signatory: b.signatory, signatoryRole: b.signatoryRole }));
+    if (b.do === 'reset') { await brand.reset('signature'); await brand.reset('signaturelight'); return done(true); }
+    done(await brand.save('signature', b.data) && await brand.save('signaturelight', b.light));
+  } catch (e) { next(e); }
+});
+
+/* One issued certificate: its printed details, a preview, and sending it. */
+const findIssued = id => CertificateIssue.findByPk(id, { include: [{ model: Certificate, as: 'certificate' }, { model: User, as: 'user' }] });
+router.get('/certificates/issued/:id(\\d+)', async (req, res) => {
+  const issue = await findIssued(req.params.id);
+  if (!issue || !issue.user || !issue.certificate) return res.status(404).render('error', { title: 'Not found', message: 'No such certificate.' });
+  const notice = req.session.certNotice; delete req.session.certNotice;
+  const [d, withdrawn, last] = await Promise.all([certificates.detailsOf(issue.id), Revocation.findOne({ where: { code: issue.serial } }),
+    MailLog.findOne({ where: { kind: 'certificate', refId: issue.id, status: 'sent' }, order: [['id', 'DESC']] })]);
+  res.render('admin/cert-edit', { title: issue.serial, issue, member: issue.user, d: d || {}, withdrawn: !!withdrawn, last, notice,
+    issuedOn: isoDay(issue.issuedAt), pdf: `/portal/admin/members/${issue.userId}/certificate/${issue.id}.pdf`,
+    designations: certificates.DESIGNATIONS, departments: certificates.DEPARTMENTS, saved: req.query.saved, error: req.query.error });
+});
+router.post('/certificates/issued/:id(\\d+)', async (req, res) => {
+  const issue = await findIssued(req.params.id);
+  if (!issue) return res.status(404).send('Not found');
+  const back = '/portal/admin/certificates/issued/' + issue.id, { error, details, issuedAt } = certificates.clean(req.body);
+  if (error) return res.redirect(back + '?error=' + error);
+  await certificates.saveDetails(issue.id, details);
+  if (issuedAt && isoDay(issue.issuedAt) !== isoDay(issuedAt)) await issue.update({ issuedAt });
+  res.redirect(back + '?saved=details');
+});
+router.post('/certificates/issued/:id(\\d+)/send', async (req, res) => {
+  const issue = await findIssued(req.params.id);
+  if (!issue) return res.status(404).send('Not found');
+  const withdrawn = await Revocation.findOne({ where: { code: issue.serial } });
+  const r = withdrawn ? { error: 'It is withdrawn.' } : await mailer.sendFor('certificate', issue.id, { again: true });
+  req.session.certNotice = r && r.status === 'sent' ? { ok: true, text: `Sent to ${r.email}.` } : { ok: false, text: 'Not sent. ' + (r ? r.error : 'The record is missing.') };
+  res.redirect('/portal/admin/certificates/issued/' + issue.id);
 });
 
 /* Every certificate ever issued — members and visitors together, because
@@ -685,51 +947,69 @@ router.get('/certificates/:id', async (req, res) => {
   res.render('admin/certificate-detail', {
     title: cert.title, cert, members, file,
     templates: CERT_TEMPLATES, template: style ? style.template : 'navy',
+    designations: certificates.DESIGNATIONS, departments: certificates.DEPARTMENTS,
     saved: req.query.saved, error: req.query.error
   });
 });
 router.post('/certificates/:id/issue', async (req, res) => {
-  await CertificateIssue.create({
-    certificateId: req.params.id,
-    userId: req.body.userId,
-    serial: serial('TKF-C')
-  });
-  res.redirect('/portal/admin/certificates/' + req.params.id);
+  const cert = await Certificate.findByPk(req.params.id);
+  if (!cert) return res.status(404).send('No such certificate');
+  const back = `/portal/admin/certificates/${cert.id}`;
+  const user = await User.findOne({ where: { id: Number(req.body.userId) || 0, role: 'member', status: 'active' } });
+  if (!user) return res.redirect(back + '?error=member');
+  const where = { certificateId: cert.id, userId: user.id };
+  if (await CertificateIssue.findOne({ where })) return res.redirect(back + '?error=duplicate');
+  const extra = certificates.clean(req.body);
+  if (extra.error) return res.redirect(back + '?error=dates');
+  const issue = await issueCertificate(cert, user, extra);
+  res.redirect(`${back}?saved=${encodeURIComponent(issue.serial)}`);
+});
+
+/* Look before issuing: the real drawing with what is typed in the form, marked
+   SAMPLE and without a serial, so it can never be used as a certificate. */
+router.post('/certificates/:id/preview', async (req, res) => {
+  const cert = await Certificate.findByPk(req.params.id);
+  if (!cert) return res.status(404).send('No such certificate');
+  const user = await User.findOne({ where: { id: Number(req.body.userId) || 0, role: 'member' } });
+  const { details, issuedAt } = certificates.clean(req.body);
+  await certificatePdf(res, cert, { serial: 'TKF-C-0000-SAMPLE', issuedAt: issuedAt || new Date() },
+    user || { name: 'Sample Name', memberId: 'TKF-M-0000-SAMPLE' }, await certificates.styleOf(cert.id), true, details);
 });
 
 // 3. Donation lists
 router.get('/donations', async (req, res) => {
-  const kind = req.query.kind === 'guest' ? 'guest' : 'member';
+  const kind = ['guest', 'member'].includes(req.query.kind) ? req.query.kind : '';
+  const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+  const paid = await Donation.findAll({ where: { status: 'paid' }, attributes: ['id', 'kind', 'amount', 'paidAt', 'createdAt'] });
+  const sum = keep => { const l = paid.filter(keep); return { n: l.length, sum: l.reduce((n, d) => n + d.amount, 0) }; };
+  const totals = { all: sum(() => true), member: sum(d => d.kind === 'member'), guest: sum(d => d.kind === 'guest'), month: sum(d => (d.paidAt || d.createdAt) >= month) };
   const donations = await Donation.findAll({
-    where: { kind, status: 'paid' },
-    include: [{ model: User, as: 'user', attributes: ['name', 'email', 'memberId'] }],
+    where: kind ? { kind, status: 'paid' } : { status: 'paid' },
+    include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'memberId'] }],
     order: [['paidAt', 'DESC']]
   });
   const offlineBy = (await OfflineDonation.findAll({
     where: donations.length ? { donationId: donations.map(d => d.id) } : { donationId: -1 }
   })).reduce((m, r) => { m[r.donationId] = r; return m; }, {});
   res.render('admin/donations', {
-    title: 'Donations', donations, kind, offlineBy, modeLabel: MODE_LABEL,
+    title: 'Donations', donations, kind, totals, offlineBy, modeLabel: MODE_LABEL,
     categories: config.donationCategories, modes: membership.OFFLINE_MODES,
     saved: req.query.saved, error: req.query.error
   });
 });
+/* The same figures as the page: ?period= or ?from=&to=, everything by default. */
 router.get('/donations.csv', async (req, res) => {
-  const donations = await Donation.findAll({
-    where: { status: 'paid' },
-    include: [{ model: User, as: 'user', attributes: ['name', 'email'] }],
-    order: [['paidAt', 'DESC']]
-  });
-  res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', 'attachment; filename="donations.csv"');
-  const rows = [['Receipt', 'Date', 'Kind', 'Name', 'Email', 'Category', 'Amount(INR)', 'Txn'].join(',')];
-  donations.forEach(d => {
-    const who = d.user || d.guest || {};
-    rows.push([d.receiptNo, (d.paidAt || d.createdAt).toISOString().slice(0, 10), d.kind,
-      JSON.stringify(who.name || ''), who.email || '', JSON.stringify(d.category),
-      (d.amount / 100).toFixed(2), d.gatewayRef || d.txnId].join(','));
-  });
-  res.send(rows.join('\n'));
+  const q = req.query, asked = q.period || q.from || q.to;
+  const { rows } = await donationReport(asked ? q : { period: 'all' });
+  sendCsv(res, 'donations.csv', ['Receipt', 'Date', 'Kind', 'Name', 'Email', 'Category', 'Amount(INR)', 'Txn', 'Paid by'],
+    rows.map(r => [r.receiptNo, isoDay(r.at), r.kind, r.name, r.email, r.category,
+      (r.amount / 100).toFixed(2), r.ref, MODE_LABEL[r.mode] || r.mode]));
+});
+
+router.get('/donation-report', async (req, res) => {
+  res.render('admin/donation-report', { title: 'Donation report', r: await donationReport(req.query),
+    periods: PERIODS, modeLabel: MODE_LABEL,
+    canCsv: res.locals.isAdmin || (res.locals.managerSections || []).includes('reports') });
 });
 
 /* Razorpay's raw account of events — every webhook delivery, verified,
@@ -746,7 +1026,10 @@ router.get('/payment-events', adminOnly, async (req, res) => {
   if (status) where.status = status;
   if (mode) where.mode = mode;
   const events = await PaymentEvent.findAll({ where, order: [['receivedAt', 'DESC']], limit: 500 });
-  res.render('admin/payment-events', { title: 'Payment log', events, status, mode });
+  res.render('admin/payment-events', { title: 'Payment log', events, status, mode,
+    tally: (await PaymentEvent.findAll({ attributes: ['status', 'amount'] })).reduce((t, e) => {
+      const k = ['captured', 'failed'].includes(e.status) ? e.status : 'other'; t[k].n++; t[k].sum += e.amount || 0; return t;
+    }, { captured: { n: 0, sum: 0 }, failed: { n: 0, sum: 0 }, other: { n: 0, sum: 0 } }) });
 });
 
 // 4. Website content — RETIRED.
@@ -792,19 +1075,13 @@ router.get('/volunteers', async (req, res) => {
 router.post('/volunteers/:id/status', async (req, res) => {
   if (VOL_STATUSES.includes(req.body.status))
     await Volunteer.update({ status: req.body.status }, { where: { id: req.params.id } });
+  if (req.body.from === 'requests') return res.redirect('/portal/admin/requests?saved=1');
   res.redirect('/portal/admin/volunteers' + (req.body.back ? '?status=' + req.body.back : ''));
 });
 router.get('/volunteers.csv', async (req, res) => {
   const volunteers = await Volunteer.findAll({ order: [['createdAt', 'DESC']] });
-  res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', 'attachment; filename="volunteers.csv"');
-  const rows = [['Date', 'Name', 'Email', 'Phone', 'City', 'Type', 'Availability', 'Interests', 'Message', 'Status'].join(',')];
-  volunteers.forEach(v => rows.push([
-    v.createdAt.toISOString().slice(0, 10), JSON.stringify(v.name || ''), v.email, JSON.stringify(v.phone || ''),
-    JSON.stringify(v.city || ''), JSON.stringify(v.type || ''), JSON.stringify(v.availability || ''),
-    JSON.stringify(v.interests || ''), JSON.stringify(v.message || ''), v.status
-  ].join(',')));
-  res.send(rows.join('\n'));
+  sendCsv(res, 'volunteers.csv', ['Date', 'Name', 'Email', 'Phone', 'City', 'Type', 'Availability', 'Interests', 'Message', 'Status'],
+    volunteers.map(v => [v.createdAt.toISOString().slice(0, 10), v.name, v.email, v.phone, v.city, v.type, v.availability, v.interests, v.message, v.status]));
 });
 
 // 7. Contact enquiries (from the public site contact form)
@@ -818,18 +1095,13 @@ router.get('/enquiries', async (req, res) => {
 router.post('/enquiries/:id/status', async (req, res) => {
   if (ENQ_STATUSES.includes(req.body.status))
     await Enquiry.update({ status: req.body.status }, { where: { id: req.params.id } });
+  if (req.body.from === 'requests') return res.redirect('/portal/admin/requests?saved=1');
   res.redirect('/portal/admin/enquiries' + (req.body.back ? '?status=' + req.body.back : ''));
 });
 router.get('/enquiries.csv', async (req, res) => {
   const enquiries = await Enquiry.findAll({ order: [['createdAt', 'DESC']] });
-  res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', 'attachment; filename="enquiries.csv"');
-  const rows = [['Date', 'Name', 'Email', 'Subject', 'Message', 'Status'].join(',')];
-  enquiries.forEach(e => rows.push([
-    e.createdAt.toISOString().slice(0, 10), JSON.stringify(e.name || ''), e.email,
-    JSON.stringify(e.subject || ''), JSON.stringify(e.message || ''), e.status
-  ].join(',')));
-  res.send(rows.join('\n'));
+  sendCsv(res, 'enquiries.csv', ['Date', 'Name', 'Email', 'Subject', 'Message', 'Status'],
+    enquiries.map(e => [e.createdAt.toISOString().slice(0, 10), e.name, e.email, e.subject, e.message, e.status]));
 });
 
 // 5. Donation form config
@@ -983,7 +1255,7 @@ router.post('/certificates/:id/file', (req, res, next) => {
     bytes: req.file.size,
     uploadedBy: req.session.userId
   });
-  res.redirect(`/portal/admin/certificates/${cert.id}?saved=1`);
+  res.redirect(`/portal/admin/certificates/${cert.id}?saved=file`);
 });
 
 router.post('/certificates/:id/file/delete', async (req, res) => {
@@ -1325,7 +1597,7 @@ router.post('/gallery/:id/delete', async (req, res) => {
    Certificate designs, the Generate page, and the issued-certificate register.
    ========================================================================== */
 
-/* Which of the three designs a certificate type prints in. Stored per type in
+/* Which design a certificate type prints in. Stored per type in
    CertificateStyle — see models/index.js on why it cannot be a column. */
 async function styleMap(ids) {
   if (!ids.length) return {};
@@ -1356,7 +1628,7 @@ router.get('/visitor-certificates', async (req, res) => {
     : {};
   res.render('admin/visitor-certificates', {
     title: 'Visitor certificates', list, revoked,
-    templates: CERT_TEMPLATES, programmes: config.donationCategories,
+    templates: VISITOR_TEMPLATES, programmes: config.donationCategories,
     saved: req.query.saved, error: req.query.error
   });
 });
@@ -1373,7 +1645,7 @@ router.post('/visitor-certificates', async (req, res) => {
     mobile:     s(req.body.mobile, 30),
     email:      s(req.body.email, 160),
     programme:  s(req.body.programme, 120),
-    template:   CERT_TEMPLATE_KEYS.includes(req.body.template) ? req.body.template : 'navy',
+    template:   VISITOR_TEMPLATE_KEYS.includes(req.body.template) ? req.body.template : 'navy',
     issuedOn:   new Date().toISOString().slice(0, 10),
     issuedBy:   req.session.userId
   });
@@ -1451,6 +1723,7 @@ router.post('/donations/offline', async (req, res) => {
     note: s(req.body.note, 240),
     recordedBy: req.session.userId
   });
+  after.later(after.donationPaid(donation));
   res.redirect(`/portal/admin/donations?saved=${encodeURIComponent(donation.receiptNo)}`);
 });
 
@@ -1568,8 +1841,8 @@ router.get('/blocked', async (req, res) => {
 /* ==========================================================================
    Notices.
 
-   In-portal only. There is no mail sender in this application, so the view says
-   so in as many words — see the note on the Notice model.
+   Posting shows a notice on dashboards. Sending the same words by email is for
+   administrators only and lives in routes/mail.js (/mail/bulk/...).
    ========================================================================== */
 
 router.get('/notices', async (req, res) => {
@@ -1578,24 +1851,18 @@ router.get('/notices', async (req, res) => {
     User.count({ where: { role: 'member', status: 'active' } }),
     User.count({ where: { role: 'member', status: 'guest' } })
   ]);
+  const mayMail = res.locals.isAdmin, mailNotice = mayMail ? req.session.mailNotice : null;
+  if (mailNotice) delete req.session.mailNotice;
   res.render('admin/notices', {
-    title: 'Notices', notices, audienceCounts: { members, guests, all: members + guests },
+    title: 'Notices', notices, mailNotice, bulk: mayMail ? { groups: bulkMail.GROUPS, ...await bulkMail.counts(), runs: await bulkMail.recent(), ready: mailer.ready(), from: settings.get('mail').fromEmail } : null, audienceCounts: { members, guests, all: members + guests },
     saved: req.query.saved, error: req.query.error
   });
 });
 
 router.post('/notices', async (req, res) => {
-  const title = String(req.body.title || '').trim().slice(0, 160);
-  const body = String(req.body.body || '').trim().slice(0, 4000);
-  if (!title || !body) return res.redirect('/portal/admin/notices?error=empty');
-  const audience = ['all', 'members', 'guests'].includes(req.body.audience) ? req.body.audience : 'all';
-  const exp = req.body.expiresOn ? new Date(req.body.expiresOn) : null;
-  await Notice.create({
-    title, body, audience,
-    pinned: req.body.pinned === 'on',
-    expiresOn: exp && !isNaN(exp) ? exp.toISOString().slice(0, 10) : null,
-    createdBy: req.session.userId
-  });
+  // An email is checked and sent from the page's own popup, never from here.
+  if (req.body.to && req.body.to !== 'portal') return res.redirect('/portal/admin/notices?error=popup');
+  if (!await postNotice(req.body, req.session.userId)) return res.redirect('/portal/admin/notices?error=empty');
   res.redirect('/portal/admin/notices?saved=1');
 });
 
@@ -1681,30 +1948,42 @@ const REPORTS = [
   { key: 'donations',           label: 'All donations',        href: '/portal/admin/donations.csv',
     note: 'Every paid donation, member and visitor, with receipt number and transaction.' },
   { key: 'membership-receipts', label: 'Membership fees',      href: '/portal/admin/membership-receipts.csv',
-    note: 'Every membership fee received, flagged by whether it came from the gateway or was keyed in.' },
+    note: 'Every membership fee received, online and written down by the office.' },
   { key: 'members',             label: 'Members',              href: '/portal/admin/members.csv',
-    note: 'Member list with ID, plan, validity and fee state.' },
+    note: 'ID, plan, valid until and whether the fee is paid.' },
   { key: 'certificates',        label: 'Issued certificates',  href: '/portal/admin/certificates.csv',
-    note: 'Every certificate issued, members and visitors, with its verification status.' },
+    note: 'Every certificate with its number and whether it is still valid.' },
   { key: 'volunteers',          label: 'Volunteer applications', href: '/portal/admin/volunteers.csv',
-    note: 'Volunteer registrations from the public form.' },
+    note: 'Everybody who filled in the volunteer form.' },
+  { key: 'leads',               label: 'Donation leads',       href: '/portal/admin/leads.csv',
+    note: 'Every lead with its status, calls made and next call date.' },
   { key: 'enquiries',           label: 'Contact enquiries',    href: '/portal/admin/enquiries.csv',
     note: 'Messages from the contact form.' }
 ];
 
 router.get('/reports', async (req, res) => {
-  res.render('admin/reports', { title: 'Report downloads', reports: REPORTS });
+  const numbers = await require('../utils/report-boxes').boxes();
+  res.render('admin/reports', { title: 'Report downloads', reports: REPORTS.map(r => ({ ...r, ...numbers[r.key] })) });
 });
 
 const csvCell = v => {
-  const s = String(v == null ? '' : v);
-  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  let s = String(v == null ? '' : v);
+  // Names come from public forms: Excel must not run one as a formula.
+  if (/^[=@+\-\t\r]/.test(s) && !/^[+\-]?[\d\s().-]+$/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 function sendCsv(res, filename, header, rows) {
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send([header.join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\n'));
 }
+
+router.get('/leads.csv', async (req, res) => {
+  const rows = await Lead.findAll({ order: [['createdAt', 'DESC']] });
+  sendCsv(res, 'leads.csv', ['Added', 'Name', 'Phone', 'Email', 'City', 'From', 'Campaign', 'Status', 'Calls', 'Next call', 'Promised(INR)'],
+    rows.map(l => [l.createdAt.toISOString().slice(0, 10), l.name, l.phone, l.email, l.city, leads.SOURCES[l.source], l.campaign,
+      leads.STATUSES[l.status], l.calls, l.nextCallOn, l.promised ? l.promised / 100 : '']));
+});
 
 router.get('/members.csv', async (req, res) => {
   const members = await User.findAll({ where: { role: 'member' }, order: [['createdAt', 'DESC']] });

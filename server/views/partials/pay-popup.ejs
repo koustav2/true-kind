@@ -1,0 +1,58 @@
+<%# Record a membership fee, in a popup over the page. One form for the whole page:
+    a button with data-pay="<member id>", data-name and data-new="1" (not a member
+    yet) opens it for that person. Needs: plans, modes, csrfToken. %>
+<style>
+.pp{width:min(600px,94vw);max-height:94vh;margin:auto;padding:0;border:0;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(20,8,48,.45)}
+.pp::backdrop{background:rgba(20,10,44,.68)}
+.pp-top{display:flex;align-items:center;gap:16px;padding:16px 16px 16px 26px;background:linear-gradient(100deg,var(--flow));color:#fff}
+.pp-top div{flex:1;min-width:0}.pp-top h2{margin:0;color:#fff;font-size:1.25rem;line-height:1.3}.pp-top p{margin:2px 0 0;color:#fff;overflow-wrap:anywhere}
+.pp-top button{min-height:42px;padding:0 18px;border:0;border-radius:21px;background:#fff;color:#3a1a86;font:600 .94rem 'Work Sans',sans-serif;cursor:pointer}
+.pp form{padding:20px 26px 26px}
+.pp label,.pp legend{display:block;margin:0 0 7px;padding:0;font-weight:600;font-size:.96rem}
+.pp fieldset{margin:0 0 18px;padding:0;border:0}
+.pp input,.pp select{margin:0}
+.pp-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}
+.pp-how{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pp-how label{position:relative;margin:0;cursor:pointer}
+.pp-how input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.pp-how span{display:grid;place-items:center;min-height:48px;padding:0 6px;border:1px solid var(--rule-strong);border-radius:12px;font-weight:600;text-align:center}
+.pp-how input:checked+span{border-color:var(--purple-deep);background:var(--purple-deep);color:#fff}
+.pp-how input:focus-visible+span{outline:3px solid var(--brand-blue);outline-offset:2px}
+.pp-say{margin:18px 0;color:var(--text-soft);font-size:.92rem}
+.pp [type=submit]{width:100%;min-height:50px;justify-content:center;font-size:1rem}
+@media(max-width:520px){.pp form{padding:18px}.pp-top{padding-left:18px}.pp-two{grid-template-columns:1fr}.pp-how{grid-template-columns:1fr 1fr}}
+</style>
+<dialog class="pp" id="payPop" aria-labelledby="ppTitle">
+  <div class="pp-top"><div><h2 id="ppTitle">Record payment</h2><p id="ppWho"></p></div><button type="button" id="ppShut">Close</button></div>
+  <form method="post"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <fieldset><legend>How was it paid?</legend><div class="pp-how"><% modes.forEach(function (m) { %><label><input type="radio" name="mode" value="<%= m %>" required><span><%= { upi: 'UPI', bank: 'Bank transfer' }[m] || m.charAt(0).toUpperCase() + m.slice(1) %></span></label><% }) %></div></fieldset>
+    <div class="pp-two">
+      <div><label for="pp-plan">Plan</label><select id="pp-plan" name="plan"><% Object.keys(plans).forEach(function (k) { %><option value="<%= k %>" data-price="<%= plans[k].amount / 100 %>"<%= k === 'annual' ? ' selected' : '' %>><%= plans[k].name || plans[k].label %>, ₹<%= (plans[k].amount / 100).toLocaleString('en-IN') %></option><% }) %></select></div>
+      <div><label for="pp-amt">Amount received (₹)</label><input id="pp-amt" type="number" name="amount" min="1" step="0.01" inputmode="decimal" required></div>
+      <div><label for="pp-on">Date received</label><input id="pp-on" type="date" name="paidAt" required></div>
+      <div id="ppRef"><label for="pp-ref">Reference number</label><input id="pp-ref" name="reference" maxlength="120" placeholder="If there is one"></div>
+    </div>
+    <label for="pp-note">Note (if needed)</label><input id="pp-note" name="note" maxlength="240" placeholder="Collected at the Bhadrak camp">
+    <p class="pp-say" id="ppSay"></p>
+    <button class="btn btn-purple" type="submit" id="ppGo">Record payment</button>
+  </form>
+</dialog>
+<script>
+(function () {
+  var pop = document.getElementById('payPop'), form = pop.querySelector('form'), $ = function (i) { return document.getElementById(i); }, typed = false;
+  function price() { if (!typed) $('pp-amt').value = $('pp-plan').selectedOptions[0].dataset.price; }
+  function ref() { var m = form.querySelector('[name=mode]:checked'), v = m && m.value; $('ppRef').hidden = v === 'cash'; if (v === 'cash') $('pp-ref').value = ''; $('ppRef').firstChild.textContent = v === 'cheque' ? 'Cheque number' : v === 'bank' ? 'UTR number' : v === 'upi' ? 'UPI reference' : 'Reference number'; }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pay]'); if (!b) return;
+    var fresh = b.dataset.new === '1', now = new Date(), day = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    form.reset(); typed = false; form.action = '/portal/admin/members/' + b.dataset.pay + '/membership'; $('ppGo').disabled = false;
+    $('ppTitle').textContent = $('ppGo').textContent = fresh ? 'Record payment' : 'Record renewal'; $('ppWho').textContent = b.dataset.name;
+    $('ppSay').textContent = fresh ? 'The person becomes a member at once, with a Member ID and a receipt.' : 'The membership is extended and a new receipt is made.';
+    $('pp-on').value = $('pp-on').max = day; price(); ref(); pop.showModal(); form.querySelector('[name=mode]').focus();
+  });
+  $('pp-plan').addEventListener('change', price); $('pp-amt').addEventListener('input', function () { typed = true; });
+  form.addEventListener('change', ref); form.addEventListener('submit', function () { setTimeout(function () { $('ppGo').disabled = true; }); });
+  $('ppShut').addEventListener('click', function () { pop.close(); });
+  pop.addEventListener('mousedown', function (e) { if (e.target === pop) pop.close(); });
+})();
+</script>

@@ -1,27 +1,57 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'certtypes'}) %>
 <div class="wrap">
 <p class="eyebrow">Certificates</p><h1 style="margin-bottom:6px">Certificate types</h1>
-<p class="muted" style="max-width:78ch">A <strong>type</strong> is the title and wording that
-gets printed. Issuing one attaches it to a person and mints a unique, verifiable serial —
-so a type is created once and issued many times.</p>
-<div class="grid g2">
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Title</th><th>Issued</th><th></th></tr>
-<% if (!certs.length) { %><tr><td colspan="3" class="muted">No certificates yet.</td></tr><% } %>
-<% certs.forEach(c => { %>
-<tr><td><%= c.title %></td><td><%= c.issued.length %></td>
-<td><a href="/portal/admin/certificates/<%= c._id %>">open →</a></td></tr>
+<p class="muted" style="max-width:78ch">Make a type once, then issue it to as many members as you like.
+Every certificate gets its own serial and QR code that anyone can scan to check.</p>
+
+<% if (saved === 'presets') { %><div class="alert ok"><%= added === 1 ? 'Certificate type added.' : added + ' certificate types added.' %></div><% } %>
+<% if (saved === 'created') { %><div class="alert ok">Certificate type created.</div><% } %>
+<% if (error === 'title') { %><div class="alert err">Give the certificate a title.</div><% } %>
+<% if (error === 'exists') { %><div class="alert err">There is already a certificate type with that title.</div><% } %>
+
+<% if (!certs.length) { %><div class="card"><p class="muted" style="margin:0">No certificates yet. Add a ready-made one below, or write your own.</p></div><% } %>
+<div class="cert-grid">
+<% certs.forEach(c => { const k = styles[c.id] || 'navy'; %>
+  <div class="cert-card">
+    <a href="/portal/admin/certificates/<%= c.id %>"><img src="/assets/img/designs/cert-<%= k %>.jpg" alt="" loading="lazy">
+    <h3><%= c.title %></h3></a>
+    <p class="muted"><%= c.issued.length %> issued · <%= (designs[k] || designs.navy).label %> design</p>
+    <a class="btn btn-purple btn-sm" href="/portal/admin/certificates/<%= c.id %>">Issue or edit<span class="vh"> <%= c.title %></span></a>
+  </div>
 <% }) %>
-</table>
 </div>
-<div class="card">
-<h3>Add a certificate</h3>
+
+<% if (presets.length) { %>
+<div class="cert-head">
+  <div><h2>Ready-made types</h2><p class="muted">Title, wording and design already chosen. Add the ones you need.</p></div>
+  <form method="post" action="/portal/admin/certificates/presets">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-purple btn-sm" name="key" value="all">Add all <%= presets.length %></button>
+  </form>
+</div>
+<div class="cert-grid">
+<% presets.forEach(p => { %>
+  <div class="cert-card">
+    <a href="/portal/admin/samples/cert/<%= p.template %>.pdf" data-doc="Sample certificate" target="_blank" rel="noopener"><img src="/assets/img/designs/cert-<%= p.template %>.jpg" alt="" loading="lazy">
+    <h3><%= p.title %></h3></a>
+    <p class="muted"><%= p.description %></p>
+    <form method="post" action="/portal/admin/certificates/presets">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-ghost btn-sm" name="key" value="<%= p.key %>">Add<span class="vh"> <%= p.title %></span></button>
+    </form>
+  </div>
+<% }) %>
+</div>
+<% } %>
+
+<div class="card" style="margin-top:34px">
+<h2 style="margin-top:0">Write your own</h2>
 <form method="post" action="/portal/admin/certificates"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<label>Title *</label><input name="title" required placeholder="Certificate of Appreciation 2026">
-<label>Description</label><textarea name="description" rows="3" placeholder="For outstanding contribution to..."></textarea>
+<label for="title">Title *</label><input id="title" name="title" required maxlength="120" placeholder="Certificate of Appreciation 2026">
+<label for="description">Wording under the name</label><textarea id="description" name="description" rows="3" maxlength="400" placeholder="For outstanding contribution to..."></textarea>
+<fieldset class="dp-set"><legend>Design</legend>
+<%- include('../partials/design-picker', { set: 'cert', designs, chosen: 'navy' }) %></fieldset>
 <div style="margin-top:18px"><button class="btn btn-purple" type="submit">Create</button></div>
 </form>
-</div>
 </div>
 </div></body></html>

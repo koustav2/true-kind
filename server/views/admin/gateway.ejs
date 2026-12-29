@@ -1,0 +1,40 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'gateway'}) %><%- include('../partials/office-style') %>
+<%
+  var headline = paused ? 'Online payments are paused' : mode === 'live' ? 'Taking real payments' : mode === 'test' ? 'Test mode: no real money moves' : closed ? 'Not set up yet: online payment is closed' : 'Not set up yet: payments are only pretend';
+  var note = paused ? 'The donation and membership pages tell visitors that online payment is closed.' : mode === 'live' ? 'Donations and membership fees go to your Razorpay account.'
+    : mode === 'test' ? 'Use this to try everything. Replace the keys with your live keys when you are ready.' : 'Add your Razorpay keys below to start taking donations and membership fees.';
+%>
+<div class="wrap">
+<h1>Payment gateway</h1>
+<p class="of-lead">Online donations and membership fees are taken through Razorpay: card, UPI and netbanking.</p>
+<% if (ok) { %><div class="alert ok"><%= ok %></div><% } %><% if (error) { %><div class="alert err"><%= error %></div><% } %>
+<div class="of-state"><div><strong><%= headline %></strong><span><%= note %></span></div>
+  <% if (mode !== 'mock' || paused) { %><form method="post" action="/portal/admin/gateway"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn <%= paused ? 'btn-purple' : 'btn-ghost' %>" name="do" value="<%= paused ? 'open' : 'pause' %>"><%= paused ? 'Open online payments' : 'Pause online payments' %></button></form><% } %></div>
+<div class="of-two">
+<form method="post" action="/portal/admin/gateway" class="of-form" autocomplete="off"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h2 class="of-h">Your Razorpay keys</h2>
+  <label for="g-id">Key ID *</label><input id="g-id" name="keyId" required maxlength="60" value="<%= keyId %>" placeholder="rzp_live_..." spellcheck="false">
+  <label for="g-sec">Key Secret<%= hasSecret ? '' : ' *' %></label><input id="g-sec" name="keySecret" type="password" maxlength="120" autocomplete="new-password"<%= hasSecret ? '' : ' required' %>>
+  <% if (hasSecret) { %><p class="of-hint">A secret is saved. Leave this empty to keep it.</p><% } %>
+  <label for="g-hook">Webhook secret</label><input id="g-hook" name="webhookSecret" type="password" maxlength="120" autocomplete="new-password">
+  <p class="of-hint"><%= hasHook ? 'A webhook secret is saved. Leave this empty to keep it.' : 'Without it, a donor who closes the page too early may pay and get no receipt.' %></p>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Check and save</button>
+    <% if (from === 'saved') { %><button class="btn btn-ghost" name="do" value="remove" formnovalidate onclick="return confirm('Remove the saved Razorpay keys? Online payment stops until new keys are added.')">Remove keys</button><% } %></div>
+  <% if (from === 'env') { %><p class="of-hint">These keys come from the server’s own settings file. Keys saved here are used instead.</p><% } %>
+</form>
+<div>
+  <h2 class="of-h">Where to find them</h2>
+  <ol class="of-steps">
+    <li>Sign in at <a href="https://dashboard.razorpay.com" target="_blank" rel="noopener">dashboard.razorpay.com</a>. Choose Test or Live mode.</li>
+    <li>Open Account &amp; Settings, then API Keys, and generate a key. Copy the Key ID and the Key Secret. Razorpay shows the secret only once.</li>
+    <li>Open Webhooks and add a new one with this address:
+      <span class="of-copy" style="margin:8px 0"><input id="hookUrl" readonly aria-label="Webhook address" value="<%= hookUrl %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#hookUrl">Copy</button></span></li>
+    <li>Choose the events <strong>payment.captured</strong>, <strong>payment.failed</strong> and <strong>order.paid</strong>. Make up a secret, type it there and in the box on this page.</li>
+    <li>Live keys need a live webhook. A test webhook’s secret does not work for real payments.</li>
+  </ol>
+  <h2 class="of-h">Last message from Razorpay</h2>
+  <p><% if (lastEvent) { %><%= lastEvent.receivedAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %>: <%= lastEvent.event %><% } else { %>None yet.<% } %> <a href="/portal/admin/payment-events">Open the payment log</a></p>
+</div>
+</div>
+</div></body></html>

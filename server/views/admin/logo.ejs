@@ -1,0 +1,51 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'logo'}) %><%- include('../partials/office-style') %>
+<style>
+.lg{display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.lg-see{display:grid;place-items:center;height:200px;padding:22px;box-sizing:border-box;border-radius:14px;border:1px solid var(--rule);background:#fff}
+.lg-see img{max-width:100%;max-height:156px}
+.lg h2{font-size:1.25rem;margin:14px 0 4px}.lg p{margin:0 0 14px;color:var(--text-soft)}
+.lg button:disabled{background:#e9e5ee;color:#5c5468;cursor:not-allowed}
+.lg input[type=file]{width:100%;padding:10px;font-size:.95rem}
+</style>
+<div class="wrap">
+<h1>Logo</h1>
+<p class="of-lead">Choose a new picture for any of the three shapes. The empty space around the logo is cut away for you. The website, admin, emails and PDFs all change at once, also when an older document is printed again.</p>
+<% if (saved) { %><div class="alert ok">Saved. If you still see the old logo, reload the page.</div><% } %>
+<% if (error) { %><div class="alert err">That picture could not be used, so nothing changed. Choose a PNG or JPG that is at least 40 pixels wide and high.</div><% } %>
+<div class="lg">
+<% Object.keys(shapes).forEach(function (k) { var s = shapes[k]; %>
+<form method="post" action="/portal/admin/logo" data-logo><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="shape" value="<%= k %>"><input type="hidden" name="data">
+  <div class="lg-see"><img src="/assets/img/<%= s.file %>?v=<%= version %>" alt="<%= s.label %> now in use"></div>
+  <h2><%= s.label %></h2><p><%= s.use %></p>
+  <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="New picture for <%= s.label %>">
+  <p class="of-hint" role="status" style="min-height:1.5em"></p>
+  <div class="of-acts" style="margin-top:4px"><button class="btn btn-purple btn-sm" name="do" value="save" disabled>Use this picture</button><% if (changed[k]) { %><button class="btn btn-ghost btn-sm" name="do" value="reset">Back to the original</button><% } %></div>
+</form>
+<% }) %>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-logo]').forEach(function (form) {
+  var say = form.querySelector('[role=status]'), go = form.querySelector('[value=save]');
+  form.querySelector('[type=file]').addEventListener('change', function () {
+    var f = this.files[0]; go.disabled = true; say.textContent = ''; if (!f) return;
+    var im = new Image(); im.src = URL.createObjectURL(f);
+    im.decode().then(function () {
+      var k = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+      var d = x.getImageData(0, 0, c.width, c.height).data, l = 1e9, t = 1e9, r = -1, b = -1;
+      for (var y = 0; y < c.height; y++) for (var i = 0; i < c.width; i++) { var p = (y * c.width + i) * 4;
+        if (d[p + 3] > 12 && !(d[p] > 246 && d[p + 1] > 246 && d[p + 2] > 246)) { if (i < l) l = i; if (i > r) r = i; if (y < t) t = y; if (y > b) b = y; } }
+      if (r < 0) { say.textContent = 'This picture is empty or all white.'; return; }
+      var w = r - l + 1, h = b - t + 1, s = Math.min(1, 1000 / Math.max(w, h)), o = document.createElement('canvas'), W = Math.round(w * s), H = Math.round(h * s), sq = form.shape.value === 'icon';
+      if (W < 40 || H < 40) { say.textContent = 'This picture is too small to print well. Choose a larger one.'; return; }
+      o.width = sq ? Math.max(W, H) : W; o.height = sq ? Math.max(W, H) : H;
+      var g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, l, t, w, h, (o.width - W) / 2, (o.height - H) / 2, W, H);
+      var url = o.toDataURL('image/png');
+      if (url.length > 1900000) { say.textContent = 'This picture is too detailed for a logo. Choose a simpler one.'; return; }
+      form.data.value = url; form.querySelector('.lg-see img').src = url; go.disabled = false; say.textContent = 'This is how it will look. Press “Use this picture” to save.';
+    }).catch(function () { say.textContent = 'This file is not a picture that can be used.'; });
+  });
+});
+</script>
+</body></html>

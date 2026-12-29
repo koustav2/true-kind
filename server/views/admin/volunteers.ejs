@@ -25,21 +25,18 @@
   <a class="dl" href="/portal/admin/volunteers.csv">Download CSV</a>
 </div>
 <div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Date</th><th>Name</th><th>Contact</th><th>Type / Availability</th><th>Areas</th><th>Message</th><th>Status</th><th>Login</th></tr>
-<% if (!volunteers.length) { %><tr><td colspan="8" class="muted">No volunteer registrations<%= status!=='all' ? ' with this status' : ' yet' %>.</td></tr><% } %>
+<table data-face="0">
+<tr><th>Volunteer</th><th>Offers</th><th>Message</th><th>Status</th><th>Login</th></tr>
+<% if (!volunteers.length) { %><tr><td colspan="5" class="muted">No volunteer registrations<%= status!=='all' ? ' with this status' : ' yet' %>.</td></tr><% } %>
 <% volunteers.forEach(v => { %>
 <tr>
-  <td><%= v.createdAt.toDateString() %></td>
-  <td><b><%= v.name %></b><% if (v.city) { %><br><span class="muted"><%= v.city %></span><% } %></td>
-  <td><a href="tel:<%= v.phone %>"><%= v.phone %></a><br><a href="mailto:<%= v.email %>" class="muted"><%= v.email %></a></td>
-  <td><%= v.type || '—' %><% if (v.availability) { %><br><span class="muted"><%= v.availability %></span><% } %></td>
-  <td style="max-width:220px;white-space:normal"><%= v.interests || '—' %></td>
+  <td><b><%= v.name %></b><small><%= v.city ? v.city + ', ' : '' %>registered <%= onDay(v.createdAt) %></small><small><a href="tel:<%= v.phone %>"><%= v.phone %></a><br><a href="mailto:<%= v.email %>"><%= v.email %></a></small></td>
+  <td><%= v.interests || v.type || '—' %><small><%= [v.interests && v.type, v.availability].filter(Boolean).join(', ') %></small></td>
   <td style="max-width:280px;white-space:normal"><%= v.message || '—' %></td>
   <td>
     <form method="post" action="/portal/admin/volunteers/<%= v.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="back" value="<%= status==='all' ? '' : status %>">
-      <select name="status" onchange="this.form.submit()">
+      <select name="status" style="min-width:148px" aria-label="Status of <%= v.name %>" onchange="this.form.submit()">
         <% statuses.forEach(s => { %><option value="<%= s %>" <%= v.status===s?'selected':'' %>><%= s.charAt(0).toUpperCase()+s.slice(1) %></option><% }) %>
       </select>
     </form>
@@ -48,7 +45,7 @@
     <% if (loginIds.indexOf(v.id) !== -1) { %>
       <span class="pill ok">Has login</span><br>
       <form method="post" action="/portal/admin/volunteers/<%= v.id %>/login?status=<%= status %>" style="display:inline"
-            onsubmit="return confirm('Issue a new temporary password for <%= v.name %>? Their current password stops working immediately.')">
+            data-ask="Issue a new temporary password for <%= v.name %>? Their current password stops working immediately." onsubmit="return confirm(this.dataset.ask)">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" style="margin-top:6px" type="submit">New password</button>
       </form>

@@ -7,7 +7,7 @@
    than just a new colour on the existing frame layout.
 
    The one check that matters most is the same guarantee the original three
-   templates already had: the footer — serial, issued date, QR, barcode,
+   templates already had: the footer — serial, issued date, QR,
    signatory line — is identical across every template regardless of layout.
    A new layout that reflows the decorative half of the page must never touch
    the informational half; that is verified directly against the rendered
@@ -66,39 +66,113 @@ process.env.ADMIN_PASSWORD = 'admin123';
   r = await call('POST', '/portal/signin', { body: { email: 'admin@test.org', password: 'admin123', _csrf: t } });
   check('admin sign-in redirects into the portal', r.status === 302 && r.headers.get('location') === '/portal/admin');
 
-  /* ---- 1. six templates, three of them on the two new layouts ------------ */
-  const { CERT_TEMPLATES, CERT_TEMPLATE_KEYS } = pdfUtil;
-  check('there are now six templates', CERT_TEMPLATE_KEYS.length === 6, `got ${CERT_TEMPLATE_KEYS.length}`);
-  const ORIGINAL = ['navy', 'purple', 'green'];
+  /* ---- 1. member and visitor designs are two separate, complete sets ------ */
+  const { CERT_TEMPLATE_KEYS, VISITOR_TEMPLATE_KEYS, CERT_PRESETS } = pdfUtil;
   const NEW = ['maroon', 'teal', 'slate'];
-  check('the original three are untouched (still present, still layout "frame")',
-    ORIGINAL.every(k => CERT_TEMPLATES[k] && CERT_TEMPLATES[k].layout === 'frame'),
-    ORIGINAL.map(k => `${k}:${CERT_TEMPLATES[k] && CERT_TEMPLATES[k].layout}`).join(' '));
-  check('the three new templates exist', NEW.every(k => CERT_TEMPLATES[k]));
-  const layouts = new Set(NEW.map(k => CERT_TEMPLATES[k] && CERT_TEMPLATES[k].layout));
-  check('...and use at least two genuinely different layouts, not one new layout repainted three times',
-    layouts.size >= 2, [...layouts].join(', '));
-  check('every layout used anywhere is one this build actually knows how to draw',
-    CERT_TEMPLATE_KEYS.every(k => ['frame', 'ribbon', 'modern'].includes(CERT_TEMPLATES[k].layout)));
+  check('there are twelve member designs and eight visitor designs',
+    CERT_TEMPLATE_KEYS.length === 12 && VISITOR_TEMPLATE_KEYS.length === 8,
+    `${CERT_TEMPLATE_KEYS.length} and ${VISITOR_TEMPLATE_KEYS.length}`);
+  check('each ready-made type has its own design',
+    CERT_PRESETS.length === 12 && new Set(CERT_PRESETS.map(p => p.template)).size === 12 &&
+    CERT_PRESETS.every(p => CERT_TEMPLATE_KEYS.includes(p.template)));
+  const fs = require('fs'), path = require('path');
+  const pics = [...CERT_TEMPLATE_KEYS.map(k => 'cert-' + k), ...VISITOR_TEMPLATE_KEYS.map(k => 'visitor-' + k),
+    ...Object.keys(pdfUtil.DONOR_TEMPLATES).map(k => 'donor-' + k), 'receipt-member', 'receipt-visitor', 'receipt-membership'];
+  check('every design has its picker picture',
+    pics.every(p => fs.existsSync(path.join(__dirname, '../../assets/img/designs', p + '.jpg'))));
+  const seen = new Set();
+  for (const p of pics) {
+    const [set, key] = p.split('-');
+    r = await call('GET', `/portal/admin/samples/${set}/${key}.pdf`);
+    const b = Buffer.from(await r.arrayBuffer());
+    const box = (b.toString('latin1').match(/\/MediaBox \[([^\]]+)\]/) || [])[1] || '';
+    const [, , w, h] = box.split(' ').map(Number);
+    seen.add(set + (w > h ? ' wide' : ' tall'));
+    check(`sample ${p} is a one-page PDF`, b.subarray(0, 5).toString() === '%PDF-' &&
+      (b.toString('latin1').match(/\/Type \/Page\b/g) || []).length === 1);
+  }
+  check('member certificates are landscape and visitor ones portrait',
+    seen.has('cert wide') && !seen.has('cert tall') && seen.has('visitor tall') && !seen.has('visitor wide'), [...seen].join(', '));
+  check('an unknown sample is a 404', (await call('GET', '/portal/admin/samples/cert/nope.pdf')).status === 404);
 
-  /* ---- 2. the admin form offers all six, and an invalid one still refuses  */
+  /* ---- 2. the visitor form offers its eight, and an invalid one still refuses  */
   r = await call('GET', '/portal/admin/visitor-certificates');
   let html = await r.text();
   check('the issue form renders', r.status === 200);
-  for (const k of CERT_TEMPLATE_KEYS) {
+  for (const k of VISITOR_TEMPLATE_KEYS) {
     check(`...offers "${k}" as a radio option`, html.includes(`value="${k}"`));
   }
   // The member-certificate style picker is a separate view (certificate-detail.ejs)
-  // reading the SAME CERT_TEMPLATES object generically — confirm it actually
-  // picked up all six too, not just the visitor-certificate form.
+  // with the member set.
   t = await csrf('/portal/admin/certificates');
   await call('POST', '/portal/admin/certificates', { body: { _csrf: t, title: 'Sample Certificate Type' } });
   const certType = await models.Certificate.findOne({ where: { title: 'Sample Certificate Type' } });
   r = await call('GET', `/portal/admin/certificates/${certType.id}`);
   html = await r.text();
-  check('the member-certificate style picker (a separate view) also offers all six',
+  check('the member-certificate style picker offers all twelve',
     CERT_TEMPLATE_KEYS.every(k => html.includes(`value="${k}"`)),
     CERT_TEMPLATE_KEYS.filter(k => !html.includes(`value="${k}"`)).join(','));
+
+  check('a repeated title is refused, whatever its case',
+    /error=exists/.test((await call('POST', '/portal/admin/certificates', { body: { _csrf: t, title: ' sample  certificate TYPE ' } })).headers.get('location')));
+  check('a blank title is refused',
+    /error=title/.test((await call('POST', '/portal/admin/certificates', { body: { _csrf: t, title: ' ' } })).headers.get('location')));
+
+  /* Ready-made types: one, then all, then none left to add. */
+  const addPreset = key => call('POST', '/portal/admin/certificates/presets', { body: { _csrf: t, key } });
+  await addPreset(CERT_PRESETS[0].key);
+  check('adding one ready-made type adds one', await models.Certificate.count() === 2);
+  await addPreset('all'); await addPreset('all');
+  check('adding all twice still gives each once', await models.Certificate.count() === 13);
+  const royal = await models.Certificate.findOne({ where: { title: CERT_PRESETS[6].title } });
+  const royalStyle = await models.CertificateStyle.findOne({ where: { certificateId: royal.id } });
+  check('...each with its own design', royalStyle && royalStyle.template === CERT_PRESETS[6].template);
+
+  /* Issuing: once per member, and only to an active member. */
+  const holder = await models.User.create({ name: 'Holder', phone: '9000000001', email: 'holder@test.org', passwordHash: 'x', role: 'member',
+    status: 'active', memberId: 'TKF-M-2026-TEST01' });
+  const pending = await models.User.create({ name: 'Pending', phone: '9000000002', email: 'pending@test.org', passwordHash: 'x', role: 'member', status: 'guest' });
+  const issueTo = async userId => (await call('POST', `/portal/admin/certificates/${royal.id}/issue`, { body: { _csrf: t, userId } })).headers.get('location');
+  check('issuing to an active member works', /saved=TKF-C-/.test(await issueTo(holder.id)));
+  check('...the second time is refused', /error=duplicate/.test(await issueTo(holder.id)));
+  check('...so is an unpaid member', /error=member/.test(await issueTo(pending.id)));
+  check('...and nobody at all', /error=member/.test(await issueTo('')));
+  check('exactly one was issued', await models.CertificateIssue.count({ where: { certificateId: royal.id } }) === 1);
+
+  /* ---- 2b. printed details, preview, signature, sending ------------------- */
+  const more = { designation: 'Programme Volunteer', department: 'Health', startOn: '2025-01-15', endOn: '2026-02-14' };
+  const second = await models.User.create({ name: 'Second Holder', phone: '9000000003', email: 'second@test.org', passwordHash: 'x', role: 'member', status: 'active', memberId: 'TKF-M-2026-TEST02' });
+  const isPdf = async x => x.status === 200 && Buffer.from(await x.arrayBuffer()).subarray(0, 5).toString() === '%PDF-';
+  const post = (p, body) => call('POST', '/portal/admin/certificates' + p, { body: { _csrf: t, ...body } });
+  check('a preview draws a PDF', await isPdf(await post(`/${royal.id}/preview`, { userId: second.id, ...more })));
+  check('...and issues nothing', await models.CertificateIssue.count({ where: { userId: second.id } }) === 0);
+  check('an end date before the start date is refused',
+    /error=dates/.test((await post(`/${royal.id}/issue`, { userId: second.id, ...more, endOn: '2024-01-01' })).headers.get('location')) && await models.CertificateIssue.count({ where: { userId: second.id } }) === 0);
+  check('a certificate is issued with its details', /saved=TKF-C-/.test((await post(`/${royal.id}/issue`, { userId: second.id, ...more })).headers.get('location')));
+  const one = await models.CertificateIssue.findOne({ where: { userId: second.id } }), detail = await models.CertificateDetail.findOne({ where: { issueId: one.id } });
+  check('...which are kept, with the time worked out', detail && detail.designation === more.designation && /1 year/.test(detail.duration || ''), detail && detail.duration);
+  check('its page opens', (await (await call('GET', '/portal/admin/certificates/issued/' + one.id)).text()).includes('Programme Volunteer'));
+  await post('/issued/' + one.id, { ...more, designation: 'Team Leader <b>' }); await detail.reload();
+  check('the details can be corrected', detail.designation.startsWith('Team Leader'), detail.designation);
+  check('...and the PDF still prints', await isPdf(await call('GET', `/portal/admin/members/${second.id}/certificate/${one.id}.pdf`)));
+  html = await (await call('GET', '/verify/' + one.serial)).text();
+  check('a scan shows them, safely', html.includes('Team Leader') && !html.includes('Leader <b>'));
+  await post(`/issued/${one.id}/send`, {}); html = await (await call('GET', '/portal/admin/certificates/issued/' + one.id)).text();
+  check('sending without a mail account says so', /Not sent\./.test(html));
+  const brand = require('../utils/brand'), had = brand.own('signature'), pic = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '../../assets/img/favicon.png')).toString('base64');
+  check('only a real picture can be a signature', /error=1/.test((await post('/signature', { data: 'data:image/png;base64,' + Buffer.from('<svg>').toString('base64'), light: pic })).headers.get('location')));
+  check('a signature is saved', /saved=1/.test((await post('/signature', { data: pic, light: pic })).headers.get('location')) && (await call('GET', '/portal/admin/certificates/signature.png')).status === 200);
+  check('...and printed without trouble', await isPdf(await call('GET', `/portal/admin/members/${second.id}/certificate/${one.id}.pdf`)));
+  /* One upload has to reach every kind of document, so each is drawn with and
+     without it: a picture inside makes the file larger. */
+  const { Writable } = require('stream'), { idCardPdf } = require('../utils/idcard'), letters = require('../utils/letter'), who = { id: 1, name: 'A B', memberId: 'TKF-M-1', createdAt: new Date() };
+  const size = draw => new Promise((ok, no) => { let n = 0; const w = new Writable({ write(c, e, d) { n += c.length; d(); } }); w.setHeader = () => {}; w.on('finish', () => ok(n)); Promise.resolve(draw(w)).catch(no); });
+  const docs = { 'ID card': w => idCardPdf(w, who, {}), 'welcome letter': w => letters.welcomeLetterPdf(w, who, { plan: 'annual', paidAt: new Date() }), 'appointment letter': w => letters.appointmentLetterPdf(w, { serial: 'TKF-AL-1', name: 'A B', designation: 'Volunteer', createdAt: new Date() }),
+    ...Object.fromEntries([['receipt', 'member'], ['receipt', 'visitor'], ['receipt', 'membership'], ['visitor', 'navy'], ...Object.keys(pdfUtil.DONOR_TEMPLATES).map(k => ['donor', k])].map(([a, b]) => [b + ' ' + a, w => pdfUtil.samplePdf(w, a, b)])) };
+  const own = brand.own;
+  for (const [name, draw] of Object.entries(docs)) { const on = await size(draw); brand.own = s => /^signature/.test(s) ? null : own(s); const off = await size(draw); brand.own = own; check('the signature is on the ' + name, on > off + 1000, on + ' / ' + off); }
+  const files = ['signature', 'signaturelight'].map(brand.own); await post('/signature', { do: 'reset' });
+  check('...and can be taken off', !brand.own('signature')); if (!had) files.forEach(f => f && fs.unlinkSync(f));
 
   /* ---- 3. issuing a visitor certificate on each of the three NEW templates */
   for (const key of NEW) {
@@ -131,7 +205,7 @@ process.env.ADMIN_PASSWORD = 'admin123';
   const sample = issued.find(v => v.template === 'maroon');
   r = await call('GET', `/verify/${sample.serial}`);
   html = await r.text();
-  check('a ribbon-layout certificate verifies exactly like a frame-layout one',
+  check('a visitor certificate verifies',
     r.status === 200 && html.includes('>Valid<') && html.includes(sample.name));
 
   /* ---- 6. an unrecognised template value still falls back, never crashes - */

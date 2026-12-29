@@ -1,0 +1,28 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'waiting'}) %>
+<%
+  const day = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const act = { volunteers: [['contacted', 'Contacted'], ['active', 'Accept']], enquiries: [['closed', 'Close'], ['replied', 'Replied']] };
+%>
+<div class="wrap">
+<h1>Waiting for you</h1>
+<p class="muted">Everything that needs an answer, in one list.</p>
+<% if (saved) { %><div class="alert ok">Saved.</div><% } %>
+<% if (!waiting.length) { %><p>Nothing is waiting for you.</p><% } %>
+<% waiting.forEach(q => { %>
+<h2 class="dash-h"><%= q.n %> <%= q.n === 1 ? q.one : q.many %></h2>
+<ul class="todo">
+  <% q.rows.forEach(r => { %>
+  <li><div><b><%= r.name %></b><span class="muted"><%= day(r.createdAt) %><% if (r.phone) { %> · <a href="tel:<%= r.phone %>"><%= r.phone %></a><% } %><% if (r.email) { %> · <a href="mailto:<%= r.email %>"><%= r.email %></a><% } %></span>
+    <% if (r.subject || r.message) { %><br><%= [r.subject, r.message].filter(Boolean).join(': ').slice(0, 220) %><% } %></div>
+    <% if (q.key === 'leads') { %><a class="btn btn-purple btn-sm" href="<%= q.href %>/<%= r.id %>">Open to call<span class="vh"> <%= r.name %></span></a>
+    <% } else if (q.key === 'guests') { %><a class="btn btn-purple btn-sm" href="<%= q.href %>">Record payment<span class="vh"> for <%= r.name %></span></a>
+    <% } else { act[q.key].forEach((a, i) => { %>
+      <form method="post" action="<%= q.href %>/<%= r.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="from" value="requests">
+        <button class="btn btn-sm <%= i ? 'btn-purple' : 'btn-ghost' %>" name="status" value="<%= a[0] %>"><%= a[1] %><span class="vh"> <%= r.name %></span></button></form>
+    <% }) } %>
+  </li>
+  <% }) %>
+</ul>
+<% }) %>
+</div></body></html>

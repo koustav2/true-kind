@@ -8,7 +8,7 @@
     <div class="card" style="border-left:3px solid <%= n.pinned ? 'var(--clay)' : 'var(--purple)' %>">
       <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
         <% if (n.pinned) { %><span class="pill warn">Important</span><% } else { %><span class="pill info">Notice</span><% } %>
-        <span class="muted" style="font-size:.76rem"><%= n.createdAt.toDateString() %></span>
+        <span class="muted" style="font-size:.76rem"><%= onDay(n.createdAt) %></span>
       </div>
       <h3 style="margin:0 0 6px;font-size:1.05rem"><%= n.title %></h3>
       <p style="white-space:pre-wrap;margin:0;color:var(--text-soft);font-size:.92rem"><%= n.body %></p>
@@ -24,8 +24,8 @@
     <% if (payments.length) { %>
       <h3 style="margin-top:0">Your membership has expired</h3>
       <p class="muted">
-        Your last payment was on <%= (payments[0].paidAt || payments[0].createdAt).toDateString() %>,
-        and cover ran to <%= payments[0].validTill ? payments[0].validTill.toDateString() : '—' %>.
+        Your last payment was on <%= onDay((payments[0].paidAt || payments[0].createdAt)) %>,
+        and cover ran to <%= payments[0].validTill ? onDay(payments[0].validTill) : '—' %>.
         Renew below to carry on — your Member ID <span class="serial"><%= user.memberId %></span>
         stays the same.
       </p>
@@ -33,8 +33,8 @@
       <h3 style="margin-top:0">Membership fee not received yet</h3>
       <p class="muted">
         Your account is registered, but the membership fee has not reached us — so you are not an
-        active member yet. Pay below and you get a Member ID and a card with a unique QR and
-        barcode straight away.
+        active member yet. Pay below and you get a Member ID and a card with a unique QR
+        code straight away.
       </p>
       <p class="muted">
         Already paid in cash, by bank transfer, UPI or cheque? There is nothing more for you to do —
@@ -58,7 +58,7 @@
   <div class="card">
     <span class="pill ok">Active member</span>
     <h3 style="margin-top:10px">Member ID <span class="serial"><%= user.memberId %></span></h3>
-    <p class="muted"><%= plans[user.membership.plan] ? plans[user.membership.plan].name : user.membership.plan %> plan · valid till <%= user.membership.validTill.toDateString() %></p>
+    <p class="muted"><%= plans[user.membership.plan] ? plans[user.membership.plan].name : user.membership.plan %> plan · valid till <%= onDay(user.membership.validTill) %></p>
     <a class="btn btn-purple btn-sm" href="/portal/member/card">View membership card</a>
     <a class="btn btn-ghost btn-sm" href="/portal/member/card/pdf">Download PDF</a>
   </div>
@@ -76,12 +76,12 @@
     <% payments.forEach(p => { %>
       <tr>
         <td class="serial"><%= p.receiptNo %></td>
-        <td><%= (p.paidAt || p.createdAt).toDateString() %></td>
+        <td><%= onDay((p.paidAt || p.createdAt)) %></td>
         <td><%= plans[p.plan] ? plans[p.plan].name : (p.plan || '—') %></td>
         <td>₹<%= (p.amount/100).toLocaleString('en-IN') %></td>
         <td><%= p.mode === 'online' ? 'Online' : p.mode.charAt(0).toUpperCase() + p.mode.slice(1) %></td>
-        <td><%= p.validTill ? p.validTill.toDateString() : '—' %></td>
-        <td><a class="btn btn-ghost btn-sm" href="/portal/member/membership-receipt/<%= p.id %>/pdf" target="_blank" rel="noopener">Receipt PDF</a></td>
+        <td><%= p.validTill ? onDay(p.validTill) : '—' %></td>
+        <td><a class="btn btn-ghost btn-sm" href="/portal/member/membership-receipt/<%= p.id %>/pdf" data-doc="Membership receipt <%= p.receiptNo %>" target="_blank" rel="noopener">Receipt PDF</a></td>
       </tr>
     <% }) %>
     </table>

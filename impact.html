@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Our Impact | True Kind Foundation</title>
+<title>Our Impact | True Kind Foundation: Together, We Can</title>
 <meta name="description" content="How True Kind Foundation tracks and reports program impact across skilling, education, health and environment work.">
 <meta name="theme-color" content="#FBF9F5">
 <meta property="og:type" content="website">
@@ -13,12 +13,14 @@
 <meta name="twitter:card" content="summary">
 <link rel="canonical" href="https://truekindfoundation.org/impact.html">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
+<script src="assets/js/loader.js"></script>
 <link rel="apple-touch-icon" href="assets/img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&amp;family=Work+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&amp;family=Work+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/india-map.css">
 </head>
 <body>
 <a href="#main-content" class="skip-link">Skip to content</a>
@@ -26,7 +28,7 @@
 <header class="site">
   <nav class="nav" aria-label="Main">
     <a href="index.html" class="brand" aria-label="True Kind Foundation — home">
-      <img class="mark" src="assets/img/logo.png" width="58" height="44" alt="True Kind Foundation" fetchpriority="high" data-cms="global.header.img.1">
+      <img class="mark" src="assets/img/logo-lockup.png" width="174" height="48" alt="True Kind Foundation" fetchpriority="high" data-cms="global.header.img.1">
     </a>
     <ul class="navlinks" id="navlinks">
       <li><a href="index.html" data-cms="global.header.a.1">Home</a></li>
@@ -141,43 +143,9 @@
       <div><p class="eyebrow" data-cms="impact.p.12">Our footprint</p><h2 data-cms="impact.h2.3">Where we work across India</h2></div>
       <p data-cms="impact.p.13">An illustrative map, not a to-scale political boundary.</p>
     </div>
-    <div class="footprint-wrap">
+    <div class="footprint-wrap" id="places">
       <div class="india-map-panel">
-        <div>
-          <svg viewBox="0 0 300 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustrative map of India showing operating states">
-            <path class="india-shape" d="M58,85 Q76,58 95,40 Q117,36 140,35 Q163,43 185,55 Q213,60 240,70 Q228,86 215,100 Q208,120 200,140 Q198,163 195,185 Q188,208 180,230 Q173,255 165,280 Q153,303 140,325 Q124,308 110,290 Q101,268 95,245 Q89,230 85,215 Q79,195 75,175 Q64,163 55,150 Q61,140 70,130 Q60,108 58,85 Z"></path>
-            <g class="india-pin">
-              <circle class="pulse" cx="188" cy="188" r="4"></circle>
-              <circle class="dot" cx="188" cy="188" r="3.4"></circle>
-              <text x="196" y="191">Odisha (HQ)</text>
-            </g>
-            <g class="india-pin">
-              <circle class="pulse" cx="196" cy="146" r="3.6"></circle>
-              <circle class="dot" cx="196" cy="146" r="3"></circle>
-              <text x="204" y="149">West Bengal*</text>
-            </g>
-            <g class="india-pin">
-              <circle class="pulse" cx="168" cy="152" r="3.6"></circle>
-              <circle class="dot" cx="168" cy="152" r="3"></circle>
-              <text x="176" y="155">Jharkhand*</text>
-            </g>
-            <g class="india-pin">
-              <circle class="pulse" cx="148" cy="178" r="3.6"></circle>
-              <circle class="dot" cx="148" cy="178" r="3"></circle>
-              <text x="100" y="181">Chhattisgarh*</text>
-            </g>
-            <g class="india-pin">
-              <circle class="pulse" cx="172" cy="226" r="3.6"></circle>
-              <circle class="dot" cx="172" cy="226" r="3"></circle>
-              <text x="180" y="229">Andhra Pradesh*</text>
-            </g>
-            <g class="india-pin">
-              <circle class="pulse" cx="99" cy="188" r="3.6"></circle>
-              <circle class="dot" cx="99" cy="188" r="3"></circle>
-              <text x="36" y="191">Maharashtra*</text>
-            </g>
-          </svg>
-        </div>
+        <div class="im-map" role="group" aria-label="Map of India with the places where we work"></div>
       </div>
       <div>
         <p class="eyebrow" data-cms="impact.p.15">Registered &amp; operating from</p>
@@ -282,6 +250,7 @@
   </div>
 </footer>
 
+<script src="assets/js/india-map.js" defer=""></script>
 <script src="assets/js/main.js" defer=""></script>
 <script src="assets/js/cms.js" defer=""></script>
 

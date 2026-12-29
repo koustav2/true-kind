@@ -14,6 +14,7 @@ const path = require('path');
 const { requireAdmin } = require('../middleware/auth');
 const { SiteContent, MediaAsset, User } = require('../models');
 const cms = require('../cms');
+const layout = require('../cms/layout');
 const { uploadMedia, parseEmbed, uploadErrorMessage, UPLOAD_DIR, IMAGE_TYPES } = require('../utils/media');
 
 router.use(requireAdmin);
@@ -29,7 +30,37 @@ function wantsJson(req) {
 
 /* ---- editor -------------------------------------------------------------- */
 
-router.get('/', (req, res) => res.redirect('/portal/admin/cms/page/global'));
+/* "Other pages": pick a page to edit. */
+router.get('/', (req, res) => {
+  res.render('admin/cms-pages', { title: 'Website pages', pages: sidebarPages() });
+});
+
+/* Everything the editor screen needs. `typed` puts back what was entered when
+   a save was refused, so nobody has to type it twice. */
+async function editorData(page, pages, { saved = null, errors = {}, typed = {} }) {
+  const { values, stored } = await cms.valuesForPage(SiteContent, page.name);
+  const storedIds = Object.keys(stored);
+  const groups = cms.groupsForPage(page.name, storedIds);
+  const look = await layout.read(SiteContent, page.name);
+  const media = await MediaAsset.findAll({ order: [['createdAt', 'DESC']], limit: 200 });
+  for (const id of Object.keys(errors)) values[id] = typed[id];
+
+  // What the live preview needs to know about each field.
+  const meta = {};
+  groups.forEach((g, gi) => g.fields.forEach(f => [f, f.hrefField].filter(Boolean).forEach(x => {
+    const from = (cms.registry.pages || []).find(p => p.name === x.page);
+    meta[x.id] = { t: x.type, s: (x.target && x.target.selector) || null, a: (x.target && x.target.attr) || null,
+      g: gi, file: (from && from.file) || 'index.html' };
+  })));
+
+  return {
+    title: 'Edit ' + page.label, pages, page, groups, values, meta,
+    layout: look, items: layout.itemsFor(page.name, groups, look),
+    editedIds: editedIdsOnScreen(page.name, stored),
+    media: media.map(m => ({ id: m.id, kind: m.kind, url: m.url, original: m.original, alt: m.alt, bytes: m.bytes })),
+    saved, errors
+  };
+}
 
 /* The Pages sidebar shows what the editor will actually DRAW, not the raw field
    count — pageList()'s count still includes href companions, which are folded
@@ -71,22 +102,10 @@ router.get('/page/:page', async (req, res) => {
   if (!cms.pageList().some(p => p.name === wanted)) {
     return res.status(404).render('error', { title: 'Not found', message: 'No such page in the CMS.' });
   }
-  const { values, stored } = await cms.valuesForPage(SiteContent, wanted);
-  const storedIds = Object.keys(stored);
-  const pages = sidebarPages(wanted, storedIds);
+  const { stored } = await cms.valuesForPage(SiteContent, wanted);
+  const pages = sidebarPages(wanted, Object.keys(stored));
   const page = pages.find(p => p.name === wanted);
-
-  const media = await MediaAsset.findAll({ order: [['createdAt', 'DESC']], limit: 200 });
-
-  res.render('admin/cms-page', {
-    title: 'Website content',
-    pages, page,
-    groups: cms.groupsForPage(page.name, storedIds),
-    values,
-    editedIds: editedIdsOnScreen(page.name, stored),
-    media: media.map(m => ({ id: m.id, kind: m.kind, url: m.url, original: m.original, alt: m.alt, bytes: m.bytes })),
-    saved: req.query.saved, errors: {}
-  });
+  res.render('admin/cms-page', await editorData(page, pages, { saved: req.query.saved }));
 });
 
 router.post('/page/:page', async (req, res) => {
@@ -96,23 +115,17 @@ router.post('/page/:page', async (req, res) => {
 
   const patch = {};
   for (const [k, v] of Object.entries(req.body || {})) {
-    if (k === '_csrf') continue;
+    if (k === '_csrf' || k === 'layout') continue;
     // image/video arrive as f[<id>][src] style keys via express urlencoded
     patch[k] = v;
   }
   const result = await cms.savePatch(SiteContent, page.name, patch);
+  if (await layout.save(SiteContent, page.name, (req.body || {}).layout)) result.changed.push('layout');
 
   if (wantsJson(req)) return res.json({ ok: true, ...result });
   if (Object.keys(result.errors).length) {
-    const { values, stored } = await cms.valuesForPage(SiteContent, page.name);
-    const media = await MediaAsset.findAll({ order: [['createdAt', 'DESC']], limit: 200 });
-    return res.status(400).render('admin/cms-page', {
-      title: 'Website content', pages, page,
-      groups: cms.groupsForPage(page.name, Object.keys(stored)), values,
-      editedIds: editedIdsOnScreen(page.name, stored),
-      media: media.map(m => ({ id: m.id, kind: m.kind, url: m.url, original: m.original, alt: m.alt, bytes: m.bytes })),
-      saved: null, errors: result.errors
-    });
+    return res.status(400).render('admin/cms-page',
+      await editorData(page, pages, { errors: result.errors, typed: patch }));
   }
   res.redirect(`/portal/admin/cms/page/${page.name}?saved=${result.changed.length}`);
 });

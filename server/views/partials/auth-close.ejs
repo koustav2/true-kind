@@ -1,0 +1,32 @@
+</main></div>
+<script>
+(function () {
+  document.querySelectorAll('.au-box.pw').forEach(function (box) {
+    var input = box.querySelector('input'), b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', 'Show password'); b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="off" d="M4 20L20 4"/></svg>';
+    b.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      b.setAttribute('aria-pressed', String(show));
+    });
+    box.appendChild(b);
+  });
+  /* A second press must not send the form twice. */
+  var form = document.querySelector('.au-form form[data-once]');
+  if (form) form.addEventListener('submit', function (e) {
+    form.querySelectorAll('.au-miss').forEach(function (m) { m.remove(); });
+    var bad = [].filter.call(form.querySelectorAll('[data-need]'), function (i) {
+      var wrong = !i.value.trim() || !i.checkValidity();
+      i.setAttribute('aria-invalid', String(wrong));
+      if (!wrong) return i.removeAttribute('aria-describedby');
+      var m = document.createElement('p'); m.className = 'au-miss'; m.id = i.id + '-m'; m.textContent = i.dataset.need;
+      i.parentNode.after(m); i.setAttribute('aria-describedby', m.id);
+      return true;
+    });
+    if (bad.length) { e.preventDefault(); bad[0].focus(); return; }
+    form.querySelector('.au-go').disabled = true; });
+  window.addEventListener('pageshow', function () { if (form) form.querySelector('.au-go').disabled = false; });
+})();
+</script>
+</body></html>

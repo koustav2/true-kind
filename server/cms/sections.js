@@ -52,6 +52,7 @@ const RENAME = {
     'Five programs, one thread':                   'Our work',
     "Three commitments we don't compromise on":    'How we work',
     'From people in the programs':                 'Voices',
+    'Our Partners in Change':                      'Our partners',
     'Every rupee is tracked to a program, not a fundr': 'Donate box',
     'Homepage banner':                             'Photo slider'
   },
@@ -110,6 +111,12 @@ const RENAME = {
    Target names are the PLAIN ones above. A target that does not exist yet is
    created, positioned where its first field falls on the page. */
 const MOVE = {};
+
+/* The four figures under the banner are a strip of their own on the page. */
+[1, 2, 3, 4].forEach(n => {
+  MOVE[`index.b.${n}`] = 'Impact numbers';
+  MOVE[`index.span.${n}`] = 'Impact numbers';
+});
 
 /* The four participant quotes, their initials and their captions landed in
    "Page" — the generator's no-heading fallback — while the four photographs
@@ -177,6 +184,9 @@ const HIDE = {};
   HIDE[`about.${k}`] = 'a placeholder board card — board members are added on the Board screen';
 }));
 
+/* The states beside the map: a list, kept on the Places screen. */
+for (let i = 1; i <= 6; i++) HIDE[`impact.div.${i}`] = 'a place on the map — places are added on the Places screen';
+HIDE['chairperson-message.div.1'] = 'initials that are no longer shown on the page';
 HIDE['index.button.1'] = 'the slider’s ‹ arrow — punctuation, not copy';
 HIDE['index.button.2'] = 'the slider’s › arrow — punctuation, not copy';
 
@@ -200,10 +210,22 @@ const PLAIN = {
 /* A line shown at the top of a section, where the rows alone do not tell the
    whole story — usually because the real content is managed on another screen. */
 const SECTION_NOTES = {
+  index: {
+    'Our partners': {
+      text: 'The logos are added on their own screen. While there are none, this section is not shown on the website.',
+      link: { href: '/portal/admin/partners', label: 'Add or edit partners' }
+    }
+  },
   about: {
     'Governance': {
       text: 'The board itself is a list with no fixed length, so it is not edited here. Add, reorder and remove trustees — photograph, role and bio included — and this block on the site is built from that. The rows below are only the heading and intro above the cards.',
       link: { href: '/portal/admin/board', label: 'Add or edit board members' }
+    }
+  },
+  impact: {
+    'Our footprint': {
+      text: 'The places on the map, and the list beside it, are added on their own screen. The rows below are only the words around the map.',
+      link: { href: '/portal/admin/places', label: 'Add or edit places on the map' }
     }
   },
   gallery: {

@@ -165,6 +165,24 @@
     return n;
   }
 
+  /* Whole sections moved or hidden on the home page editor. The top banner is
+     never listed, so it always stays first. */
+  function applyLayout(layout) {
+    var main = document.getElementById("main-content");
+    if (!layout || !main) return;
+    (layout.order || []).forEach(function (key) {
+      var b = main.querySelector(':scope > [data-block="' + cssEsc(key) + '"]');
+      if (b) main.appendChild(b);
+    });
+    [].forEach.call(main.querySelectorAll("[data-block]"), function (b) {
+      b.style.display = (layout.hidden || []).indexOf(b.getAttribute("data-block")) > -1 ? "none" : "";
+    });
+  }
+
+  /* The admin's page editor shows this page in a frame and previews unsaved
+     changes through the very same code a visitor's browser runs. */
+  window.TKCms = { apply: apply, layout: applyLayout };
+
   /* CSS.escape is not in older Safari; ids are [\w.-] so a manual escape of the
      dots is enough for an attribute-value selector. */
   function cssEsc(s) {
@@ -181,6 +199,7 @@
   Promise.all([fetchJson(API + "global"), fetchJson(API + page)])
     .then(function (res) {
       var applied = apply(res[0]) + apply(res[1]);
+      if (res[1]) applyLayout(res[1].layout);
       // Announce completion so the click-to-edit overlay can bind after the DOM
       // has settled — content.js rebuilds whole containers, which would
       // otherwise throw away any handler bound directly to those elements.

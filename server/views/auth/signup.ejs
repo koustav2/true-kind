@@ -1,13 +1,12 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="auth-wrap"><div class="card">
-<p class="eyebrow">Member & admin portal</p><h2>Create your account</h2>
-<% if (error) { %><div class="alert err"><%= error %></div><% } %>
-<form method="post" action="/portal/signup"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<label>Full name</label><input name="name" required>
-<label>Email</label><input type="email" name="email" required>
-<label>Mobile number</label><input type="tel" name="phone" required>
-<label>Password (6+ characters)</label><input type="password" name="password" minlength="6" required>
-<div style="margin-top:20px"><button class="btn btn-primary" type="submit" style="width:100%">Sign up</button></div>
-</form>
-<p class="muted" style="margin-top:16px">Already registered? <a href="/portal/signin">Sign in</a></p>
-</div></div></body></html>
+<%- include('../partials/auth-open') %>
+  <h1>Join the family</h1>
+  <p>It takes a minute to create your account.</p>
+  <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/portal/signup" data-once novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="au-two"><div><div class="au-box"><label class="sr-only" for="au-name">Full name</label><%- include('../partials/icon', { name: 'user' }) %><input id="au-name" placeholder="Full name" required data-need="Enter your name." name="name" autocomplete="name" value="<%= typed.name %>"></div></div><div><div class="au-box"><label class="sr-only" for="au-phone">Mobile number</label><%- include('../partials/icon', { name: 'phone' }) %><input id="au-phone" placeholder="Mobile number" required data-need="Enter your mobile number." type="tel" name="phone" autocomplete="tel" value="<%= typed.phone %>"></div></div></div>
+    <div class="au-box"><label class="sr-only" for="au-email">Email</label><%- include('../partials/icon', { name: 'letter' }) %><input id="au-email" placeholder="Email" required data-need="Enter a full email address, like name@example.com." type="email" name="email" autocomplete="username" value="<%= typed.email %>"></div>
+    <div class="au-box pw"><label class="sr-only" for="au-pw">Password, at least 6 characters</label><%- include('../partials/icon', { name: 'lock' }) %><input id="au-pw" placeholder="Password, 6 or more" required data-need="Choose a password with at least 6 characters." type="password" name="password" autocomplete="new-password" minlength="6"></div>
+    <button class="au-go" type="submit">Create account <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+  <div class="au-more"><a href="/portal/signin"><%- include('../partials/icon', { name: 'user' }) %>Already have an account? Sign in</a></div>
+<%- include('../partials/auth-close') %>

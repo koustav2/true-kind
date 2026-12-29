@@ -8,8 +8,8 @@
   <div style="padding:26px">
     <h2 style="margin-bottom:4px"><%= user.name %></h2>
     <p class="serial" style="margin:0"><%= user.memberId %></p>
-    <p class="muted"><%= user.membership.plan %> · valid till <%= user.membership.validTill.toDateString() %><br><%= user.email %> · <%= user.phone %></p>
-    <div class="codebox"><img src="<%= qr %>" alt="QR code"><img src="<%= barcode %>" alt="Barcode"></div>
+    <p class="muted"><%= user.membership.plan %> · valid till <%= onDay(user.membership.validTill) %><br><%= user.email %> · <%= user.phone %></p>
+    <div class="codebox"><img src="<%= qr %>" alt="QR code"></div>
     <p style="margin-top:18px"><a class="btn btn-primary btn-sm" href="/portal/member/card/pdf">Download PDF</a></p>
   </div>
 </div>

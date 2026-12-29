@@ -431,8 +431,7 @@ works for all four document types (membership cards, certificates, donation
 receipts, membership fee receipts). There is a typed-in form at `/verify` and a
 JSON endpoint at `/api/verify/<serial>` for a gate scanner.
 
-The barcode still carries the bare serial, on purpose: a Code128 scanner is a
-keyboard, and it should type the serial into your spreadsheet, not a URL.
+The QR code is the only code on a document; the serial is printed beside it.
 
 **Withdrawing** replaced deleting. Withdrawing a certificate used to delete the
 issue row, which meant the certificate still in somebody's hand started verifying
@@ -670,11 +669,12 @@ If step 6 shows the wrong host, go back to step 0.
 
 ### 4. Before the first real appointment letter
 
-The seven general conditions on page 2 — probation, verification, confidentiality,
-safeguarding, notice, transfer, leave — are standard wording that **no lawyer has
-read**. Everything else on the letter comes from the form; those clauses do not.
-Have whoever advises the trust read them, and send the corrected wording back to
-be put into `server/utils/letter.js`. The warning is printed in red at the top of
+Each position has its own opening and duties, and every letter carries the same
+rules: no salary, no collecting money (donations only through the website), no
+unlawful work, complaints, issued online, true information, privacy, conduct and
+how the appointment ends. All of it is in `server/utils/letter-content.js` and
+**no lawyer has read it**. Have whoever advises the trust read it, and put the
+corrected wording there. Letters issued before this keep their old wording. The warning is printed in red at the top of
 the admin page so it cannot be forgotten quietly.
 
 ### Rolling back
@@ -848,3 +848,24 @@ grep -n 'server_name\|ssl_certificate' /etc/nginx/sites-available/truekind 2>/de
 rule, which is evaluated before the packet ever reaches nginx. The symptom is
 maddening: `nginx -t` passes, the config is visibly correct, `systemctl reload`
 succeeds, and the browser keeps showing something else entirely.
+
+## Leads, WhatsApp, emails and certificates
+
+New tables are created by themselves at the first start: `CertificateDetails`,
+`WhatsAppMessages`, and the leads tables if they are not there yet. No existing table
+is altered and nothing has to be run by hand.
+
+After the update, once:
+
+- **Website forms** (volunteer, contact, create account) become leads by themselves.
+  People who used them earlier come in through *Add leads → Bring in earlier forms*.
+- **WhatsApp Business** is connected under *Donation leads → WhatsApp Business*. The
+  webhook is `/portal/hooks/whatsapp`; it needs the live https address. Every call is
+  checked against the app secret. The token and secret are stored encrypted with
+  `SESSION_SECRET`, so changing that value means entering them again.
+- **Emails** need only the address and its password under *Setup → Emails → Mail setup*.
+- **Certificate signature** is uploaded under *Documents → Certificates → Signature*.
+  Uploads live in `/uploads`, so that folder has to be in the backup.
+
+`APP_BASE_URL` must be the live address: donation links, QR codes and webhooks use it.
+Check with `node server/scripts/giving-smoke.js` and `node server/scripts/cert-templates-smoke.js`.

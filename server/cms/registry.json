@@ -65,7 +65,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Skill Development & Women's Empowerment | True Kind Foundation",
+   "default": "Skill Development & Women's Empowerment | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -125,10 +125,10 @@
     "self": true
    },
    "default": {
-    "src": "assets/img/logo.png",
+    "src": "assets/img/logo-lockup.png",
     "alt": "True Kind Foundation"
    },
-   "pos": 28
+   "pos": 29
   },
   {
    "id": "global.header.a.1.href",
@@ -143,7 +143,7 @@
     "attr": "href"
    },
    "default": "index.html",
-   "pos": 31
+   "pos": 32
   },
   {
    "id": "global.header.a.1",
@@ -161,7 +161,7 @@
     "id": "global.header.a.1.href",
     "default": "index.html"
    },
-   "pos": 31
+   "pos": 32
   },
   {
    "id": "global.header.a.2.href",
@@ -176,7 +176,7 @@
     "attr": "href"
    },
    "default": "about.html",
-   "pos": 33
+   "pos": 34
   },
   {
    "id": "global.header.a.2",
@@ -194,7 +194,7 @@
     "id": "global.header.a.2.href",
     "default": "about.html"
    },
-   "pos": 33
+   "pos": 34
   },
   {
    "id": "global.header.a.3.href",
@@ -209,7 +209,7 @@
     "attr": "href"
    },
    "default": "work.html",
-   "pos": 35
+   "pos": 36
   },
   {
    "id": "global.header.a.3",
@@ -227,7 +227,7 @@
     "id": "global.header.a.3.href",
     "default": "work.html"
    },
-   "pos": 35
+   "pos": 36
   },
   {
    "id": "global.header.a.4.href",
@@ -242,7 +242,7 @@
     "attr": "href"
    },
    "default": "impact.html",
-   "pos": 37
+   "pos": 38
   },
   {
    "id": "global.header.a.4",
@@ -260,7 +260,7 @@
     "id": "global.header.a.4.href",
     "default": "impact.html"
    },
-   "pos": 37
+   "pos": 38
   },
   {
    "id": "global.header.a.5.href",
@@ -275,7 +275,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 39
+   "pos": 40
   },
   {
    "id": "global.header.a.5",
@@ -293,7 +293,7 @@
     "id": "global.header.a.5.href",
     "default": "volunteer.html"
    },
-   "pos": 39
+   "pos": 40
   },
   {
    "id": "global.header.a.6.href",
@@ -308,7 +308,7 @@
     "attr": "href"
    },
    "default": "press-release.html",
-   "pos": 41
+   "pos": 42
   },
   {
    "id": "global.header.a.6",
@@ -326,7 +326,7 @@
     "id": "global.header.a.6.href",
     "default": "press-release.html"
    },
-   "pos": 41
+   "pos": 42
   },
   {
    "id": "global.header.a.8.href",
@@ -341,7 +341,7 @@
     "attr": "href"
    },
    "default": "gallery.html",
-   "pos": 43
+   "pos": 44
   },
   {
    "id": "global.header.a.8",
@@ -359,7 +359,7 @@
     "id": "global.header.a.8.href",
     "default": "gallery.html"
    },
-   "pos": 43
+   "pos": 44
   },
   {
    "id": "global.header.a.7.href",
@@ -374,7 +374,7 @@
     "attr": "href"
    },
    "default": "contact.html",
-   "pos": 45
+   "pos": 46
   },
   {
    "id": "global.header.a.7",
@@ -392,7 +392,7 @@
     "id": "global.header.a.7.href",
     "default": "contact.html"
    },
-   "pos": 45
+   "pos": 46
   },
   {
    "id": "global.header.span.1",
@@ -406,7 +406,7 @@
     "self": true
    },
    "default": "Donate",
-   "pos": 47
+   "pos": 48
   },
   {
    "id": "index.p.1",
@@ -420,7 +420,7 @@
     "self": true
    },
    "default": "Registered non-profit · Bhadrak, Odisha",
-   "pos": 54
+   "pos": 55
   },
   {
    "id": "index.h1.1",
@@ -434,7 +434,7 @@
     "self": true
    },
    "default": "Kindness works better when it's <em>organized</em>.",
-   "pos": 55
+   "pos": 56
   },
   {
    "id": "index.p.2",
@@ -448,7 +448,7 @@
     "self": true
    },
    "default": "Goodwill is easy to find. What's rare is an organisation that turns it into skilling, livelihoods, education, health and environment programs — and then stays long enough to find out whether they worked.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "index.a.1.href",
@@ -463,7 +463,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 59
+   "pos": 60
   },
   {
    "id": "index.a.1",
@@ -481,7 +481,7 @@
     "id": "index.a.1.href",
     "default": "donate.html"
    },
-   "pos": 59
+   "pos": 60
   },
   {
    "id": "index.a.2.href",
@@ -496,7 +496,7 @@
     "attr": "href"
    },
    "default": "work.html",
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "index.a.2",
@@ -514,7 +514,7 @@
     "id": "index.a.2.href",
     "default": "work.html"
    },
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "index.h2.6",
@@ -528,7 +528,7 @@
     "self": true
    },
    "default": "Skill Development",
-   "pos": 68
+   "pos": 69
   },
   {
    "id": "index.p.3",
@@ -542,7 +542,7 @@
     "self": true
    },
    "default": "Training that ends in a job, and a follow-up six months later to see if it held.",
-   "pos": 69
+   "pos": 70
   },
   {
    "id": "index.a.11.href",
@@ -557,7 +557,7 @@
     "attr": "href"
    },
    "default": "work.html",
-   "pos": 70
+   "pos": 71
   },
   {
    "id": "index.a.11",
@@ -575,7 +575,7 @@
     "id": "index.a.11.href",
     "default": "work.html"
    },
-   "pos": 70
+   "pos": 71
   },
   {
    "id": "index.h2.7",
@@ -589,7 +589,7 @@
     "self": true
    },
    "default": "Women's Empowerment",
-   "pos": 75
+   "pos": 76
   },
   {
    "id": "index.p.13",
@@ -603,7 +603,7 @@
     "self": true
    },
    "default": "An income she controls changes what the whole household can plan for.",
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "index.a.12.href",
@@ -618,7 +618,7 @@
     "attr": "href"
    },
    "default": "work.html",
-   "pos": 77
+   "pos": 78
   },
   {
    "id": "index.a.12",
@@ -636,7 +636,7 @@
     "id": "index.a.12.href",
     "default": "work.html"
    },
-   "pos": 77
+   "pos": 78
   },
   {
    "id": "index.h2.8",
@@ -650,7 +650,7 @@
     "self": true
    },
    "default": "Environment",
-   "pos": 82
+   "pos": 83
   },
   {
    "id": "index.p.21",
@@ -664,7 +664,7 @@
     "self": true
    },
    "default": "Cleaner air and shade where people actually live, planted and then maintained.",
-   "pos": 83
+   "pos": 84
   },
   {
    "id": "index.a.13.href",
@@ -679,7 +679,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "index.a.13",
@@ -697,7 +697,7 @@
     "id": "index.a.13.href",
     "default": "donate.html"
    },
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "index.button.1",
@@ -711,7 +711,7 @@
     "self": true
    },
    "default": "‹",
-   "pos": 134
+   "pos": 135
   },
   {
    "id": "index.button.2",
@@ -725,7 +725,7 @@
     "self": true
    },
    "default": "›",
-   "pos": 135
+   "pos": 136
   },
   {
    "id": "index.b.1",
@@ -739,7 +739,7 @@
     "self": true
    },
    "default": "11,400+",
-   "pos": 141
+   "pos": 142
   },
   {
    "id": "index.span.1",
@@ -753,7 +753,7 @@
     "self": true
    },
    "default": "People trained or placed",
-   "pos": 142
+   "pos": 143
   },
   {
    "id": "index.b.2",
@@ -767,7 +767,7 @@
     "self": true
    },
    "default": "3,600+",
-   "pos": 144
+   "pos": 145
   },
   {
    "id": "index.span.2",
@@ -781,7 +781,7 @@
     "self": true
    },
    "default": "Women in livelihood programs",
-   "pos": 145
+   "pos": 146
   },
   {
    "id": "index.b.3",
@@ -795,7 +795,7 @@
     "self": true
    },
    "default": "62",
-   "pos": 147
+   "pos": 148
   },
   {
    "id": "index.span.3",
@@ -809,7 +809,7 @@
     "self": true
    },
    "default": "Partner communities",
-   "pos": 148
+   "pos": 149
   },
   {
    "id": "index.b.4",
@@ -823,7 +823,7 @@
     "self": true
    },
    "default": "9",
-   "pos": 150
+   "pos": 151
   },
   {
    "id": "index.span.4",
@@ -837,7 +837,7 @@
     "self": true
    },
    "default": "States of operation",
-   "pos": 151
+   "pos": 152
   },
   {
    "id": "index.p.4",
@@ -851,7 +851,7 @@
     "self": true
    },
    "default": "Who we are",
-   "pos": 155
+   "pos": 156
   },
   {
    "id": "index.p.5",
@@ -865,7 +865,7 @@
     "self": true
    },
    "default": "We don't treat kindness as a feeling. We treat it as infrastructure — something you can plan, staff, budget and measure.",
-   "pos": 156
+   "pos": 157
   },
   {
    "id": "index.p.6",
@@ -879,7 +879,7 @@
     "self": true
    },
    "default": "True Kind Foundation works with underserved communities on the things that most reliably change a household's trajectory: a usable skill, an income a woman controls, a daughter who stays in school, a neighbourhood with clean air and shade. We keep the program list short on purpose — five things done properly beat fifteen done at a glance.",
-   "pos": 157
+   "pos": 158
   },
   {
    "id": "index.a.3.href",
@@ -894,7 +894,7 @@
     "attr": "href"
    },
    "default": "about.html",
-   "pos": 159
+   "pos": 160
   },
   {
    "id": "index.a.3",
@@ -912,7 +912,7 @@
     "id": "index.a.3.href",
     "default": "about.html"
    },
-   "pos": 159
+   "pos": 160
   },
   {
    "id": "index.b.5",
@@ -926,7 +926,7 @@
     "self": true
    },
    "default": "Origin",
-   "pos": 162
+   "pos": 163
   },
   {
    "id": "index.span.5",
@@ -940,7 +940,7 @@
     "self": true
    },
    "default": "Founded by a small group of educators and community volunteers who decided follow-through mattered more than the launch photo.",
-   "pos": 163
+   "pos": 164
   },
   {
    "id": "index.b.6",
@@ -954,7 +954,7 @@
     "self": true
    },
    "default": "Today",
-   "pos": 165
+   "pos": 166
   },
   {
    "id": "index.span.6",
@@ -968,7 +968,7 @@
     "self": true
    },
    "default": "Year-round skilling centres, women's savings and enterprise collectives, school-linked digital literacy labs, community health camps, and a tree-planting and waste-reduction programme.",
-   "pos": 166
+   "pos": 167
   },
   {
    "id": "index.b.7",
@@ -982,7 +982,7 @@
     "self": true
    },
    "default": "Method",
-   "pos": 168
+   "pos": 169
   },
   {
    "id": "index.span.7",
@@ -996,7 +996,7 @@
     "self": true
    },
    "default": "Every program has a named local partner, a public budget line and a review every six months. When something isn't working, we say so and change it.",
-   "pos": 169
+   "pos": 170
   },
   {
    "id": "index.p.7",
@@ -1010,7 +1010,7 @@
     "self": true
    },
    "default": "Where the effort goes",
-   "pos": 174
+   "pos": 175
   },
   {
    "id": "index.h2.1",
@@ -1024,7 +1024,7 @@
     "self": true
    },
    "default": "The four numbers our board actually reviews",
-   "pos": 175
+   "pos": 176
   },
   {
    "id": "index.p.8",
@@ -1038,7 +1038,7 @@
     "self": true
    },
    "default": "Not the ones that look best in a newsletter — the ones that tell us whether a program is working.",
-   "pos": 176
+   "pos": 177
   },
   {
    "id": "index.b.12",
@@ -1052,7 +1052,7 @@
     "self": true
    },
    "default": "82",
-   "pos": 186
+   "pos": 187
   },
   {
    "id": "index.span.20",
@@ -1066,7 +1066,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 187
+   "pos": 188
   },
   {
    "id": "index.h3.1",
@@ -1080,7 +1080,7 @@
     "self": true
    },
    "default": "Program completion",
-   "pos": 188
+   "pos": 189
   },
   {
    "id": "index.p.9",
@@ -1094,7 +1094,7 @@
     "self": true
    },
    "default": "Trainees who finish, not just enrol.",
-   "pos": 189
+   "pos": 190
   },
   {
    "id": "index.b.13",
@@ -1108,7 +1108,7 @@
     "self": true
    },
    "default": "68",
-   "pos": 198
+   "pos": 199
   },
   {
    "id": "index.span.21",
@@ -1122,7 +1122,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 199
+   "pos": 200
   },
   {
    "id": "index.h3.2",
@@ -1136,7 +1136,7 @@
     "self": true
    },
    "default": "Placed or self-employed",
-   "pos": 200
+   "pos": 201
   },
   {
    "id": "index.p.10",
@@ -1150,7 +1150,7 @@
     "self": true
    },
    "default": "Within six months of finishing.",
-   "pos": 201
+   "pos": 202
   },
   {
    "id": "index.b.14",
@@ -1164,7 +1164,7 @@
     "self": true
    },
    "default": "74",
-   "pos": 210
+   "pos": 211
   },
   {
    "id": "index.span.22",
@@ -1178,7 +1178,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 211
+   "pos": 212
   },
   {
    "id": "index.h3.3",
@@ -1192,7 +1192,7 @@
     "self": true
    },
    "default": "Funds reaching programs",
-   "pos": 212
+   "pos": 213
   },
   {
    "id": "index.p.11",
@@ -1206,7 +1206,7 @@
     "self": true
    },
    "default": "The rest covers admin, audit and reporting.",
-   "pos": 213
+   "pos": 214
   },
   {
    "id": "index.b.15",
@@ -1220,7 +1220,7 @@
     "self": true
    },
    "default": "91",
-   "pos": 222
+   "pos": 223
   },
   {
    "id": "index.span.23",
@@ -1234,7 +1234,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 223
+   "pos": 224
   },
   {
    "id": "index.h3.4",
@@ -1248,7 +1248,7 @@
     "self": true
    },
    "default": "Would recommend us",
-   "pos": 224
+   "pos": 225
   },
   {
    "id": "index.p.12",
@@ -1262,7 +1262,7 @@
     "self": true
    },
    "default": "Annual survey of program participants.",
-   "pos": 225
+   "pos": 226
   },
   {
    "id": "index.p.14",
@@ -1276,7 +1276,7 @@
     "self": true
    },
    "default": "Our work",
-   "pos": 230
+   "pos": 231
   },
   {
    "id": "index.h2.2",
@@ -1290,7 +1290,7 @@
     "self": true
    },
    "default": "Five programs, one thread",
-   "pos": 231
+   "pos": 232
   },
   {
    "id": "index.p.15",
@@ -1304,7 +1304,7 @@
     "self": true
    },
    "default": "Each one is built to make the others work better — a trained young person, a mother earning her own income, a healthier street.",
-   "pos": 232
+   "pos": 233
   },
   {
    "id": "index.span.8",
@@ -1318,7 +1318,7 @@
     "self": true
    },
    "default": "Skilling",
-   "pos": 236
+   "pos": 237
   },
   {
    "id": "index.h3.5",
@@ -1332,7 +1332,7 @@
     "self": true
    },
    "default": "Skill Development & Employment",
-   "pos": 245
+   "pos": 246
   },
   {
    "id": "index.p.16",
@@ -1346,7 +1346,7 @@
     "self": true
    },
    "default": "Trade and digital-service training built around what local employers are actually hiring for — with placement support that doesn't stop at the certificate.",
-   "pos": 246
+   "pos": 247
   },
   {
    "id": "index.a.4.href",
@@ -1361,7 +1361,7 @@
     "attr": "href"
    },
    "default": "work.html#skilling",
-   "pos": 247
+   "pos": 248
   },
   {
    "id": "index.a.4",
@@ -1379,7 +1379,7 @@
     "id": "index.a.4.href",
     "default": "work.html#skilling"
    },
-   "pos": 247
+   "pos": 248
   },
   {
    "id": "index.span.9",
@@ -1393,7 +1393,7 @@
     "self": true
    },
    "default": "Livelihoods",
-   "pos": 250
+   "pos": 251
   },
   {
    "id": "index.h3.6",
@@ -1407,7 +1407,7 @@
     "self": true
    },
    "default": "Women's Empowerment",
-   "pos": 258
+   "pos": 259
   },
   {
    "id": "index.p.17",
@@ -1421,7 +1421,7 @@
     "self": true
    },
    "default": "Savings collectives, micro-enterprise training and market linkages, so the income stays with the women who earned it.",
-   "pos": 259
+   "pos": 260
   },
   {
    "id": "index.a.5.href",
@@ -1436,7 +1436,7 @@
     "attr": "href"
    },
    "default": "work.html#women",
-   "pos": 260
+   "pos": 261
   },
   {
    "id": "index.a.5",
@@ -1454,7 +1454,7 @@
     "id": "index.a.5.href",
     "default": "work.html#women"
    },
-   "pos": 260
+   "pos": 261
   },
   {
    "id": "index.span.10",
@@ -1468,7 +1468,7 @@
     "self": true
    },
    "default": "Education",
-   "pos": 263
+   "pos": 264
   },
   {
    "id": "index.h3.7",
@@ -1482,7 +1482,7 @@
     "self": true
    },
    "default": "Digital Education Access",
-   "pos": 271
+   "pos": 272
   },
   {
    "id": "index.p.18",
@@ -1496,7 +1496,7 @@
     "self": true
    },
    "default": "Device-light computer and internet literacy labs run alongside government schools, aimed squarely at the rural–urban skills gap.",
-   "pos": 272
+   "pos": 273
   },
   {
    "id": "index.a.6.href",
@@ -1511,7 +1511,7 @@
     "attr": "href"
    },
    "default": "work.html#education",
-   "pos": 273
+   "pos": 274
   },
   {
    "id": "index.a.6",
@@ -1529,7 +1529,7 @@
     "id": "index.a.6.href",
     "default": "work.html#education"
    },
-   "pos": 273
+   "pos": 274
   },
   {
    "id": "index.span.11",
@@ -1543,7 +1543,7 @@
     "self": true
    },
    "default": "Health",
-   "pos": 276
+   "pos": 277
   },
   {
    "id": "index.h3.8",
@@ -1557,7 +1557,7 @@
     "self": true
    },
    "default": "Health & Safety Camps",
-   "pos": 282
+   "pos": 283
   },
   {
    "id": "index.p.19",
@@ -1571,7 +1571,7 @@
     "self": true
    },
    "default": "Preventive-care camps, workplace safety training and first-aid literacy for communities a long way from the nearest clinic.",
-   "pos": 283
+   "pos": 284
   },
   {
    "id": "index.a.7.href",
@@ -1586,7 +1586,7 @@
     "attr": "href"
    },
    "default": "work.html#health",
-   "pos": 284
+   "pos": 285
   },
   {
    "id": "index.a.7",
@@ -1604,7 +1604,7 @@
     "id": "index.a.7.href",
     "default": "work.html#health"
    },
-   "pos": 284
+   "pos": 285
   },
   {
    "id": "index.span.12",
@@ -1618,7 +1618,7 @@
     "self": true
    },
    "default": "Environment",
-   "pos": 287
+   "pos": 288
   },
   {
    "id": "index.h3.9",
@@ -1632,7 +1632,7 @@
     "self": true
    },
    "default": "Environmental Sustainability",
-   "pos": 295
+   "pos": 296
   },
   {
    "id": "index.p.20",
@@ -1646,7 +1646,7 @@
     "self": true
    },
    "default": "Neighbourhood tree-planting, plastic-reduction drives and environment education, co-run with the people who live there.",
-   "pos": 296
+   "pos": 297
   },
   {
    "id": "index.a.8.href",
@@ -1661,7 +1661,7 @@
     "attr": "href"
    },
    "default": "work.html#environment",
-   "pos": 297
+   "pos": 298
   },
   {
    "id": "index.a.8",
@@ -1679,7 +1679,49 @@
     "id": "index.a.8.href",
     "default": "work.html#environment"
    },
-   "pos": 297
+   "pos": 298
+  },
+  {
+   "id": "index.p.29",
+   "page": "index",
+   "scope": "index",
+   "group": "Our Partners in Change",
+   "label": "Our Partners in Change — section label",
+   "role": "section label",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "CSR & Our Partners",
+   "pos": 303
+  },
+  {
+   "id": "index.h2.9",
+   "page": "index",
+   "scope": "index",
+   "group": "Our Partners in Change",
+   "label": "Our Partners in Change — heading (H2)",
+   "role": "heading (H2)",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "Our Partners in Change",
+   "pos": 304
+  },
+  {
+   "id": "index.p.30",
+   "page": "index",
+   "scope": "index",
+   "group": "Our Partners in Change",
+   "label": "Our Partners in Change — text",
+   "role": "text",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "Companies, foundations and local organisations that work with us to reach more people.",
+   "pos": 305
   },
   {
    "id": "index.p.22",
@@ -1693,7 +1735,7 @@
     "self": true
    },
    "default": "How we work",
-   "pos": 302
+   "pos": 311
   },
   {
    "id": "index.h2.3",
@@ -1707,7 +1749,7 @@
     "self": true
    },
    "default": "Three commitments we don't compromise on",
-   "pos": 303
+   "pos": 312
   },
   {
    "id": "index.p.23",
@@ -1721,7 +1763,7 @@
     "self": true
    },
    "default": "They decide which programs we take on, and they're the first thing we're held to when one underperforms.",
-   "pos": 304
+   "pos": 313
   },
   {
    "id": "index.span.13",
@@ -1735,7 +1777,7 @@
     "self": true
    },
    "default": "Commitment one",
-   "pos": 307
+   "pos": 316
   },
   {
    "id": "index.h3.10",
@@ -1749,7 +1791,7 @@
     "self": true
    },
    "default": "Local first",
-   "pos": 308
+   "pos": 317
   },
   {
    "id": "index.p.24",
@@ -1763,7 +1805,7 @@
     "self": true
    },
    "default": "Every program is co-designed with a local partner or community leader before it launches — never parachuted in from a head-office plan.",
-   "pos": 309
+   "pos": 318
   },
   {
    "id": "index.span.14",
@@ -1777,7 +1819,7 @@
     "self": true
    },
    "default": "Commitment two",
-   "pos": 311
+   "pos": 320
   },
   {
    "id": "index.h3.11",
@@ -1791,7 +1833,7 @@
     "self": true
    },
    "default": "Follow-through over launch events",
-   "pos": 312
+   "pos": 321
   },
   {
    "id": "index.p.25",
@@ -1805,7 +1847,7 @@
     "self": true
    },
    "default": "We track people for months after a program ends, not just at the graduation photo. That's where the real signal is.",
-   "pos": 313
+   "pos": 322
   },
   {
    "id": "index.span.15",
@@ -1819,7 +1861,7 @@
     "self": true
    },
    "default": "Commitment three",
-   "pos": 315
+   "pos": 324
   },
   {
    "id": "index.h3.12",
@@ -1833,7 +1875,7 @@
     "self": true
    },
    "default": "Say the number, good or bad",
-   "pos": 316
+   "pos": 325
   },
   {
    "id": "index.p.26",
@@ -1847,7 +1889,7 @@
     "self": true
    },
    "default": "Our reports include what didn't work. A donor who trusts the bad news will trust the good news too.",
-   "pos": 317
+   "pos": 326
   },
   {
    "id": "index.p.27",
@@ -1861,7 +1903,7 @@
     "self": true
    },
    "default": "Voices",
-   "pos": 322
+   "pos": 331
   },
   {
    "id": "index.h2.4",
@@ -1875,7 +1917,7 @@
     "self": true
    },
    "default": "From people in the programs",
-   "pos": 323
+   "pos": 332
   },
   {
    "id": "index.p.28",
@@ -1889,7 +1931,7 @@
     "self": true
    },
    "default": "Notes shared with our team — names shortened at each person's request.",
-   "pos": 324
+   "pos": 333
   },
   {
    "id": "index.blockquote.1",
@@ -1903,7 +1945,7 @@
     "self": true
    },
    "default": "\"The digital skills course got me my first paid freelance project within two months of finishing.\"",
-   "pos": 327
+   "pos": 336
   },
   {
    "id": "index.b.8",
@@ -1917,7 +1959,7 @@
     "self": true
    },
    "default": "R.K.",
-   "pos": 332
+   "pos": 341
   },
   {
    "id": "index.span.16",
@@ -1931,7 +1973,7 @@
     "self": true
    },
    "default": "Skilling program graduate",
-   "pos": 333
+   "pos": 342
   },
   {
    "id": "index.blockquote.2",
@@ -1945,7 +1987,7 @@
     "self": true
    },
    "default": "\"Our stitching collective now supplies three local retailers. We set our own prices for the first time.\"",
-   "pos": 335
+   "pos": 344
   },
   {
    "id": "index.b.9",
@@ -1959,7 +2001,7 @@
     "self": true
    },
    "default": "S.M.",
-   "pos": 340
+   "pos": 349
   },
   {
    "id": "index.span.17",
@@ -1973,7 +2015,7 @@
     "self": true
    },
    "default": "Women's collective member",
-   "pos": 341
+   "pos": 350
   },
   {
    "id": "index.blockquote.3",
@@ -1987,7 +2029,7 @@
     "self": true
    },
    "default": "\"The health camp caught my father's blood pressure early. That checkup probably saved us a hospital bill.\"",
-   "pos": 343
+   "pos": 352
   },
   {
    "id": "index.b.10",
@@ -2001,7 +2043,7 @@
     "self": true
    },
    "default": "A.T.",
-   "pos": 348
+   "pos": 357
   },
   {
    "id": "index.span.18",
@@ -2015,7 +2057,7 @@
     "self": true
    },
    "default": "Health camp attendee",
-   "pos": 349
+   "pos": 358
   },
   {
    "id": "index.blockquote.4",
@@ -2029,7 +2071,7 @@
     "self": true
    },
    "default": "\"We planted 400 saplings on our street. A third of them are taller than me now.\"",
-   "pos": 351
+   "pos": 360
   },
   {
    "id": "index.b.11",
@@ -2043,7 +2085,7 @@
     "self": true
    },
    "default": "P.D.",
-   "pos": 356
+   "pos": 365
   },
   {
    "id": "index.span.19",
@@ -2057,7 +2099,7 @@
     "self": true
    },
    "default": "Environment program volunteer",
-   "pos": 357
+   "pos": 366
   },
   {
    "id": "index.h2.5",
@@ -2071,7 +2113,7 @@
     "self": true
    },
    "default": "Every rupee is tracked to a program, not a fundraiser.",
-   "pos": 361
+   "pos": 370
   },
   {
    "id": "index.a.9.href",
@@ -2086,7 +2128,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 363
+   "pos": 372
   },
   {
    "id": "index.a.9",
@@ -2104,7 +2146,7 @@
     "id": "index.a.9.href",
     "default": "donate.html"
    },
-   "pos": 363
+   "pos": 372
   },
   {
    "id": "index.a.10.href",
@@ -2119,7 +2161,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 364
+   "pos": 373
   },
   {
    "id": "index.a.10",
@@ -2137,7 +2179,7 @@
     "id": "index.a.10.href",
     "default": "volunteer.html"
    },
-   "pos": 364
+   "pos": 373
   },
   {
    "id": "index.dt.1",
@@ -2151,7 +2193,7 @@
     "self": true
    },
    "default": "Account name",
-   "pos": 367
+   "pos": 376
   },
   {
    "id": "index.dd.1",
@@ -2165,7 +2207,7 @@
     "self": true
    },
    "default": "True Kind Foundation",
-   "pos": 368
+   "pos": 377
   },
   {
    "id": "index.dt.2",
@@ -2179,7 +2221,7 @@
     "self": true
    },
    "default": "Account number",
-   "pos": 370
+   "pos": 379
   },
   {
    "id": "index.dd.2",
@@ -2193,7 +2235,7 @@
     "self": true
    },
    "default": "096402000000775",
-   "pos": 371
+   "pos": 380
   },
   {
    "id": "index.dt.3",
@@ -2207,7 +2249,7 @@
     "self": true
    },
    "default": "IFSC code",
-   "pos": 373
+   "pos": 382
   },
   {
    "id": "index.dd.3",
@@ -2221,7 +2263,7 @@
     "self": true
    },
    "default": "IOBA0000964",
-   "pos": 374
+   "pos": 383
   },
   {
    "id": "index.dt.4",
@@ -2235,7 +2277,7 @@
     "self": true
    },
    "default": "Bank & branch",
-   "pos": 376
+   "pos": 385
   },
   {
    "id": "index.dd.4",
@@ -2249,7 +2291,7 @@
     "self": true
    },
    "default": "Indian Overseas Bank, Nalanga (0964)",
-   "pos": 377
+   "pos": 386
   },
   {
    "id": "global.footer.img.1",
@@ -2266,7 +2308,7 @@
     "src": "assets/img/logo.png",
     "alt": "True Kind Foundation"
    },
-   "pos": 382
+   "pos": 391
   },
   {
    "id": "global.footer.p.1",
@@ -2280,7 +2322,7 @@
     "self": true
    },
    "default": "An India-based non-profit working on skilling, women's empowerment, digital education, health and environment programs.",
-   "pos": 383
+   "pos": 392
   },
   {
    "id": "global.footer.p.2",
@@ -2294,7 +2336,7 @@
     "self": true
    },
    "default": "Reg. No <b>40232603192</b><br>NGO Darpan ID <b>OR/2026/1126881</b><br>PAN <b>AAFTT5651D</b>",
-   "pos": 384
+   "pos": 393
   },
   {
    "id": "global.footer.h4.1",
@@ -2308,7 +2350,7 @@
     "self": true
    },
    "default": "Organisation",
-   "pos": 391
+   "pos": 400
   },
   {
    "id": "global.footer.a.1.href",
@@ -2323,7 +2365,7 @@
     "attr": "href"
    },
    "default": "about.html",
-   "pos": 394
+   "pos": 403
   },
   {
    "id": "global.footer.a.1",
@@ -2341,7 +2383,7 @@
     "id": "global.footer.a.1.href",
     "default": "about.html"
    },
-   "pos": 394
+   "pos": 403
   },
   {
    "id": "global.footer.a.2.href",
@@ -2356,7 +2398,7 @@
     "attr": "href"
    },
    "default": "chairperson-message.html",
-   "pos": 396
+   "pos": 405
   },
   {
    "id": "global.footer.a.2",
@@ -2374,7 +2416,7 @@
     "id": "global.footer.a.2.href",
     "default": "chairperson-message.html"
    },
-   "pos": 396
+   "pos": 405
   },
   {
    "id": "global.footer.a.3.href",
@@ -2389,7 +2431,7 @@
     "attr": "href"
    },
    "default": "impact.html",
-   "pos": 398
+   "pos": 407
   },
   {
    "id": "global.footer.a.3",
@@ -2407,7 +2449,7 @@
     "id": "global.footer.a.3.href",
     "default": "impact.html"
    },
-   "pos": 398
+   "pos": 407
   },
   {
    "id": "global.footer.a.4.href",
@@ -2422,7 +2464,7 @@
     "attr": "href"
    },
    "default": "press-release.html",
-   "pos": 400
+   "pos": 409
   },
   {
    "id": "global.footer.a.4",
@@ -2440,7 +2482,7 @@
     "id": "global.footer.a.4.href",
     "default": "press-release.html"
    },
-   "pos": 400
+   "pos": 409
   },
   {
    "id": "global.footer.h4.2",
@@ -2454,7 +2496,7 @@
     "self": true
    },
    "default": "Programs",
-   "pos": 402
+   "pos": 411
   },
   {
    "id": "global.footer.a.5.href",
@@ -2469,7 +2511,7 @@
     "attr": "href"
    },
    "default": "work.html#skilling",
-   "pos": 405
+   "pos": 414
   },
   {
    "id": "global.footer.a.5",
@@ -2487,7 +2529,7 @@
     "id": "global.footer.a.5.href",
     "default": "work.html#skilling"
    },
-   "pos": 405
+   "pos": 414
   },
   {
    "id": "global.footer.a.6.href",
@@ -2502,7 +2544,7 @@
     "attr": "href"
    },
    "default": "work.html#women",
-   "pos": 407
+   "pos": 416
   },
   {
    "id": "global.footer.a.6",
@@ -2520,7 +2562,7 @@
     "id": "global.footer.a.6.href",
     "default": "work.html#women"
    },
-   "pos": 407
+   "pos": 416
   },
   {
    "id": "global.footer.a.7.href",
@@ -2535,7 +2577,7 @@
     "attr": "href"
    },
    "default": "work.html#education",
-   "pos": 409
+   "pos": 418
   },
   {
    "id": "global.footer.a.7",
@@ -2553,7 +2595,7 @@
     "id": "global.footer.a.7.href",
     "default": "work.html#education"
    },
-   "pos": 409
+   "pos": 418
   },
   {
    "id": "global.footer.a.8.href",
@@ -2568,7 +2610,7 @@
     "attr": "href"
    },
    "default": "work.html#health",
-   "pos": 411
+   "pos": 420
   },
   {
    "id": "global.footer.a.8",
@@ -2586,7 +2628,7 @@
     "id": "global.footer.a.8.href",
     "default": "work.html#health"
    },
-   "pos": 411
+   "pos": 420
   },
   {
    "id": "global.footer.a.9.href",
@@ -2601,7 +2643,7 @@
     "attr": "href"
    },
    "default": "work.html#environment",
-   "pos": 413
+   "pos": 422
   },
   {
    "id": "global.footer.a.9",
@@ -2619,7 +2661,7 @@
     "id": "global.footer.a.9.href",
     "default": "work.html#environment"
    },
-   "pos": 413
+   "pos": 422
   },
   {
    "id": "global.footer.h4.3",
@@ -2633,7 +2675,7 @@
     "self": true
    },
    "default": "Get in touch",
-   "pos": 415
+   "pos": 424
   },
   {
    "id": "global.footer.a.10.href",
@@ -2648,7 +2690,7 @@
     "attr": "href"
    },
    "default": "mailto:info@truekindfoundation.org",
-   "pos": 418
+   "pos": 427
   },
   {
    "id": "global.footer.a.10",
@@ -2666,7 +2708,7 @@
     "id": "global.footer.a.10.href",
     "default": "mailto:info@truekindfoundation.org"
    },
-   "pos": 418
+   "pos": 427
   },
   {
    "id": "global.footer.a.11.href",
@@ -2681,7 +2723,7 @@
     "attr": "href"
    },
    "default": "tel:+917370067005",
-   "pos": 420
+   "pos": 429
   },
   {
    "id": "global.footer.a.11",
@@ -2699,7 +2741,7 @@
     "id": "global.footer.a.11.href",
     "default": "tel:+917370067005"
    },
-   "pos": 420
+   "pos": 429
   },
   {
    "id": "global.footer.li.1",
@@ -2713,7 +2755,7 @@
     "self": true
    },
    "default": "Plot No 221–245, NH-16, Gelpur,<br>Gopabandhupur, Bhadrak,<br>Odisha – 756181",
-   "pos": 421
+   "pos": 430
   },
   {
    "id": "global.footer.a.12.href",
@@ -2728,7 +2770,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 425
+   "pos": 434
   },
   {
    "id": "global.footer.a.12",
@@ -2746,7 +2788,7 @@
     "id": "global.footer.a.12.href",
     "default": "volunteer.html"
    },
-   "pos": 425
+   "pos": 434
   },
   {
    "id": "global.footer.a.13.href",
@@ -2761,7 +2803,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 427
+   "pos": 436
   },
   {
    "id": "global.footer.a.13",
@@ -2779,7 +2821,7 @@
     "id": "global.footer.a.13.href",
     "default": "donate.html"
    },
-   "pos": 427
+   "pos": 436
   },
   {
    "id": "global.footer.span.1",
@@ -2793,7 +2835,7 @@
     "self": true
    },
    "default": "© <span data-year=\"\">2026</span> True Kind Foundation. All rights reserved.",
-   "pos": 429
+   "pos": 438
   },
   {
    "id": "index.photo.skilling",
@@ -2811,7 +2853,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 243
+   "pos": 244
   },
   {
    "id": "index.photo.livelihoods",
@@ -2829,7 +2871,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 256
+   "pos": 257
   },
   {
    "id": "index.photo.education",
@@ -2847,7 +2889,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 269
+   "pos": 270
   },
   {
    "id": "index.photo.health",
@@ -2865,7 +2907,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 280
+   "pos": 281
   },
   {
    "id": "index.photo.environment",
@@ -2883,7 +2925,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 293
+   "pos": 294
   },
   {
    "id": "index.photo.voice1",
@@ -2901,7 +2943,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 330
+   "pos": 339
   },
   {
    "id": "index.photo.voice2",
@@ -2919,7 +2961,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 338
+   "pos": 347
   },
   {
    "id": "index.photo.voice3",
@@ -2937,7 +2979,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 346
+   "pos": 355
   },
   {
    "id": "index.photo.voice4",
@@ -2955,7 +2997,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 354
+   "pos": 363
   },
   {
    "id": "index.slide.1.image",
@@ -2973,7 +3015,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 66
+   "pos": 67
   },
   {
    "id": "index.slide.2.image",
@@ -2991,7 +3033,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 73
+   "pos": 74
   },
   {
    "id": "index.slide.3.image",
@@ -3009,7 +3051,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 80
+   "pos": 81
   },
   {
    "id": "index.slide.4.image",
@@ -3027,7 +3069,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 87
+   "pos": 88
   },
   {
    "id": "index.slide.5.image",
@@ -3045,7 +3087,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 94
+   "pos": 95
   },
   {
    "id": "index.slide.6.image",
@@ -3063,7 +3105,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "index.slide.7.image",
@@ -3081,7 +3123,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 108
+   "pos": 109
   },
   {
    "id": "index.slide.8.image",
@@ -3099,7 +3141,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 115
+   "pos": 116
   },
   {
    "id": "index.slide.9.image",
@@ -3117,7 +3159,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 122
+   "pos": 123
   },
   {
    "id": "index.slide.10.image",
@@ -3135,7 +3177,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 129
+   "pos": 130
   },
   {
    "id": "index.slide.1.title",
@@ -3150,7 +3192,7 @@
     "selector": "[data-cms-slide-title=\"1\"]"
    },
    "default": "",
-   "pos": 68
+   "pos": 69
   },
   {
    "id": "index.slide.1.caption",
@@ -3165,7 +3207,7 @@
     "selector": "[data-cms-slide-caption=\"1\"]"
    },
    "default": "",
-   "pos": 69
+   "pos": 70
   },
   {
    "id": "index.slide.1.cta",
@@ -3180,7 +3222,7 @@
     "selector": "[data-cms-slide-cta=\"1\"]"
    },
    "default": "",
-   "pos": 70
+   "pos": 71
   },
   {
    "id": "index.slide.1.ctaHref",
@@ -3196,7 +3238,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 70
+   "pos": 71
   },
   {
    "id": "index.slide.2.title",
@@ -3211,7 +3253,7 @@
     "selector": "[data-cms-slide-title=\"2\"]"
    },
    "default": "",
-   "pos": 75
+   "pos": 76
   },
   {
    "id": "index.slide.2.caption",
@@ -3226,7 +3268,7 @@
     "selector": "[data-cms-slide-caption=\"2\"]"
    },
    "default": "",
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "index.slide.2.cta",
@@ -3241,7 +3283,7 @@
     "selector": "[data-cms-slide-cta=\"2\"]"
    },
    "default": "",
-   "pos": 77
+   "pos": 78
   },
   {
    "id": "index.slide.2.ctaHref",
@@ -3257,7 +3299,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 77
+   "pos": 78
   },
   {
    "id": "index.slide.3.title",
@@ -3272,7 +3314,7 @@
     "selector": "[data-cms-slide-title=\"3\"]"
    },
    "default": "",
-   "pos": 82
+   "pos": 83
   },
   {
    "id": "index.slide.3.caption",
@@ -3287,7 +3329,7 @@
     "selector": "[data-cms-slide-caption=\"3\"]"
    },
    "default": "",
-   "pos": 83
+   "pos": 84
   },
   {
    "id": "index.slide.3.cta",
@@ -3302,7 +3344,7 @@
     "selector": "[data-cms-slide-cta=\"3\"]"
    },
    "default": "",
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "index.slide.3.ctaHref",
@@ -3318,7 +3360,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "index.slide.4.title",
@@ -3333,7 +3375,7 @@
     "selector": "[data-cms-slide-title=\"4\"]"
    },
    "default": "",
-   "pos": 89
+   "pos": 90
   },
   {
    "id": "index.slide.4.caption",
@@ -3348,7 +3390,7 @@
     "selector": "[data-cms-slide-caption=\"4\"]"
    },
    "default": "",
-   "pos": 90
+   "pos": 91
   },
   {
    "id": "index.slide.4.cta",
@@ -3363,7 +3405,7 @@
     "selector": "[data-cms-slide-cta=\"4\"]"
    },
    "default": "",
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "index.slide.4.ctaHref",
@@ -3379,7 +3421,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "index.slide.5.title",
@@ -3394,7 +3436,7 @@
     "selector": "[data-cms-slide-title=\"5\"]"
    },
    "default": "",
-   "pos": 96
+   "pos": 97
   },
   {
    "id": "index.slide.5.caption",
@@ -3409,7 +3451,7 @@
     "selector": "[data-cms-slide-caption=\"5\"]"
    },
    "default": "",
-   "pos": 97
+   "pos": 98
   },
   {
    "id": "index.slide.5.cta",
@@ -3424,7 +3466,7 @@
     "selector": "[data-cms-slide-cta=\"5\"]"
    },
    "default": "",
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "index.slide.5.ctaHref",
@@ -3440,7 +3482,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "index.slide.6.title",
@@ -3455,7 +3497,7 @@
     "selector": "[data-cms-slide-title=\"6\"]"
    },
    "default": "",
-   "pos": 103
+   "pos": 104
   },
   {
    "id": "index.slide.6.caption",
@@ -3470,7 +3512,7 @@
     "selector": "[data-cms-slide-caption=\"6\"]"
    },
    "default": "",
-   "pos": 104
+   "pos": 105
   },
   {
    "id": "index.slide.6.cta",
@@ -3485,7 +3527,7 @@
     "selector": "[data-cms-slide-cta=\"6\"]"
    },
    "default": "",
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "index.slide.6.ctaHref",
@@ -3501,7 +3543,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "index.slide.7.title",
@@ -3516,7 +3558,7 @@
     "selector": "[data-cms-slide-title=\"7\"]"
    },
    "default": "",
-   "pos": 110
+   "pos": 111
   },
   {
    "id": "index.slide.7.caption",
@@ -3531,7 +3573,7 @@
     "selector": "[data-cms-slide-caption=\"7\"]"
    },
    "default": "",
-   "pos": 111
+   "pos": 112
   },
   {
    "id": "index.slide.7.cta",
@@ -3546,7 +3588,7 @@
     "selector": "[data-cms-slide-cta=\"7\"]"
    },
    "default": "",
-   "pos": 112
+   "pos": 113
   },
   {
    "id": "index.slide.7.ctaHref",
@@ -3562,7 +3604,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 112
+   "pos": 113
   },
   {
    "id": "index.slide.8.title",
@@ -3577,7 +3619,7 @@
     "selector": "[data-cms-slide-title=\"8\"]"
    },
    "default": "",
-   "pos": 117
+   "pos": 118
   },
   {
    "id": "index.slide.8.caption",
@@ -3592,7 +3634,7 @@
     "selector": "[data-cms-slide-caption=\"8\"]"
    },
    "default": "",
-   "pos": 118
+   "pos": 119
   },
   {
    "id": "index.slide.8.cta",
@@ -3607,7 +3649,7 @@
     "selector": "[data-cms-slide-cta=\"8\"]"
    },
    "default": "",
-   "pos": 119
+   "pos": 120
   },
   {
    "id": "index.slide.8.ctaHref",
@@ -3623,7 +3665,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 119
+   "pos": 120
   },
   {
    "id": "index.slide.9.title",
@@ -3638,7 +3680,7 @@
     "selector": "[data-cms-slide-title=\"9\"]"
    },
    "default": "",
-   "pos": 124
+   "pos": 125
   },
   {
    "id": "index.slide.9.caption",
@@ -3653,7 +3695,7 @@
     "selector": "[data-cms-slide-caption=\"9\"]"
    },
    "default": "",
-   "pos": 125
+   "pos": 126
   },
   {
    "id": "index.slide.9.cta",
@@ -3668,7 +3710,7 @@
     "selector": "[data-cms-slide-cta=\"9\"]"
    },
    "default": "",
-   "pos": 126
+   "pos": 127
   },
   {
    "id": "index.slide.9.ctaHref",
@@ -3684,7 +3726,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 126
+   "pos": 127
   },
   {
    "id": "index.slide.10.title",
@@ -3699,7 +3741,7 @@
     "selector": "[data-cms-slide-title=\"10\"]"
    },
    "default": "",
-   "pos": 131
+   "pos": 132
   },
   {
    "id": "index.slide.10.caption",
@@ -3714,7 +3756,7 @@
     "selector": "[data-cms-slide-caption=\"10\"]"
    },
    "default": "",
-   "pos": 132
+   "pos": 133
   },
   {
    "id": "index.slide.10.cta",
@@ -3729,7 +3771,7 @@
     "selector": "[data-cms-slide-cta=\"10\"]"
    },
    "default": "",
-   "pos": 133
+   "pos": 134
   },
   {
    "id": "index.slide.10.ctaHref",
@@ -3745,7 +3787,7 @@
     "attr": "href"
    },
    "default": "",
-   "pos": 133
+   "pos": 134
   },
   {
    "id": "index.video.hero",
@@ -3767,7 +3809,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 138
+   "pos": 139
   },
   {
    "id": "about.meta.title",
@@ -3781,7 +3823,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "About Us | True Kind Foundation",
+   "default": "About Us | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -3841,7 +3883,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / About Us",
-   "pos": 54
+   "pos": 55
   },
   {
    "id": "about.p.1",
@@ -3855,7 +3897,7 @@
     "self": true
    },
    "default": "About Us",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "about.h1.1",
@@ -3869,7 +3911,7 @@
     "self": true
    },
    "default": "Kindness, run like an institution.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "about.p.2",
@@ -3883,7 +3925,7 @@
     "self": true
    },
    "default": "Good intentions don't help anyone until somebody follows through on them. Here's who we are, why we started, and what we hold ourselves accountable for.",
-   "pos": 58
+   "pos": 59
   },
   {
    "id": "about.p.3",
@@ -3897,7 +3939,7 @@
     "self": true
    },
    "default": "Our story",
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "about.h2.1",
@@ -3911,7 +3953,7 @@
     "self": true
    },
    "default": "Why we exist",
-   "pos": 77
+   "pos": 78
   },
   {
    "id": "about.p.4",
@@ -3925,7 +3967,7 @@
     "self": true
    },
    "default": "True Kind Foundation began with a plain observation: most communities aren't short on people willing to help. They're short on organisations that convert that willingness into something still standing after the first visit.",
-   "pos": 79
+   "pos": 80
   },
   {
    "id": "about.p.5",
@@ -3939,7 +3981,7 @@
     "self": true
    },
    "default": "So we built ours around follow-through. A skilling batch isn't finished when the certificates are handed out — it's finished when we know whether the graduate found work. A health camp isn't a one-day event — it's the doorway into a community we intend to keep showing up for.",
-   "pos": 80
+   "pos": 81
   },
   {
    "id": "about.p.6",
@@ -3953,7 +3995,7 @@
     "self": true
    },
    "default": "We keep the program list short by design: skill development, women's empowerment, digital education, health & safety, and environmental sustainability. Five things done properly beat fifteen done at a glance.",
-   "pos": 81
+   "pos": 82
   },
   {
    "id": "about.h3.1",
@@ -3967,7 +4009,7 @@
     "self": true
    },
    "default": "Registered & accountable",
-   "pos": 92
+   "pos": 93
   },
   {
    "id": "about.dt.1",
@@ -3981,7 +4023,7 @@
     "self": true
    },
    "default": "Registration Number",
-   "pos": 95
+   "pos": 96
   },
   {
    "id": "about.dd.1",
@@ -3995,7 +4037,7 @@
     "self": true
    },
    "default": "40232603192",
-   "pos": 96
+   "pos": 97
   },
   {
    "id": "about.dt.2",
@@ -4009,7 +4051,7 @@
     "self": true
    },
    "default": "NGO Darpan ID",
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "about.dd.2",
@@ -4023,7 +4065,7 @@
     "self": true
    },
    "default": "OR/2026/1126881",
-   "pos": 99
+   "pos": 100
   },
   {
    "id": "about.dt.3",
@@ -4037,7 +4079,7 @@
     "self": true
    },
    "default": "PAN",
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "about.dd.3",
@@ -4051,7 +4093,7 @@
     "self": true
    },
    "default": "AAFTT5651D",
-   "pos": 102
+   "pos": 103
   },
   {
    "id": "about.dt.4",
@@ -4065,7 +4107,7 @@
     "self": true
    },
    "default": "Registered Office",
-   "pos": 104
+   "pos": 105
   },
   {
    "id": "about.dd.4",
@@ -4079,7 +4121,7 @@
     "self": true
    },
    "default": "Plot No 221–245, NH-16, Gelpur, Gopabandhupur, Bhadrak, Odisha – 756181",
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "about.p.8",
@@ -4093,7 +4135,7 @@
     "self": true
    },
    "default": "What guides us",
-   "pos": 110
+   "pos": 111
   },
   {
    "id": "about.h2.2",
@@ -4107,7 +4149,7 @@
     "self": true
    },
    "default": "Mission, vision & how we earn trust",
-   "pos": 111
+   "pos": 112
   },
   {
    "id": "about.h3.2",
@@ -4121,7 +4163,7 @@
     "self": true
    },
    "default": "Our Mission",
-   "pos": 118
+   "pos": 119
   },
   {
    "id": "about.p.9",
@@ -4135,7 +4177,7 @@
     "self": true
    },
    "default": "To turn everyday goodwill into structured, measurable programs that give underserved communities real access to skills, income, education, health and a cleaner environment — and to stay with each community long enough to see the results.",
-   "pos": 119
+   "pos": 120
   },
   {
    "id": "about.h3.3",
@@ -4149,7 +4191,7 @@
     "self": true
    },
    "default": "Our Vision",
-   "pos": 126
+   "pos": 127
   },
   {
    "id": "about.p.10",
@@ -4163,7 +4205,7 @@
     "self": true
    },
    "default": "A country where a postal code no longer decides whether someone gets a fair shot — where every young person has a usable skill, every woman has an income of her own, and every neighbourhood breathes cleaner air.",
-   "pos": 127
+   "pos": 128
   },
   {
    "id": "about.h3.4",
@@ -4177,7 +4219,7 @@
     "self": true
    },
    "default": "How We Earn Trust",
-   "pos": 133
+   "pos": 134
   },
   {
    "id": "about.p.11",
@@ -4191,7 +4233,7 @@
     "self": true
    },
    "default": "Every program has a named local partner, a public budget line and a review every six months. We publish what worked and what didn't — a funder who trusts our bad news will trust our good news too.",
-   "pos": 134
+   "pos": 135
   },
   {
    "id": "about.p.12",
@@ -4205,7 +4247,7 @@
     "self": true
    },
    "default": "Governance",
-   "pos": 139
+   "pos": 140
   },
   {
    "id": "about.h2.3",
@@ -4219,7 +4261,7 @@
     "self": true
    },
    "default": "Our Board",
-   "pos": 140
+   "pos": 141
   },
   {
    "id": "about.p.13",
@@ -4228,12 +4270,12 @@
    "group": "Our Board",
    "label": "Our Board — text",
    "role": "text",
-   "type": "text",
+   "type": "textarea",
    "target": {
     "self": true
    },
-   "default": "The board sets strategy, approves budgets and reviews every program twice a year.",
-   "pos": 141
+   "default": "Our board guides the Foundation with honesty and care. It sets our direction, approves our budgets and reviews every program twice a year, so that the trust you place in us is respected.",
+   "pos": 142
   },
   {
    "id": "about.div.1",
@@ -4247,7 +4289,7 @@
     "self": true
    },
    "default": "CP",
-   "pos": 144
+   "pos": 146
   },
   {
    "id": "about.h3.5",
@@ -4261,7 +4303,7 @@
     "self": true
    },
    "default": "Chairperson",
-   "pos": 145
+   "pos": 148
   },
   {
    "id": "about.p.15",
@@ -4275,7 +4317,7 @@
     "self": true
    },
    "default": "Sets strategic direction and represents the Foundation publicly.",
-   "pos": 146
+   "pos": 149
   },
   {
    "id": "about.div.2",
@@ -4289,7 +4331,7 @@
     "self": true
    },
    "default": "VC",
-   "pos": 148
+   "pos": 152
   },
   {
    "id": "about.h3.6",
@@ -4303,7 +4345,7 @@
     "self": true
    },
    "default": "Vice Chairperson",
-   "pos": 149
+   "pos": 154
   },
   {
    "id": "about.p.17",
@@ -4317,7 +4359,7 @@
     "self": true
    },
    "default": "Supports governance and deputises for the Chairperson when needed.",
-   "pos": 150
+   "pos": 155
   },
   {
    "id": "about.div.3",
@@ -4331,7 +4373,7 @@
     "self": true
    },
    "default": "SE",
-   "pos": 152
+   "pos": 158
   },
   {
    "id": "about.h3.7",
@@ -4345,7 +4387,7 @@
     "self": true
    },
    "default": "Secretary",
-   "pos": 153
+   "pos": 160
   },
   {
    "id": "about.p.19",
@@ -4359,7 +4401,7 @@
     "self": true
    },
    "default": "Oversees compliance, board records and day-to-day organisational matters.",
-   "pos": 154
+   "pos": 161
   },
   {
    "id": "about.div.4",
@@ -4373,7 +4415,7 @@
     "self": true
    },
    "default": "TR",
-   "pos": 156
+   "pos": 164
   },
   {
    "id": "about.h3.8",
@@ -4387,7 +4429,7 @@
     "self": true
    },
    "default": "Treasurer",
-   "pos": 157
+   "pos": 166
   },
   {
    "id": "about.p.21",
@@ -4401,7 +4443,7 @@
     "self": true
    },
    "default": "Manages accounts, audits and financial reporting to the board.",
-   "pos": 158
+   "pos": 167
   },
   {
    "id": "about.p.23",
@@ -4415,7 +4457,7 @@
     "self": true
    },
    "default": "Leadership",
-   "pos": 161
+   "pos": 170
   },
   {
    "id": "about.h2.4",
@@ -4429,7 +4471,7 @@
     "self": true
    },
    "default": "Hear from our Chairperson",
-   "pos": 162
+   "pos": 171
   },
   {
    "id": "about.p.24",
@@ -4443,7 +4485,7 @@
     "self": true
    },
    "default": "A short note on why this organisation exists, and what we ask of the people who join us.",
-   "pos": 163
+   "pos": 172
   },
   {
    "id": "about.a.1.href",
@@ -4458,7 +4500,7 @@
     "attr": "href"
    },
    "default": "chairperson-message.html",
-   "pos": 164
+   "pos": 173
   },
   {
    "id": "about.a.1",
@@ -4476,7 +4518,7 @@
     "id": "about.a.1.href",
     "default": "chairperson-message.html"
    },
-   "pos": 164
+   "pos": 173
   },
   {
    "id": "about.photo.hero",
@@ -4494,7 +4536,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 72
+   "pos": 73
   },
   {
    "id": "about.photo.story",
@@ -4512,7 +4554,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 89
+   "pos": 90
   },
   {
    "id": "about.icon.mission",
@@ -4530,7 +4572,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 117
+   "pos": 118
   },
   {
    "id": "about.icon.vision",
@@ -4548,7 +4590,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 125
+   "pos": 126
   },
   {
    "id": "about.icon.trust",
@@ -4566,7 +4608,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 132
+   "pos": 133
   },
   {
    "id": "about.story.caption",
@@ -4581,7 +4623,7 @@
     "selector": "[data-cms-figcaption=\"about.story\"]"
    },
    "default": "",
-   "pos": 90
+   "pos": 91
   },
   {
    "id": "about.video.story",
@@ -4603,7 +4645,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 82
+   "pos": 83
   },
   {
    "id": "work.meta.title",
@@ -4617,7 +4659,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Our Work | True Kind Foundation",
+   "default": "Our Work | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -4677,7 +4719,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Our Work",
-   "pos": 53
+   "pos": 54
   },
   {
    "id": "work.p.1",
@@ -4691,7 +4733,7 @@
     "self": true
    },
    "default": "Our Work",
-   "pos": 55
+   "pos": 56
   },
   {
    "id": "work.h1.1",
@@ -4705,7 +4747,7 @@
     "self": true
    },
    "default": "Five programs, chosen for how they compound.",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "work.p.2",
@@ -4719,7 +4761,7 @@
     "self": true
    },
    "default": "A trained young person earns. An earning mother keeps her daughter in school. A school with a working computer lab produces the next trainee. We picked these five because each one makes the other four go further.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "work.span.1",
@@ -4733,7 +4775,7 @@
     "self": true
    },
    "default": "Skilling",
-   "pos": 64
+   "pos": 65
   },
   {
    "id": "work.h3.1",
@@ -4747,7 +4789,7 @@
     "self": true
    },
    "default": "Skill Development & Employment",
-   "pos": 73
+   "pos": 74
   },
   {
    "id": "work.p.3",
@@ -4761,7 +4803,7 @@
     "self": true
    },
    "default": "Trade and digital-service training designed around what employers within travelling distance are actually hiring for. Batches run year-round; placement support continues for six months after the certificate, because that's when most people quietly fall out of the system.",
-   "pos": 74
+   "pos": 75
   },
   {
    "id": "work.a.1.href",
@@ -4776,7 +4818,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 75
+   "pos": 76
   },
   {
    "id": "work.a.1",
@@ -4794,7 +4836,7 @@
     "id": "work.a.1.href",
     "default": "volunteer.html"
    },
-   "pos": 75
+   "pos": 76
   },
   {
    "id": "work.span.2",
@@ -4808,7 +4850,7 @@
     "self": true
    },
    "default": "Livelihoods",
-   "pos": 78
+   "pos": 79
   },
   {
    "id": "work.h3.2",
@@ -4822,7 +4864,7 @@
     "self": true
    },
    "default": "Women's Empowerment",
-   "pos": 86
+   "pos": 87
   },
   {
    "id": "work.p.4",
@@ -4836,7 +4878,7 @@
     "self": true
    },
    "default": "Savings collectives, micro-enterprise training and the unglamorous part nobody funds — market linkages. Products only pay if there's a buyer, so we work on pricing, bulk supply and retailer introductions alongside the skills themselves.",
-   "pos": 87
+   "pos": 88
   },
   {
    "id": "work.a.2.href",
@@ -4851,7 +4893,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 88
+   "pos": 89
   },
   {
    "id": "work.a.2",
@@ -4869,7 +4911,7 @@
     "id": "work.a.2.href",
     "default": "volunteer.html"
    },
-   "pos": 88
+   "pos": 89
   },
   {
    "id": "work.span.3",
@@ -4883,7 +4925,7 @@
     "self": true
    },
    "default": "Education",
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "work.h3.3",
@@ -4897,7 +4939,7 @@
     "self": true
    },
    "default": "Digital Education Access",
-   "pos": 99
+   "pos": 100
   },
   {
    "id": "work.p.5",
@@ -4911,7 +4953,7 @@
     "self": true
    },
    "default": "Device-light computer and internet literacy labs run alongside government schools. Low hardware requirements on purpose — a lab that needs constant power and new machines is a lab that stops running by year two.",
-   "pos": 100
+   "pos": 101
   },
   {
    "id": "work.a.3.href",
@@ -4926,7 +4968,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "work.a.3",
@@ -4944,7 +4986,7 @@
     "id": "work.a.3.href",
     "default": "volunteer.html"
    },
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "work.span.4",
@@ -4958,7 +5000,7 @@
     "self": true
    },
    "default": "Health",
-   "pos": 104
+   "pos": 105
   },
   {
    "id": "work.h3.4",
@@ -4972,7 +5014,7 @@
     "self": true
    },
    "default": "Health & Safety Camps",
-   "pos": 110
+   "pos": 111
   },
   {
    "id": "work.p.6",
@@ -4986,7 +5028,7 @@
     "self": true
    },
    "default": "Preventive-care camps, workplace safety training and first-aid literacy for communities a long way from the nearest clinic. Screening catches the conditions that are cheap to manage early and ruinous to treat late.",
-   "pos": 111
+   "pos": 112
   },
   {
    "id": "work.a.4.href",
@@ -5001,7 +5043,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 112
+   "pos": 113
   },
   {
    "id": "work.a.4",
@@ -5019,7 +5061,7 @@
     "id": "work.a.4.href",
     "default": "volunteer.html"
    },
-   "pos": 112
+   "pos": 113
   },
   {
    "id": "work.span.5",
@@ -5033,7 +5075,7 @@
     "self": true
    },
    "default": "Environment",
-   "pos": 115
+   "pos": 116
   },
   {
    "id": "work.h3.5",
@@ -5047,7 +5089,7 @@
     "self": true
    },
    "default": "Environmental Sustainability",
-   "pos": 123
+   "pos": 124
   },
   {
    "id": "work.p.7",
@@ -5061,7 +5103,7 @@
     "self": true
    },
    "default": "Neighbourhood tree-planting, plastic-reduction drives and environment education, co-run with residents. Saplings are counted at planting and again a year later — survival rate is the number that matters, not the number in the ground.",
-   "pos": 124
+   "pos": 125
   },
   {
    "id": "work.a.5.href",
@@ -5076,7 +5118,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 125
+   "pos": 126
   },
   {
    "id": "work.a.5",
@@ -5094,7 +5136,7 @@
     "id": "work.a.5.href",
     "default": "volunteer.html"
    },
-   "pos": 125
+   "pos": 126
   },
   {
    "id": "work.p.9",
@@ -5108,7 +5150,7 @@
     "self": true
    },
    "default": "Every program, same rules",
-   "pos": 130
+   "pos": 131
   },
   {
    "id": "work.h2.1",
@@ -5122,7 +5164,7 @@
     "self": true
    },
    "default": "What a True Kind program has to have",
-   "pos": 131
+   "pos": 132
   },
   {
    "id": "work.p.10",
@@ -5136,7 +5178,7 @@
     "self": true
    },
    "default": "If a proposal can't meet these four, we don't run it — however good the idea sounds.",
-   "pos": 132
+   "pos": 133
   },
   {
    "id": "work.h3.6",
@@ -5150,7 +5192,7 @@
     "self": true
    },
    "default": "A named local partner",
-   "pos": 139
+   "pos": 140
   },
   {
    "id": "work.p.11",
@@ -5164,7 +5206,7 @@
     "self": true
    },
    "default": "Someone who lives there, is accountable for delivery, and can tell us when we're wrong.",
-   "pos": 140
+   "pos": 141
   },
   {
    "id": "work.h3.7",
@@ -5178,7 +5220,7 @@
     "self": true
    },
    "default": "A follow-up window",
-   "pos": 146
+   "pos": 147
   },
   {
    "id": "work.p.12",
@@ -5192,7 +5234,7 @@
     "self": true
    },
    "default": "A defined point months later when we go back and check what actually held.",
-   "pos": 147
+   "pos": 148
   },
   {
    "id": "work.h3.8",
@@ -5206,7 +5248,7 @@
     "self": true
    },
    "default": "A number we can be wrong about",
-   "pos": 153
+   "pos": 154
   },
   {
    "id": "work.p.13",
@@ -5220,7 +5262,7 @@
     "self": true
    },
    "default": "One measure, agreed at the start, that can come back worse than we hoped.",
-   "pos": 154
+   "pos": 155
   },
   {
    "id": "work.h3.9",
@@ -5234,7 +5276,7 @@
     "self": true
    },
    "default": "A public budget line",
-   "pos": 160
+   "pos": 161
   },
   {
    "id": "work.p.14",
@@ -5248,7 +5290,7 @@
     "self": true
    },
    "default": "What it costs, and what share of that reaches the community rather than the office.",
-   "pos": 161
+   "pos": 162
   },
   {
    "id": "work.h2.2",
@@ -5262,7 +5304,7 @@
     "self": true
    },
    "default": "Pick the program you want to back.",
-   "pos": 165
+   "pos": 166
   },
   {
    "id": "work.a.6.href",
@@ -5277,7 +5319,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 167
+   "pos": 168
   },
   {
    "id": "work.a.6",
@@ -5295,7 +5337,7 @@
     "id": "work.a.6.href",
     "default": "donate.html"
    },
-   "pos": 167
+   "pos": 168
   },
   {
    "id": "work.a.7.href",
@@ -5310,7 +5352,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 168
+   "pos": 169
   },
   {
    "id": "work.a.7",
@@ -5328,7 +5370,7 @@
     "id": "work.a.7.href",
     "default": "volunteer.html"
    },
-   "pos": 168
+   "pos": 169
   },
   {
    "id": "work.photo.skilling",
@@ -5346,7 +5388,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 71
+   "pos": 72
   },
   {
    "id": "work.photo.livelihoods",
@@ -5364,7 +5406,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "work.photo.education",
@@ -5382,7 +5424,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 97
+   "pos": 98
   },
   {
    "id": "work.photo.health",
@@ -5400,7 +5442,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 108
+   "pos": 109
   },
   {
    "id": "work.photo.environment",
@@ -5418,7 +5460,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 121
+   "pos": 122
   },
   {
    "id": "work.video.programmes",
@@ -5440,7 +5482,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "impact.meta.title",
@@ -5454,7 +5496,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Our Impact | True Kind Foundation",
+   "default": "Our Impact | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -5514,7 +5556,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Our Impact",
-   "pos": 53
+   "pos": 55
   },
   {
    "id": "impact.p.1",
@@ -5528,7 +5570,7 @@
     "self": true
    },
    "default": "Our Impact",
-   "pos": 55
+   "pos": 57
   },
   {
    "id": "impact.h1.1",
@@ -5542,7 +5584,7 @@
     "self": true
    },
    "default": "What the work has actually moved.",
-   "pos": 56
+   "pos": 58
   },
   {
    "id": "impact.p.2",
@@ -5556,7 +5598,7 @@
     "self": true
    },
    "default": "What we count, how we count it, and what the numbers do not tell you.",
-   "pos": 57
+   "pos": 59
   },
   {
    "id": "impact.p.3",
@@ -5570,7 +5612,7 @@
     "self": true
    },
    "default": "By program",
-   "pos": 62
+   "pos": 64
   },
   {
    "id": "impact.h2.1",
@@ -5584,7 +5626,7 @@
     "self": true
    },
    "default": "Reach across our five programs",
-   "pos": 63
+   "pos": 65
   },
   {
    "id": "impact.b.5",
@@ -5598,7 +5640,7 @@
     "self": true
    },
    "default": "82",
-   "pos": 73
+   "pos": 75
   },
   {
    "id": "impact.span.8",
@@ -5612,7 +5654,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 74
+   "pos": 76
   },
   {
    "id": "impact.h3.1",
@@ -5626,7 +5668,7 @@
     "self": true
    },
    "default": "Program completion",
-   "pos": 75
+   "pos": 77
   },
   {
    "id": "impact.p.4",
@@ -5640,7 +5682,7 @@
     "self": true
    },
    "default": "Trainees who finish, not just enrol.",
-   "pos": 76
+   "pos": 78
   },
   {
    "id": "impact.b.6",
@@ -5654,7 +5696,7 @@
     "self": true
    },
    "default": "68",
-   "pos": 85
+   "pos": 87
   },
   {
    "id": "impact.span.9",
@@ -5668,7 +5710,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 86
+   "pos": 88
   },
   {
    "id": "impact.h3.2",
@@ -5682,7 +5724,7 @@
     "self": true
    },
    "default": "Placed or self-employed",
-   "pos": 87
+   "pos": 89
   },
   {
    "id": "impact.p.5",
@@ -5696,7 +5738,7 @@
     "self": true
    },
    "default": "Within six months of finishing.",
-   "pos": 88
+   "pos": 90
   },
   {
    "id": "impact.b.7",
@@ -5710,7 +5752,7 @@
     "self": true
    },
    "default": "74",
-   "pos": 97
+   "pos": 99
   },
   {
    "id": "impact.span.10",
@@ -5724,7 +5766,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 98
+   "pos": 100
   },
   {
    "id": "impact.h3.3",
@@ -5738,7 +5780,7 @@
     "self": true
    },
    "default": "Funds reaching programs",
-   "pos": 99
+   "pos": 101
   },
   {
    "id": "impact.p.6",
@@ -5752,7 +5794,7 @@
     "self": true
    },
    "default": "The rest covers admin, audit and reporting.",
-   "pos": 100
+   "pos": 102
   },
   {
    "id": "impact.b.8",
@@ -5766,7 +5808,7 @@
     "self": true
    },
    "default": "91",
-   "pos": 109
+   "pos": 111
   },
   {
    "id": "impact.span.11",
@@ -5780,7 +5822,7 @@
     "self": true
    },
    "default": "%",
-   "pos": 110
+   "pos": 112
   },
   {
    "id": "impact.h3.4",
@@ -5794,7 +5836,7 @@
     "self": true
    },
    "default": "Would recommend us",
-   "pos": 111
+   "pos": 113
   },
   {
    "id": "impact.p.7",
@@ -5808,7 +5850,7 @@
     "self": true
    },
    "default": "Annual survey of program participants.",
-   "pos": 112
+   "pos": 114
   },
   {
    "id": "impact.p.9",
@@ -5822,7 +5864,7 @@
     "self": true
    },
    "default": "Headline numbers",
-   "pos": 118
+   "pos": 120
   },
   {
    "id": "impact.h2.2",
@@ -5836,7 +5878,7 @@
     "self": true
    },
    "default": "Since we began tracking",
-   "pos": 119
+   "pos": 121
   },
   {
    "id": "impact.p.10",
@@ -5850,7 +5892,7 @@
     "self": true
    },
    "default": "Cumulative totals across all five programs, reviewed by the board every six months.",
-   "pos": 120
+   "pos": 122
   },
   {
    "id": "impact.b.1",
@@ -5864,7 +5906,7 @@
     "self": true
    },
    "default": "11,400+",
-   "pos": 123
+   "pos": 125
   },
   {
    "id": "impact.span.1",
@@ -5878,7 +5920,7 @@
     "self": true
    },
    "default": "People trained or placed",
-   "pos": 124
+   "pos": 126
   },
   {
    "id": "impact.b.2",
@@ -5892,7 +5934,7 @@
     "self": true
    },
    "default": "3,600+",
-   "pos": 126
+   "pos": 128
   },
   {
    "id": "impact.span.2",
@@ -5906,7 +5948,7 @@
     "self": true
    },
    "default": "Women in livelihood programs",
-   "pos": 127
+   "pos": 129
   },
   {
    "id": "impact.b.3",
@@ -5920,7 +5962,7 @@
     "self": true
    },
    "default": "62",
-   "pos": 129
+   "pos": 131
   },
   {
    "id": "impact.span.3",
@@ -5934,7 +5976,7 @@
     "self": true
    },
    "default": "Partner communities",
-   "pos": 130
+   "pos": 132
   },
   {
    "id": "impact.b.4",
@@ -5948,7 +5990,7 @@
     "self": true
    },
    "default": "9",
-   "pos": 132
+   "pos": 134
   },
   {
    "id": "impact.span.4",
@@ -5962,7 +6004,7 @@
     "self": true
    },
    "default": "States of operation",
-   "pos": 133
+   "pos": 135
   },
   {
    "id": "impact.p.12",
@@ -5976,7 +6018,7 @@
     "self": true
    },
    "default": "Our footprint",
-   "pos": 138
+   "pos": 140
   },
   {
    "id": "impact.h2.3",
@@ -5990,7 +6032,7 @@
     "self": true
    },
    "default": "Where we work across India",
-   "pos": 139
+   "pos": 141
   },
   {
    "id": "impact.p.13",
@@ -6004,7 +6046,7 @@
     "self": true
    },
    "default": "An illustrative map, not a to-scale political boundary.",
-   "pos": 140
+   "pos": 142
   },
   {
    "id": "impact.p.15",
@@ -6018,7 +6060,7 @@
     "self": true
    },
    "default": "Registered & operating from",
-   "pos": 171
+   "pos": 147
   },
   {
    "id": "impact.h3.5",
@@ -6032,7 +6074,7 @@
     "self": true
    },
    "default": "Bhadrak, Odisha",
-   "pos": 172
+   "pos": 148
   },
   {
    "id": "impact.p.16",
@@ -6046,7 +6088,7 @@
     "self": true
    },
    "default": "Plot No 221–245, NH-16, Gelpur, Gopabandhupur, Bhadrak, Odisha – 756181. Programs expand outward from here as partnerships grow.",
-   "pos": 173
+   "pos": 149
   },
   {
    "id": "impact.div.1",
@@ -6060,7 +6102,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> Odisha <span class=\"muted\">(registered office)</span>",
-   "pos": 175
+   "pos": 151
   },
   {
    "id": "impact.div.2",
@@ -6074,7 +6116,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> West Bengal*",
-   "pos": 178
+   "pos": 154
   },
   {
    "id": "impact.div.3",
@@ -6088,7 +6130,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> Jharkhand*",
-   "pos": 180
+   "pos": 156
   },
   {
    "id": "impact.div.4",
@@ -6102,7 +6144,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> Chhattisgarh*",
-   "pos": 182
+   "pos": 158
   },
   {
    "id": "impact.div.5",
@@ -6116,7 +6158,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> Andhra Pradesh*",
-   "pos": 184
+   "pos": 160
   },
   {
    "id": "impact.div.6",
@@ -6130,7 +6172,7 @@
     "self": true
    },
    "default": "<span class=\"fp-dot\"></span> Maharashtra*",
-   "pos": 186
+   "pos": 162
   },
   {
    "id": "impact.p.17",
@@ -6144,7 +6186,7 @@
     "self": true
    },
    "default": "Methodology",
-   "pos": 192
+   "pos": 168
   },
   {
    "id": "impact.h2.4",
@@ -6158,7 +6200,7 @@
     "self": true
    },
    "default": "How we measure this",
-   "pos": 193
+   "pos": 169
   },
   {
    "id": "impact.p.18",
@@ -6172,7 +6214,7 @@
     "self": true
    },
    "default": "A number is only useful if you can see how it was built.",
-   "pos": 194
+   "pos": 170
   },
   {
    "id": "impact.span.5",
@@ -6186,7 +6228,7 @@
     "self": true
    },
    "default": "Step one",
-   "pos": 197
+   "pos": 173
   },
   {
    "id": "impact.h3.6",
@@ -6200,7 +6242,7 @@
     "self": true
    },
    "default": "Tracked at intake and exit",
-   "pos": 198
+   "pos": 174
   },
   {
    "id": "impact.p.19",
@@ -6214,7 +6256,7 @@
     "self": true
    },
    "default": "Every participant is recorded when they join and followed up at defined milestones afterward — not counted once at the start and quietly forgotten.",
-   "pos": 199
+   "pos": 175
   },
   {
    "id": "impact.span.6",
@@ -6228,7 +6270,7 @@
     "self": true
    },
    "default": "Step two",
-   "pos": 201
+   "pos": 177
   },
   {
    "id": "impact.h3.7",
@@ -6242,7 +6284,7 @@
     "self": true
    },
    "default": "Reviewed twice a year",
-   "pos": 202
+   "pos": 178
   },
   {
    "id": "impact.p.20",
@@ -6256,7 +6298,7 @@
     "self": true
    },
    "default": "The board reviews program numbers every six months, including the ones that missed target. Those get discussed first, not last.",
-   "pos": 203
+   "pos": 179
   },
   {
    "id": "impact.span.7",
@@ -6270,7 +6312,7 @@
     "self": true
    },
    "default": "Step three",
-   "pos": 205
+   "pos": 181
   },
   {
    "id": "impact.h3.8",
@@ -6284,7 +6326,7 @@
     "self": true
    },
    "default": "Reported, not just tallied",
-   "pos": 206
+   "pos": 182
   },
   {
    "id": "impact.p.21",
@@ -6298,7 +6340,7 @@
     "self": true
    },
    "default": "Our annual report publishes the methodology behind each figure, so a funder can see how a number was built rather than taking it on faith.",
-   "pos": 207
+   "pos": 183
   },
   {
    "id": "impact.p.22",
@@ -6312,7 +6354,7 @@
     "self": true
    },
    "default": "Want the detail",
-   "pos": 210
+   "pos": 186
   },
   {
    "id": "impact.h2.5",
@@ -6326,7 +6368,7 @@
     "self": true
    },
    "default": "Request our latest impact report",
-   "pos": 211
+   "pos": 187
   },
   {
    "id": "impact.p.23",
@@ -6340,7 +6382,7 @@
     "self": true
    },
    "default": "We'll send the full report with methodology notes, program-by-program breakdowns and the audited financial summary.",
-   "pos": 212
+   "pos": 188
   },
   {
    "id": "impact.a.1.href",
@@ -6355,7 +6397,7 @@
     "attr": "href"
    },
    "default": "mailto:info@truekindfoundation.org?subject=Impact%20Report%20Request",
-   "pos": 213
+   "pos": 189
   },
   {
    "id": "impact.a.1",
@@ -6373,7 +6415,7 @@
     "id": "impact.a.1.href",
     "default": "mailto:info@truekindfoundation.org?subject=Impact%20Report%20Request"
    },
-   "pos": 213
+   "pos": 189
   },
   {
    "id": "impact.video.report",
@@ -6395,7 +6437,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 113
+   "pos": 115
   },
   {
    "id": "donate.meta.title",
@@ -6409,7 +6451,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Donate | True Kind Foundation",
+   "default": "Donate | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -6469,7 +6511,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Donate",
-   "pos": 54
+   "pos": 55
   },
   {
    "id": "donate.p.1",
@@ -6483,7 +6525,7 @@
     "self": true
    },
    "default": "Donate",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "donate.h1.1",
@@ -6497,7 +6539,7 @@
     "self": true
    },
    "default": "Every rupee is tracked to a program, not a fundraiser.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "donate.p.2",
@@ -6511,7 +6553,7 @@
     "self": true
    },
    "default": "You can give once or set up a standing instruction. Either way, your contribution is assigned to a named program with a published budget line — and you can ask us at any time where it went.",
-   "pos": 58
+   "pos": 59
   },
   {
    "id": "donate.a.5.href",
@@ -6526,7 +6568,7 @@
     "attr": "href"
    },
    "default": "/portal/donate",
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "donate.a.5",
@@ -6544,7 +6586,7 @@
     "id": "donate.a.5.href",
     "default": "/portal/donate"
    },
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "donate.a.1.href",
@@ -6559,7 +6601,7 @@
     "attr": "href"
    },
    "default": "#bank",
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "donate.a.1",
@@ -6577,7 +6619,7 @@
     "id": "donate.a.1.href",
     "default": "#bank"
    },
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "donate.a.2.href",
@@ -6592,7 +6634,7 @@
     "attr": "href"
    },
    "default": "impact.html",
-   "pos": 62
+   "pos": 63
   },
   {
    "id": "donate.a.2",
@@ -6610,7 +6652,7 @@
     "id": "donate.a.2.href",
     "default": "impact.html"
    },
-   "pos": 62
+   "pos": 63
   },
   {
    "id": "donate.p.3",
@@ -6624,7 +6666,7 @@
     "self": true
    },
    "default": "What it funds",
-   "pos": 81
+   "pos": 82
   },
   {
    "id": "donate.h2.1",
@@ -6638,7 +6680,7 @@
     "self": true
    },
    "default": "Where a contribution goes",
-   "pos": 82
+   "pos": 83
   },
   {
    "id": "donate.p.4",
@@ -6652,7 +6694,7 @@
     "self": true
    },
    "default": "Indicative costs based on how our programs are currently budgeted.",
-   "pos": 83
+   "pos": 84
   },
   {
    "id": "donate.span.1",
@@ -6666,7 +6708,7 @@
     "self": true
    },
    "default": "₹1,500",
-   "pos": 88
+   "pos": 89
   },
   {
    "id": "donate.h3.1",
@@ -6680,7 +6722,7 @@
     "self": true
    },
    "default": "One trainee, one month",
-   "pos": 89
+   "pos": 90
   },
   {
    "id": "donate.p.5",
@@ -6694,7 +6736,7 @@
     "self": true
    },
    "default": "Covers a month of trade or digital-skills training for one participant, including materials and the trainer's time.",
-   "pos": 90
+   "pos": 91
   },
   {
    "id": "donate.a.6.href",
@@ -6709,7 +6751,7 @@
     "attr": "href"
    },
    "default": "/portal/donate?amount=1500&category=Skill%20Development",
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "donate.a.6",
@@ -6727,7 +6769,7 @@
     "id": "donate.a.6.href",
     "default": "/portal/donate?amount=1500&category=Skill%20Development"
    },
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "donate.span.2",
@@ -6741,7 +6783,7 @@
     "self": true
    },
    "default": "₹6,000",
-   "pos": 95
+   "pos": 96
   },
   {
    "id": "donate.h3.2",
@@ -6755,7 +6797,7 @@
     "self": true
    },
    "default": "A community health camp",
-   "pos": 96
+   "pos": 97
   },
   {
    "id": "donate.p.6",
@@ -6769,7 +6811,7 @@
     "self": true
    },
    "default": "Funds a single-day preventive-care camp — screening, basic medicines and a follow-up list for the cases that need one.",
-   "pos": 97
+   "pos": 98
   },
   {
    "id": "donate.a.7.href",
@@ -6784,7 +6826,7 @@
     "attr": "href"
    },
    "default": "/portal/donate?amount=6000&category=Health%20%26%20Safety",
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "donate.a.7",
@@ -6802,7 +6844,7 @@
     "id": "donate.a.7.href",
     "default": "/portal/donate?amount=6000&category=Health%20%26%20Safety"
    },
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "donate.span.3",
@@ -6816,7 +6858,7 @@
     "self": true
    },
    "default": "₹25,000",
-   "pos": 102
+   "pos": 103
   },
   {
    "id": "donate.h3.3",
@@ -6830,7 +6872,7 @@
     "self": true
    },
    "default": "A women's collective, start to trading",
-   "pos": 103
+   "pos": 104
   },
   {
    "id": "donate.p.7",
@@ -6844,7 +6886,7 @@
     "self": true
    },
    "default": "Seed support for one savings-and-enterprise collective: training, initial materials and the market introductions that make it stick.",
-   "pos": 104
+   "pos": 105
   },
   {
    "id": "donate.a.8.href",
@@ -6859,7 +6901,7 @@
     "attr": "href"
    },
    "default": "/portal/donate?amount=25000&category=Women%27s%20Empowerment",
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "donate.a.8",
@@ -6877,7 +6919,7 @@
     "id": "donate.a.8.href",
     "default": "/portal/donate?amount=25000&category=Women%27s%20Empowerment"
    },
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "donate.p.9",
@@ -6891,7 +6933,7 @@
     "self": true
    },
    "default": "Direct transfer",
-   "pos": 111
+   "pos": 112
   },
   {
    "id": "donate.h2.2",
@@ -6905,7 +6947,7 @@
     "self": true
    },
    "default": "Bank account details",
-   "pos": 112
+   "pos": 113
   },
   {
    "id": "donate.p.10",
@@ -6919,7 +6961,7 @@
     "self": true
    },
    "default": "NEFT, IMPS, UPI-to-account or a standing instruction from your bank all work.",
-   "pos": 113
+   "pos": 114
   },
   {
    "id": "donate.dt.1",
@@ -6933,7 +6975,7 @@
     "self": true
    },
    "default": "Account name",
-   "pos": 116
+   "pos": 117
   },
   {
    "id": "donate.dd.1",
@@ -6947,7 +6989,7 @@
     "self": true
    },
    "default": "True Kind Foundation",
-   "pos": 117
+   "pos": 118
   },
   {
    "id": "donate.dt.2",
@@ -6961,7 +7003,7 @@
     "self": true
    },
    "default": "Account number",
-   "pos": 119
+   "pos": 120
   },
   {
    "id": "donate.dd.2",
@@ -6975,7 +7017,7 @@
     "self": true
    },
    "default": "096402000000775",
-   "pos": 120
+   "pos": 121
   },
   {
    "id": "donate.dt.3",
@@ -6989,7 +7031,7 @@
     "self": true
    },
    "default": "IFSC code",
-   "pos": 122
+   "pos": 123
   },
   {
    "id": "donate.dd.3",
@@ -7003,7 +7045,7 @@
     "self": true
    },
    "default": "IOBA0000964",
-   "pos": 123
+   "pos": 124
   },
   {
    "id": "donate.dt.4",
@@ -7017,7 +7059,7 @@
     "self": true
    },
    "default": "Bank & branch",
-   "pos": 125
+   "pos": 126
   },
   {
    "id": "donate.dd.4",
@@ -7031,7 +7073,7 @@
     "self": true
    },
    "default": "Indian Overseas Bank, Nalanga Branch (0964)",
-   "pos": 126
+   "pos": 127
   },
   {
    "id": "donate.p.11",
@@ -7045,7 +7087,7 @@
     "self": true
    },
    "default": "After transferring, email <a href=\"mailto:info@truekindfoundation.org?subject=Donation%20made\">info@truekindfoundation.org</a> with the reference number and the program you'd like it assigned to. We'll confirm receipt and send a receipt for your records.",
-   "pos": 127
+   "pos": 128
   },
   {
    "id": "donate.p.13",
@@ -7059,7 +7101,7 @@
     "self": true
    },
    "default": "Other ways to give",
-   "pos": 133
+   "pos": 134
   },
   {
    "id": "donate.h2.3",
@@ -7073,7 +7115,7 @@
     "self": true
    },
    "default": "Not everything useful arrives as money",
-   "pos": 134
+   "pos": 135
   },
   {
    "id": "donate.h3.4",
@@ -7087,7 +7129,7 @@
     "self": true
    },
    "default": "Corporate & CSR partnerships",
-   "pos": 141
+   "pos": 142
   },
   {
    "id": "donate.p.14",
@@ -7101,7 +7143,7 @@
     "self": true
    },
    "default": "Fund a full program cycle, sponsor a skilling centre, or bring your team out for a field day. We'll write the proposal and report against it.",
-   "pos": 142
+   "pos": 143
   },
   {
    "id": "donate.h3.5",
@@ -7115,7 +7157,7 @@
     "self": true
    },
    "default": "Equipment & in-kind",
-   "pos": 148
+   "pos": 149
   },
   {
    "id": "donate.p.15",
@@ -7129,7 +7171,7 @@
     "self": true
    },
    "default": "Working laptops, sewing machines, teaching materials, medical supplies. Tell us what you have and we'll tell you honestly whether we can use it.",
-   "pos": 149
+   "pos": 150
   },
   {
    "id": "donate.h3.6",
@@ -7143,7 +7185,7 @@
     "self": true
    },
    "default": "Your time",
-   "pos": 156
+   "pos": 157
   },
   {
    "id": "donate.p.16",
@@ -7157,7 +7199,7 @@
     "self": true
    },
    "default": "A skilled volunteer who shows up every month is worth more to a program than most one-off cheques. <a href=\"volunteer.html\" class=\"textlink\">Sign up here</a>.",
-   "pos": 157
+   "pos": 158
   },
   {
    "id": "donate.p.17",
@@ -7171,7 +7213,7 @@
     "self": true
    },
    "default": "Before you give",
-   "pos": 163
+   "pos": 164
   },
   {
    "id": "donate.h2.4",
@@ -7185,7 +7227,7 @@
     "self": true
    },
    "default": "What we'll tell you, unprompted",
-   "pos": 164
+   "pos": 165
   },
   {
    "id": "donate.p.18",
@@ -7199,7 +7241,7 @@
     "self": true
    },
    "default": "Transparency isn't a page on a website. It's what we send you afterwards.",
-   "pos": 165
+   "pos": 166
   },
   {
    "id": "donate.span.4",
@@ -7213,7 +7255,7 @@
     "self": true
    },
    "default": "We'll tell you",
-   "pos": 168
+   "pos": 169
   },
   {
    "id": "donate.h3.7",
@@ -7227,7 +7269,7 @@
     "self": true
    },
    "default": "Which program it went to",
-   "pos": 169
+   "pos": 170
   },
   {
    "id": "donate.p.19",
@@ -7241,7 +7283,7 @@
     "self": true
    },
    "default": "Contributions are assigned to a named program, not a general pool, unless you specifically ask us to allocate it where it's most needed.",
-   "pos": 170
+   "pos": 171
   },
   {
    "id": "donate.span.5",
@@ -7255,7 +7297,7 @@
     "self": true
    },
    "default": "We'll tell you",
-   "pos": 172
+   "pos": 173
   },
   {
    "id": "donate.h3.8",
@@ -7269,7 +7311,7 @@
     "self": true
    },
    "default": "What share reached the field",
-   "pos": 173
+   "pos": 174
   },
   {
    "id": "donate.p.20",
@@ -7283,7 +7325,7 @@
     "self": true
    },
    "default": "We publish the split between program spend and admin, audit and reporting — and we don't quietly reclassify overheads to make it look better.",
-   "pos": 174
+   "pos": 175
   },
   {
    "id": "donate.span.6",
@@ -7297,7 +7339,7 @@
     "self": true
    },
    "default": "We'll tell you",
-   "pos": 176
+   "pos": 177
   },
   {
    "id": "donate.h3.9",
@@ -7311,7 +7353,7 @@
     "self": true
    },
    "default": "What didn't work",
-   "pos": 177
+   "pos": 178
   },
   {
    "id": "donate.p.21",
@@ -7325,7 +7367,7 @@
     "self": true
    },
    "default": "If the program you funded underperformed, that appears in the report too. You'll hear it from us before you hear it anywhere else.",
-   "pos": 178
+   "pos": 179
   },
   {
    "id": "donate.h2.5",
@@ -7339,7 +7381,7 @@
     "self": true
    },
    "default": "Questions before you give? Ask them.",
-   "pos": 182
+   "pos": 183
   },
   {
    "id": "donate.a.3.href",
@@ -7354,7 +7396,7 @@
     "attr": "href"
    },
    "default": "contact.html",
-   "pos": 184
+   "pos": 185
   },
   {
    "id": "donate.a.3",
@@ -7372,7 +7414,7 @@
     "id": "donate.a.3.href",
     "default": "contact.html"
    },
-   "pos": 184
+   "pos": 185
   },
   {
    "id": "donate.a.4.href",
@@ -7387,7 +7429,7 @@
     "attr": "href"
    },
    "default": "tel:+917370067005",
-   "pos": 185
+   "pos": 186
   },
   {
    "id": "donate.a.4",
@@ -7405,7 +7447,7 @@
     "id": "donate.a.4.href",
     "default": "tel:+917370067005"
    },
-   "pos": 185
+   "pos": 186
   },
   {
    "id": "donate.photo.hero",
@@ -7423,7 +7465,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "donate.photo.tier1",
@@ -7441,7 +7483,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 87
+   "pos": 88
   },
   {
    "id": "donate.photo.tier2",
@@ -7459,7 +7501,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 94
+   "pos": 95
   },
   {
    "id": "donate.photo.tier3",
@@ -7477,7 +7519,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "donate.video.appeal",
@@ -7499,7 +7541,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 106
+   "pos": 107
   },
   {
    "id": "volunteer.meta.title",
@@ -7513,7 +7555,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Be a Volunteer | True Kind Foundation",
+   "default": "Be a Volunteer | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -7573,7 +7615,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Get Involved",
-   "pos": 54
+   "pos": 55
   },
   {
    "id": "volunteer.p.1",
@@ -7587,7 +7629,7 @@
     "self": true
    },
    "default": "Be a Volunteer",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "volunteer.h1.1",
@@ -7601,7 +7643,7 @@
     "self": true
    },
    "default": "Join the people doing the work.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "volunteer.p.2",
@@ -7615,7 +7657,7 @@
     "self": true
    },
    "default": "Two hours on a weekend or a whole batch you run yourself — there's a place for both. We take individuals, students and organisation teams. No experience required; follow-through is the only prerequisite.",
-   "pos": 58
+   "pos": 59
   },
   {
    "id": "volunteer.a.1.href",
@@ -7630,7 +7672,7 @@
     "attr": "href"
    },
    "default": "#register",
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "volunteer.a.1",
@@ -7648,7 +7690,7 @@
     "id": "volunteer.a.1.href",
     "default": "#register"
    },
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "volunteer.a.2.href",
@@ -7663,7 +7705,7 @@
     "attr": "href"
    },
    "default": "/portal/signin",
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "volunteer.a.2",
@@ -7681,7 +7723,7 @@
     "id": "volunteer.a.2.href",
     "default": "/portal/signin"
    },
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "volunteer.h3.1",
@@ -7695,7 +7737,7 @@
     "self": true
    },
    "default": "For individuals",
-   "pos": 84
+   "pos": 85
   },
   {
    "id": "volunteer.p.3",
@@ -7709,7 +7751,7 @@
     "self": true
    },
    "default": "Help run skilling batches, health camps or tree-plantation drives — or take on admin and event support if that's more your speed. Pick what matches your time and skills.",
-   "pos": 85
+   "pos": 86
   },
   {
    "id": "volunteer.h3.2",
@@ -7723,7 +7765,7 @@
     "self": true
    },
    "default": "For students",
-   "pos": 91
+   "pos": 92
   },
   {
    "id": "volunteer.p.4",
@@ -7737,7 +7779,7 @@
     "self": true
    },
    "default": "Log volunteering hours, build real field experience, and receive a certificate of participation for internship and college applications.",
-   "pos": 92
+   "pos": 93
   },
   {
    "id": "volunteer.h3.3",
@@ -7751,7 +7793,7 @@
     "self": true
    },
    "default": "For organisations",
-   "pos": 97
+   "pos": 98
   },
   {
    "id": "volunteer.p.5",
@@ -7765,7 +7807,7 @@
     "self": true
    },
    "default": "Bring a team for a CSR day, or partner with us on an ongoing program. Tell us your scale and timeline and we'll put together a proposal.",
-   "pos": 98
+   "pos": 99
   },
   {
    "id": "volunteer.p.6",
@@ -7779,7 +7821,7 @@
     "self": true
    },
    "default": "Sign up",
-   "pos": 100
+   "pos": 101
   },
   {
    "id": "volunteer.h2.1",
@@ -7793,7 +7835,7 @@
     "self": true
    },
    "default": "Volunteer registration",
-   "pos": 101
+   "pos": 102
   },
   {
    "id": "volunteer.label.1",
@@ -7807,7 +7849,7 @@
     "self": true
    },
    "default": "Full name <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 105
+   "pos": 106
   },
   {
    "id": "volunteer.label.2",
@@ -7821,7 +7863,7 @@
     "self": true
    },
    "default": "Email <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 110
+   "pos": 111
   },
   {
    "id": "volunteer.label.3",
@@ -7835,7 +7877,7 @@
     "self": true
    },
    "default": "Phone number <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 115
+   "pos": 116
   },
   {
    "id": "volunteer.label.4",
@@ -7849,7 +7891,7 @@
     "self": true
    },
    "default": "City",
-   "pos": 120
+   "pos": 121
   },
   {
    "id": "volunteer.label.5",
@@ -7863,7 +7905,7 @@
     "self": true
    },
    "default": "I am a <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 124
+   "pos": 125
   },
   {
    "id": "volunteer.option.1",
@@ -7877,7 +7919,7 @@
     "self": true
    },
    "default": "Select one",
-   "pos": 127
+   "pos": 128
   },
   {
    "id": "volunteer.option.2",
@@ -7891,7 +7933,7 @@
     "self": true
    },
    "default": "Student",
-   "pos": 128
+   "pos": 129
   },
   {
    "id": "volunteer.option.3",
@@ -7905,7 +7947,7 @@
     "self": true
    },
    "default": "Working professional",
-   "pos": 129
+   "pos": 130
   },
   {
    "id": "volunteer.option.4",
@@ -7919,7 +7961,7 @@
     "self": true
    },
    "default": "Retired / independent",
-   "pos": 130
+   "pos": 131
   },
   {
    "id": "volunteer.option.5",
@@ -7933,7 +7975,7 @@
     "self": true
    },
    "default": "Representing an organisation",
-   "pos": 131
+   "pos": 132
   },
   {
    "id": "volunteer.option.6",
@@ -7947,7 +7989,7 @@
     "self": true
    },
    "default": "Other",
-   "pos": 132
+   "pos": 133
   },
   {
    "id": "volunteer.label.6",
@@ -7961,7 +8003,7 @@
     "self": true
    },
    "default": "Availability",
-   "pos": 135
+   "pos": 136
   },
   {
    "id": "volunteer.option.7",
@@ -7975,7 +8017,7 @@
     "self": true
    },
    "default": "Select one",
-   "pos": 137
+   "pos": 138
   },
   {
    "id": "volunteer.option.8",
@@ -7989,7 +8031,7 @@
     "self": true
    },
    "default": "Weekends only",
-   "pos": 138
+   "pos": 139
   },
   {
    "id": "volunteer.option.9",
@@ -8003,7 +8045,7 @@
     "self": true
    },
    "default": "Weekdays",
-   "pos": 139
+   "pos": 140
   },
   {
    "id": "volunteer.option.10",
@@ -8017,7 +8059,7 @@
     "self": true
    },
    "default": "Flexible / as needed",
-   "pos": 140
+   "pos": 141
   },
   {
    "id": "volunteer.option.11",
@@ -8031,7 +8073,7 @@
     "self": true
    },
    "default": "One-time event",
-   "pos": 141
+   "pos": 142
   },
   {
    "id": "volunteer.legend.1",
@@ -8045,7 +8087,7 @@
     "self": true
    },
    "default": "Areas you'd like to help with",
-   "pos": 144
+   "pos": 145
   },
   {
    "id": "volunteer.label.7",
@@ -8059,7 +8101,7 @@
     "self": true
    },
    "default": "Anything you'd like us to know",
-   "pos": 159
+   "pos": 160
   },
   {
    "id": "volunteer.label.8",
@@ -8073,7 +8115,7 @@
     "self": true
    },
    "default": "Leave this empty",
-   "pos": 163
+   "pos": 164
   },
   {
    "id": "volunteer.button.1",
@@ -8087,7 +8129,7 @@
     "self": true
    },
    "default": "<span class=\"spinner\" aria-hidden=\"true\"></span>Submit application",
-   "pos": 166
+   "pos": 167
   },
   {
    "id": "volunteer.span.1",
@@ -8101,7 +8143,7 @@
     "self": true
    },
    "default": "We reply to every application, usually within a few working days.",
-   "pos": 168
+   "pos": 169
   },
   {
    "id": "volunteer.photo.hero",
@@ -8119,7 +8161,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 75
+   "pos": 76
   },
   {
    "id": "volunteer.video.invite",
@@ -8141,7 +8183,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "contact.meta.title",
@@ -8155,7 +8197,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Contact Us | True Kind Foundation",
+   "default": "Contact Us | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -8215,7 +8257,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Contact Us",
-   "pos": 53
+   "pos": 54
   },
   {
    "id": "contact.p.1",
@@ -8229,7 +8271,7 @@
     "self": true
    },
    "default": "Contact Us",
-   "pos": 55
+   "pos": 56
   },
   {
    "id": "contact.h1.1",
@@ -8243,7 +8285,7 @@
     "self": true
    },
    "default": "Talk to us.",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "contact.p.2",
@@ -8257,7 +8299,7 @@
     "self": true
    },
    "default": "A question about a program, a partnership proposal, or a donation you want tracked — write in, call, or use the form below.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "contact.p.3",
@@ -8271,7 +8313,7 @@
     "self": true
    },
    "default": "Send a message",
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "contact.h2.1",
@@ -8285,7 +8327,7 @@
     "self": true
    },
    "default": "We usually reply within a few working days",
-   "pos": 62
+   "pos": 63
   },
   {
    "id": "contact.label.1",
@@ -8299,7 +8341,7 @@
     "self": true
    },
    "default": "Full name <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 66
+   "pos": 67
   },
   {
    "id": "contact.label.2",
@@ -8313,7 +8355,21 @@
     "self": true
    },
    "default": "Email <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 71
+   "pos": 72
+  },
+  {
+   "id": "contact.label.6",
+   "page": "contact",
+   "scope": "contact",
+   "group": "We usually reply within a few working days",
+   "label": "We usually reply within a few working days — form label",
+   "role": "form label",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "Mobile number",
+   "pos": 77
   },
   {
    "id": "contact.label.3",
@@ -8327,7 +8383,7 @@
     "self": true
    },
    "default": "Subject",
-   "pos": 76
+   "pos": 81
   },
   {
    "id": "contact.label.4",
@@ -8341,7 +8397,7 @@
     "self": true
    },
    "default": "Message <span class=\"req\" aria-hidden=\"true\">*</span>",
-   "pos": 80
+   "pos": 85
   },
   {
    "id": "contact.label.5",
@@ -8355,7 +8411,7 @@
     "self": true
    },
    "default": "Leave this empty",
-   "pos": 85
+   "pos": 90
   },
   {
    "id": "contact.button.1",
@@ -8369,7 +8425,7 @@
     "self": true
    },
    "default": "<span class=\"spinner\" aria-hidden=\"true\"></span>Send message",
-   "pos": 88
+   "pos": 93
   },
   {
    "id": "contact.h3.1",
@@ -8383,7 +8439,7 @@
     "self": true
    },
    "default": "Reach us directly",
-   "pos": 93
+   "pos": 98
   },
   {
    "id": "contact.div.1",
@@ -8397,7 +8453,7 @@
     "self": true
    },
    "default": "<b>Registered office</b>Plot No 221–245, NH-16, Gelpur, Gopabandhupur, Bhadrak, Odisha – 756181",
-   "pos": 98
+   "pos": 103
   },
   {
    "id": "contact.b.1",
@@ -8411,7 +8467,7 @@
     "self": true
    },
    "default": "Phone",
-   "pos": 104
+   "pos": 109
   },
   {
    "id": "contact.a.1.href",
@@ -8426,7 +8482,7 @@
     "attr": "href"
    },
    "default": "tel:+917370067005",
-   "pos": 105
+   "pos": 110
   },
   {
    "id": "contact.a.1",
@@ -8444,7 +8500,7 @@
     "id": "contact.a.1.href",
     "default": "tel:+917370067005"
    },
-   "pos": 105
+   "pos": 110
   },
   {
    "id": "contact.b.2",
@@ -8458,7 +8514,7 @@
     "self": true
    },
    "default": "Email",
-   "pos": 111
+   "pos": 116
   },
   {
    "id": "contact.a.2.href",
@@ -8473,7 +8529,7 @@
     "attr": "href"
    },
    "default": "mailto:info@truekindfoundation.org",
-   "pos": 112
+   "pos": 117
   },
   {
    "id": "contact.a.2",
@@ -8491,7 +8547,7 @@
     "id": "contact.a.2.href",
     "default": "mailto:info@truekindfoundation.org"
    },
-   "pos": 112
+   "pos": 117
   },
   {
    "id": "contact.div.2",
@@ -8505,7 +8561,7 @@
     "self": true
    },
    "default": "<b>Office hours</b>Mon–Sat, 10 AM – 6 PM",
-   "pos": 117
+   "pos": 122
   },
   {
    "id": "contact.a.3.href",
@@ -8520,7 +8576,7 @@
     "attr": "href"
    },
    "default": "https://www.google.com/maps/search/?api=1&query=Plot+No+221-245+NH-16+Gelpur+Gopabandhupur+Bhadrak+Odisha+756181",
-   "pos": 120
+   "pos": 125
   },
   {
    "id": "contact.a.3",
@@ -8538,7 +8594,7 @@
     "id": "contact.a.3.href",
     "default": "https://www.google.com/maps/search/?api=1&query=Plot+No+221-245+NH-16+Gelpur+Gopabandhupur+Bhadrak+Odisha+756181"
    },
-   "pos": 120
+   "pos": 125
   },
   {
    "id": "contact.dt.1",
@@ -8552,7 +8608,7 @@
     "self": true
    },
    "default": "Account name",
-   "pos": 123
+   "pos": 128
   },
   {
    "id": "contact.dd.1",
@@ -8566,7 +8622,7 @@
     "self": true
    },
    "default": "True Kind Foundation",
-   "pos": 124
+   "pos": 129
   },
   {
    "id": "contact.dt.2",
@@ -8580,7 +8636,7 @@
     "self": true
    },
    "default": "Account number",
-   "pos": 126
+   "pos": 131
   },
   {
    "id": "contact.dd.2",
@@ -8594,7 +8650,7 @@
     "self": true
    },
    "default": "096402000000775",
-   "pos": 127
+   "pos": 132
   },
   {
    "id": "contact.dt.3",
@@ -8608,7 +8664,7 @@
     "self": true
    },
    "default": "IFSC code",
-   "pos": 129
+   "pos": 134
   },
   {
    "id": "contact.dd.3",
@@ -8622,7 +8678,7 @@
     "self": true
    },
    "default": "IOBA0000964",
-   "pos": 130
+   "pos": 135
   },
   {
    "id": "contact.dt.4",
@@ -8636,7 +8692,7 @@
     "self": true
    },
    "default": "Bank & branch",
-   "pos": 132
+   "pos": 137
   },
   {
    "id": "contact.dd.4",
@@ -8650,7 +8706,7 @@
     "self": true
    },
    "default": "Indian Overseas Bank, Nalanga (0964)",
-   "pos": 133
+   "pos": 138
   },
   {
    "id": "contact.p.4",
@@ -8664,7 +8720,7 @@
     "self": true
    },
    "default": "Donating by transfer? See the <a href=\"donate.html\" class=\"textlink\">donate page</a> for what each amount funds and how to get a receipt.",
-   "pos": 134
+   "pos": 139
   },
   {
    "id": "press-release.meta.title",
@@ -8678,7 +8734,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Press & Media | True Kind Foundation",
+   "default": "Press & Media | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -8738,7 +8794,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Press &amp; Media",
-   "pos": 53
+   "pos": 54
   },
   {
    "id": "press-release.p.1",
@@ -8752,7 +8808,7 @@
     "self": true
    },
    "default": "Press & Media",
-   "pos": 55
+   "pos": 56
   },
   {
    "id": "press-release.h1.1",
@@ -8766,7 +8822,7 @@
     "self": true
    },
    "default": "News & coverage.",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "press-release.p.2",
@@ -8780,7 +8836,7 @@
     "self": true
    },
    "default": "Where our work has been covered, and the updates we've published ourselves. The three entries below show the layout — they're waiting on your real coverage.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "press-release.p.3",
@@ -8794,7 +8850,7 @@
     "self": true
    },
    "default": "Coverage and releases will be listed here as they happen.",
-   "pos": 62
+   "pos": 63
   },
   {
    "id": "press-release.p.7",
@@ -8808,7 +8864,7 @@
     "self": true
    },
    "default": "For journalists",
-   "pos": 67
+   "pos": 68
   },
   {
    "id": "press-release.h2.1",
@@ -8822,7 +8878,7 @@
     "self": true
    },
    "default": "Media enquiries",
-   "pos": 68
+   "pos": 69
   },
   {
    "id": "press-release.p.8",
@@ -8836,7 +8892,7 @@
     "self": true
    },
    "default": "We can usually turn around a comment, a figure or a site visit within a couple of working days.",
-   "pos": 69
+   "pos": 70
   },
   {
    "id": "press-release.h3.4",
@@ -8850,7 +8906,7 @@
     "self": true
    },
    "default": "Press contact",
-   "pos": 76
+   "pos": 77
   },
   {
    "id": "press-release.a.4.href",
@@ -8865,7 +8921,7 @@
     "attr": "href"
    },
    "default": "mailto:info@truekindfoundation.org?subject=Media%20enquiry",
-   "pos": 78
+   "pos": 79
   },
   {
    "id": "press-release.a.4",
@@ -8883,7 +8939,7 @@
     "id": "press-release.a.4.href",
     "default": "mailto:info@truekindfoundation.org?subject=Media%20enquiry"
    },
-   "pos": 78
+   "pos": 79
   },
   {
    "id": "press-release.a.5.href",
@@ -8898,7 +8954,7 @@
     "attr": "href"
    },
    "default": "tel:+917370067005",
-   "pos": 80
+   "pos": 81
   },
   {
    "id": "press-release.a.5",
@@ -8916,7 +8972,7 @@
     "id": "press-release.a.5.href",
     "default": "tel:+917370067005"
    },
-   "pos": 80
+   "pos": 81
   },
   {
    "id": "press-release.h3.5",
@@ -8930,7 +8986,7 @@
     "self": true
    },
    "default": "Press kit",
-   "pos": 86
+   "pos": 87
   },
   {
    "id": "press-release.p.9",
@@ -8944,7 +9000,7 @@
     "self": true
    },
    "default": "Logo files, boilerplate description, registration details and approved programme photographs, on request.",
-   "pos": 87
+   "pos": 88
   },
   {
    "id": "press-release.h3.6",
@@ -8958,7 +9014,7 @@
     "self": true
    },
    "default": "Site visits",
-   "pos": 92
+   "pos": 93
   },
   {
    "id": "press-release.p.10",
@@ -8972,7 +9028,7 @@
     "self": true
    },
    "default": "We can arrange a visit to an active skilling centre, health camp or collective — with the participants' consent, always.",
-   "pos": 93
+   "pos": 94
   },
   {
    "id": "press.video.reel",
@@ -8994,7 +9050,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 60
+   "pos": 61
   },
   {
    "id": "gallery.meta.title",
@@ -9008,7 +9064,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Gallery | True Kind Foundation",
+   "default": "Gallery | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -9068,7 +9124,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / Gallery",
-   "pos": 53
+   "pos": 54
   },
   {
    "id": "gallery.p.1",
@@ -9082,7 +9138,7 @@
     "self": true
    },
    "default": "Gallery",
-   "pos": 55
+   "pos": 56
   },
   {
    "id": "gallery.h1.1",
@@ -9096,7 +9152,7 @@
     "self": true
    },
    "default": "From the field.",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "gallery.p.2",
@@ -9110,7 +9166,7 @@
     "self": true
    },
    "default": "Skilling batches, health camps, plantation drives and collective meetings — photographed as they happened, by the people running them.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "gallery.p.3",
@@ -9124,7 +9180,7 @@
     "self": true
    },
    "default": "Photographs from our events will appear here.",
-   "pos": 61
+   "pos": 62
   },
   {
    "id": "chairperson-message.meta.title",
@@ -9138,7 +9194,7 @@
     "selector": "title",
     "attr": null
    },
-   "default": "Chairperson's Message | True Kind Foundation",
+   "default": "Chairperson's Message | True Kind Foundation: Together, We Can",
    "pos": 5
   },
   {
@@ -9198,7 +9254,7 @@
     "self": true
    },
    "default": "<a href=\"index.html\">Home</a> / <a href=\"about.html\">About Us</a> / Chairperson's Message",
-   "pos": 53
+   "pos": 54
   },
   {
    "id": "chairperson-message.p.1",
@@ -9212,7 +9268,7 @@
     "self": true
    },
    "default": "Chairperson's Message",
-   "pos": 56
+   "pos": 57
   },
   {
    "id": "chairperson-message.h1.1",
@@ -9226,133 +9282,133 @@
     "self": true
    },
    "default": "A note from our Chairperson.",
-   "pos": 57
+   "pos": 58
   },
   {
    "id": "chairperson-message.span.1",
    "page": "chairperson-message",
    "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
    "role": "text",
    "type": "text",
    "target": {
     "self": true
    },
    "default": "Chairperson's photograph",
-   "pos": 67
-  },
-  {
-   "id": "chairperson-message.p.3",
-   "page": "chairperson-message",
-   "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
-   "role": "text",
-   "type": "text",
-   "target": {
-    "self": true
-   },
-   "default": "Dear friend of True Kind Foundation,",
-   "pos": 70
-  },
-  {
-   "id": "chairperson-message.p.4",
-   "page": "chairperson-message",
-   "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
-   "role": "text",
-   "type": "textarea",
-   "target": {
-    "self": true
-   },
-   "default": "Every program on this website started as someone's small decision to show up — a volunteer who kept coming back, a donor who asked hard questions before writing a cheque, a family who let us into their neighbourhood before we'd earned any right to be there. None of what we do works without that first, ordinary act of trust.",
-   "pos": 71
-  },
-  {
-   "id": "chairperson-message.p.5",
-   "page": "chairperson-message",
-   "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
-   "role": "text",
-   "type": "textarea",
-   "target": {
-    "self": true
-   },
-   "default": "I want to be honest about what we are: not a large institution, not a finished project, but a group of people trying to do a few things properly rather than many things loosely. We measure what we can. We say plainly when something hasn't worked. We ask for help when we need it. That's the whole method.",
-   "pos": 72
-  },
-  {
-   "id": "chairperson-message.p.6",
-   "page": "chairperson-message",
-   "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
-   "role": "text",
-   "type": "textarea",
-   "target": {
-    "self": true
-   },
-   "default": "If you're reading this while deciding whether to volunteer, donate, or simply trust us with your time — thank you for taking that decision seriously. We don't take it lightly either. Kindness, in our experience, is the easy part. Organising it, sustaining it, and being accountable for it is the actual work, and it's the work we've committed ourselves to.",
-   "pos": 73
-  },
-  {
-   "id": "chairperson-message.p.7",
-   "page": "chairperson-message",
-   "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
-   "role": "text",
-   "type": "text",
-   "target": {
-    "self": true
-   },
-   "default": "Come build it with us.",
-   "pos": 74
+   "pos": 66
   },
   {
    "id": "chairperson-message.div.1",
    "page": "chairperson-message",
    "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
    "role": "text",
    "type": "text",
    "target": {
     "self": true
    },
    "default": "TKF",
-   "pos": 76
+   "pos": 69
   },
   {
    "id": "chairperson-message.b.1",
    "page": "chairperson-message",
    "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — bold value",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — bold value",
    "role": "bold value",
    "type": "text",
    "target": {
     "self": true
    },
    "default": "Chairperson",
-   "pos": 78
+   "pos": 70
   },
   {
    "id": "chairperson-message.span.2",
    "page": "chairperson-message",
    "scope": "chairperson-message",
-   "group": "Page",
-   "label": "Page — text",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
    "role": "text",
    "type": "text",
    "target": {
     "self": true
    },
    "default": "True Kind Foundation",
-   "pos": 79
+   "pos": 71
+  },
+  {
+   "id": "chairperson-message.p.3",
+   "page": "chairperson-message",
+   "scope": "chairperson-message",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
+   "role": "text",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "Dear friend of True Kind Foundation,",
+   "pos": 73
+  },
+  {
+   "id": "chairperson-message.p.4",
+   "page": "chairperson-message",
+   "scope": "chairperson-message",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
+   "role": "text",
+   "type": "textarea",
+   "target": {
+    "self": true
+   },
+   "default": "Every program on this website started as someone's small decision to show up — a volunteer who kept coming back, a donor who asked hard questions before writing a cheque, a family who let us into their neighbourhood before we'd earned any right to be there. None of what we do works without that first, ordinary act of trust.",
+   "pos": 74
+  },
+  {
+   "id": "chairperson-message.p.5",
+   "page": "chairperson-message",
+   "scope": "chairperson-message",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
+   "role": "text",
+   "type": "textarea",
+   "target": {
+    "self": true
+   },
+   "default": "I want to be honest about what we are: not a large institution, not a finished project, but a group of people trying to do a few things properly rather than many things loosely. We measure what we can. We say plainly when something hasn't worked. We ask for help when we need it. That's the whole method.",
+   "pos": 75
+  },
+  {
+   "id": "chairperson-message.p.6",
+   "page": "chairperson-message",
+   "scope": "chairperson-message",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
+   "role": "text",
+   "type": "textarea",
+   "target": {
+    "self": true
+   },
+   "default": "If you're reading this while deciding whether to volunteer, donate, or simply trust us with your time — thank you for taking that decision seriously. We don't take it lightly either. Kindness, in our experience, is the easy part. Organising it, sustaining it, and being accountable for it is the actual work, and it's the work we've committed ourselves to.",
+   "pos": 76
+  },
+  {
+   "id": "chairperson-message.p.7",
+   "page": "chairperson-message",
+   "scope": "chairperson-message",
+   "group": "A note from our Chairperson.",
+   "label": "A note from our Chairperson. — text",
+   "role": "text",
+   "type": "text",
+   "target": {
+    "self": true
+   },
+   "default": "Come build it with us.",
+   "pos": 77
   },
   {
    "id": "chairperson-message.p.8",
@@ -9366,7 +9422,7 @@
     "self": true
    },
    "default": "Take the next step",
-   "pos": 82
+   "pos": 81
   },
   {
    "id": "chairperson-message.h2.1",
@@ -9380,7 +9436,7 @@
     "self": true
    },
    "default": "Two ways to be part of this",
-   "pos": 83
+   "pos": 82
   },
   {
    "id": "chairperson-message.p.9",
@@ -9394,7 +9450,7 @@
     "self": true
    },
    "default": "Give your time, or fund the programs that need it. Both are useful; neither is more welcome than the other.",
-   "pos": 84
+   "pos": 83
   },
   {
    "id": "chairperson-message.a.1.href",
@@ -9409,7 +9465,7 @@
     "attr": "href"
    },
    "default": "volunteer.html",
-   "pos": 86
+   "pos": 85
   },
   {
    "id": "chairperson-message.a.1",
@@ -9427,7 +9483,7 @@
     "id": "chairperson-message.a.1.href",
     "default": "volunteer.html"
    },
-   "pos": 86
+   "pos": 85
   },
   {
    "id": "chairperson-message.a.2.href",
@@ -9442,7 +9498,7 @@
     "attr": "href"
    },
    "default": "donate.html",
-   "pos": 87
+   "pos": 86
   },
   {
    "id": "chairperson-message.a.2",
@@ -9460,7 +9516,7 @@
     "id": "chairperson-message.a.2.href",
     "default": "donate.html"
    },
-   "pos": 87
+   "pos": 86
   },
   {
    "id": "chairperson.photo.portrait",
@@ -9478,7 +9534,7 @@
     "src": "",
     "alt": ""
    },
-   "pos": 68
+   "pos": 67
   },
   {
    "id": "chairperson.video.message",
@@ -9500,7 +9556,7 @@
     "poster": "",
     "caption": ""
    },
-   "pos": 58
+   "pos": 78
   }
  ]
 }

@@ -1,0 +1,87 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'donlinks'}) %><%- include('../partials/lead-style') %>
+<%
+  var rs = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
+  var day = function (d) { return new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  var wrong = { title: 'Give the link a name of at least 3 letters.', amount: 'The amount must be between ₹1 and ₹10,00,000.', lastDay: 'The last day cannot be in the past.' };
+%>
+<div class="wrap">
+<div class="ld-head"><div><h1>Donation links</h1><p>Make a link for a cause, an event or one person. Send it on WhatsApp or put it in a post. Whoever opens it can pay straight away.</p></div></div>
+<style>
+.dl-msg{flex:1 1 100%;display:grid;gap:20px;grid-template-columns:minmax(0,1fr) auto;align-items:start}.dl-msg textarea{background:#fff;font-size:1rem;line-height:1.55}
+.dl-msg span{display:block}.dl-msg textarea[hidden]{display:none}.dl-qr{text-align:center}.dl-qr img{display:block;border-radius:12px;margin-bottom:8px}
+.dl-lang{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 16px}
+@media(max-width:760px){.dl-msg{grid-template-columns:minmax(0,1fr)}.dl-qr img{margin-inline:auto}}
+</style>
+<div class="ld-tiles">
+<% [['Open links', links.filter(function (l) { return l.active && !(l.lastDay && l.lastDay < today); }).length, '#6a3a9e', 'link'], ['Donations through links', Object.values(got).reduce(function (n, g) { return n + g.n; }, 0), '#0276AC', 'heart'], ['Received through links', rs(Object.values(got).reduce(function (n, g) { return n + g.sum; }, 0)), '#3b7a00', 'chart']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
+</div>
+<% if (error) { %><div class="alert err"><%= wrong[error] %> The link was not made.</div><% } %>
+<% if (made) { var says = share(made); %>
+<div class="of-state" id="ready"><div class="dl-msg"><div>
+  <strong><%= made.title %>: ready to send</strong><span>Read the message, change what you like, then copy it or send it.</span><% if (/^https?:\/\/(localhost|127\.)/.test(linkUrl(made))) { %><span>This is the test copy on your own computer, so the link opens only here. On the live website it carries your website’s name.</span><% } %>
+  <div class="ld-lang" role="group" aria-label="Language of the message" style="margin:14px 0 10px;background:#fff"><% langs.forEach(function (g) { %><button type="button" data-lang-set="<%= g.key %>" lang="<%= g.key %>" aria-pressed="<%= g.key === 'en' %>"><%= g.label %></button><% }) %></div>
+  <% langs.forEach(function (g) { %><textarea rows="15" class="dl-text" data-lang="<%= g.key %>" lang="<%= g.key %>" aria-label="Message in <%= g.label %>"<%- g.key === 'en' ? '' : ' hidden' %>><%= says[g.key].long %></textarea><% }) %>
+  <div class="of-acts" style="margin-top:12px"><button type="button" class="btn btn-wa" data-send="whatsapp" data-from="box">Send on WhatsApp</button><button type="button" class="btn btn-purple" data-send="copy" data-from="box">Copy message</button><a class="btn btn-ghost" href="/give/<%= made.code %>" target="_blank">Open the page</a></div></div>
+  <div class="dl-qr"><img src="/portal/admin/donation-links/<%= made.id %>/qr.png" alt="QR code for this link" width="170" height="170"><a href="/portal/admin/donation-links/<%= made.id %>/qr.png" download="donation-qr-<%= made.code %>.png">Download QR code</a></div>
+  <div class="of-copy" style="grid-column:1/-1"><input id="madeUrl" readonly aria-label="Donation link" value="<%= linkUrl(made) %>" style="background:#fff"><button type="button" class="btn btn-ghost btn-sm" data-copy="#madeUrl">Copy only the link</button></div></div></div>
+<% } %>
+
+<div class="ld-cols links">
+<form method="post" action="/portal/admin/donation-links" class="ld-card of-form" style="max-width:none"><div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'plus' }) %></span><h2>Make a new link</h2></div><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div><label for="l-cause">What is it for? *</label><select id="l-cause" name="cause" required><option value="">Choose</option><% causes.forEach(function (c) { %><option data-cat="<%= c.category %>" data-msg="<%= c.message %>"><%= c.title %></option><% }) %><option value="other">Something else (write it)</option></select></div>
+  <div id="l-own" hidden><label for="l-title">Write what it is for *</label><input id="l-title" name="title" minlength="3" maxlength="90"></div>
+  <div><label for="l-cat">Programme</label><select id="l-cat" name="category"><option value="">The donor decides</option><% categories.forEach(function (c) { %><option><%= c %></option><% }) %></select></div>
+  <label for="l-msg">A few words for the donor</label><textarea id="l-msg" name="message" rows="2" maxlength="400" placeholder="Shown at the top of the donation page"></textarea>
+  <div class="row">
+    <div><label for="l-amt">Amount in ₹</label><input id="l-amt" name="amount" type="number" min="1" max="1000000" step="1"><p class="of-hint">Empty: the donor decides.</p></div>
+    <div><label for="l-last">Last day</label><input id="l-last" name="lastDay" type="date" min="<%= today %>"><p class="of-hint">Empty: it stays open.</p></div>
+  </div>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Create link</button></div>
+</form>
+
+<section class="ld-card"><div class="ld-cap" style="--c:#3b7a00"><span class="sq"><%- include('../partials/icon', { name: 'link' }) %></span><h2>Your links</h2></div>
+<% if (links.length) { %><div class="dl-lang"><span>Message in</span><div class="ld-lang" role="group" aria-label="Language of the messages"><% langs.forEach(function (g) { %><button type="button" data-lang-set="<%= g.key %>" lang="<%= g.key %>" aria-pressed="<%= g.key === 'en' %>"><%= g.label %></button><% }) %></div></div><% } %>
+<% if (!links.length) { %><div class="ld-empty">No links yet. The first one you make will be listed here.</div><% } %>
+<ul class="ld-people">
+<% links.forEach(function (l) { var g = got[l.id], over = l.lastDay && l.lastDay < today; %>
+  <li data-says="<%= JSON.stringify(share(l)) %>"><div class="ld-who"><span class="ld-av" style="background:<%= !l.active || over ? '#64748b' : '#6a3a9e' %>;border-radius:13px"><%- include('../partials/icon', { name: 'link' }) %></span><div><b><%= l.title %></b><small><%= l.amount ? rs(l.amount) : 'Any amount' %><%= l.category ? ', ' + l.category : '' %><%= l.lastDay ? ', until ' + day(l.lastDay) : '' %><%= l.leadId ? ', made for a lead' : '' %></small></div>
+    <span class="num"><strong style="font:600 1.25rem 'Fraunces',serif"><%= g ? rs(g.sum) : '₹0' %></strong><small><%= g ? g.n : 0 %> donation<%= g && g.n === 1 ? '' : 's' %></small></span></div>
+    <div class="ld-go"><% if (!l.active || over) { %><span class="st"><%= over ? 'Ended' : 'Closed' %></span><% } else { %>
+    <button type="button" class="btn btn-purple btn-sm" data-send="copy">Copy message</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-send="whatsapp">WhatsApp</button>
+    <button type="button" class="btn btn-ghost btn-sm" data-send="sms">SMS</button>
+    <a class="btn btn-ghost btn-sm" href="/portal/admin/donation-links?made=<%= l.code %>#ready">See or change</a>
+    <a class="btn btn-ghost btn-sm" href="/portal/admin/donation-links/<%= l.id %>/qr.png" download="donation-qr-<%= l.code %>.png">QR code</a><% } %>
+    <% if (!over) { %><form method="post" action="/portal/admin/donation-links/<%= l.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= l.active ? 'Close' : 'Open again' %></button></form><% } %></div></li>
+<% }) %>
+</ul></section>
+</div>
+</div>
+<script>
+(function () {
+  /* The language buttons and the choice they remember are in lead-style. */
+  function lang() { var b = document.querySelector('[data-lang-set][aria-pressed=true]'); return b ? b.dataset.langSet : 'en'; }
+  function copy(text, b) {
+    var was = b.dataset.was || (b.dataset.was = b.textContent);
+    function done(ok) { b.textContent = ok ? 'Copied' : 'Not copied'; setTimeout(function () { b.textContent = was; }, 1600); }
+    function old() { var t = document.createElement('textarea'), ok = false; t.value = text; t.style.position = 'fixed'; t.style.opacity = 0; document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); b.focus(); done(ok); }
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, old); else old();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-send]'); if (!b) return;
+    var k = lang(), how = b.dataset.send, says = b.dataset.from ? null : JSON.parse(b.closest('[data-says]').dataset.says)[k];
+    var text = says ? (how === 'sms' ? says.sms : says.long) : document.querySelector('.dl-text[data-lang=' + k + ']').value;
+    if (how === 'copy') copy(text, b);
+    else if (how === 'whatsapp') window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    else location.href = 'sms:?&body=' + encodeURIComponent(text);
+  });
+  var cause = document.getElementById('l-cause'), own = document.getElementById('l-own'), title = document.getElementById('l-title'), msg = document.getElementById('l-msg'), cat = document.getElementById('l-cat'), put = '';
+  cause.addEventListener('change', function () {
+    var o = cause.selectedOptions[0], other = cause.value === 'other';
+    own.hidden = !other; title.required = other; if (other) title.focus();
+    if (o.dataset.cat) cat.value = o.dataset.cat;
+    if (!msg.value.trim() || msg.value === put) msg.value = put = o.dataset.msg || '';     // never over the person's own words
+  });
+})();
+</script>
+</body></html>

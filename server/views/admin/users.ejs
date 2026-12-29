@@ -19,8 +19,8 @@
   <input id="q" name="q" value="<%= q %>" placeholder="Name, email, phone or Member ID">
 </form>
 
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
+<div class="card no-tools" style="padding:0;overflow-x:auto">
+<table data-face="0">
 <tr><th>Name</th><th>Contact</th><th>Role</th><th>Member ID</th><th>Fee</th><th>Access</th><th>Joined</th><th></th></tr>
 <% if (!users.length) { %>
   <tr><td colspan="8" class="muted" style="padding:18px"><%= q ? 'Nobody matches that search.' : 'No accounts yet.' %></td></tr>
@@ -43,7 +43,7 @@
     <% } else { %><span class="pill warn">Unpaid</span><% } %>
   </td>
   <td><% if (blocked) { %><span class="pill warn">Deactivated</span><% } else { %><span class="pill ok">Allowed</span><% } %></td>
-  <td><span class="muted" style="font-size:.78rem"><%= u.createdAt.toDateString() %></span></td>
+  <td><span class="muted" style="font-size:.78rem"><%= onDay(u.createdAt) %></span></td>
   <td><% if (u.role === 'member') { %><a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= u.id %>">View</a><% } %></td>
 </tr>
 <% }) %>

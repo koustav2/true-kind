@@ -265,7 +265,7 @@ strong,b{ font-weight:600; }
 
 /* Grid items default to min-width:auto (= min-content), which lets a single
    long child push a column past the container. Opt every layout grid out. */
-.story-grid > *, .contact-grid > *, .cp-wrap > *, .footprint-wrap > *,
+.story-grid > *, .contact-grid > *, .footprint-wrap > *,
 .hero-grid > *, .work-grid > *, .mvv-grid > *, .commit-grid > *,
 .tier-grid > *, .board-grid > *, .rings > *, .foot-grid > *,
 .grid-2 > *, .grid-3 > *, .grid-4 > *{ min-width:0; }
@@ -387,7 +387,8 @@ header.site::after{
   padding:16px var(--gutter);
 }
 .brand{ display:flex; align-items:center; text-decoration:none; flex:none; }
-.brand .mark{ height:42px; width:auto; }
+.brand .mark{ height:48px; width:auto; }
+@media (max-width:1100px){ .nav{ gap:var(--sp-4); } .nav .navlinks{ gap:18px; } .brand .mark{ height:42px; } }
 
 .navlinks{
   display:flex; align-items:center; gap:var(--sp-5);
@@ -1296,67 +1297,46 @@ header.site::after{
 .tier-card p{ flex:1; }
 .btn-tier{ align-self:flex-start; margin-top:var(--sp-4); }
 
-/* Board */
+/* Board: one box for each person. The photograph is at the top, the person's
+   colour rises over the foot of it, and the name, position, note, email and
+   links are in white on that colour, so everything stays inside the box. The
+   four colours are the logo's, in the steps that carry white text. Until there
+   is a photograph the frame holds the reaching figure from the logo. */
 .board-grid{
-  display:grid; grid-template-columns:repeat(4,1fr);
-  gap:var(--sp-6) var(--sp-5);
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(0,228px)); justify-content:center;
+  gap:var(--sp-5); align-items:stretch;
 }
-.board-card{
-  border-top:1px solid var(--rule-strong);
-  padding-top:var(--sp-5);
-  display:flex; flex-direction:column; gap:var(--sp-2);
+.board-card{ --c:var(--blue-btn); --f:var(--brand-blue); --t:#CFE8F5; min-width:0; display:flex; flex-direction:column; overflow:hidden; border-radius:var(--radius); background:var(--c); color:#fff; text-align:center; }
+.board-card:nth-child(4n+2){ --c:var(--purple-btn); --f:var(--brand-purple); --t:#E4D9F1; }
+.board-card:nth-child(4n+3){ --c:var(--green-btn); --f:var(--brand-green); --t:#DCEFCB; }
+.board-card:nth-child(4n+4){ --c:var(--clay); --f:var(--brand-red); --t:#F9D6DA; }
+.board-face{ position:relative; overflow:hidden; background:var(--t); }
+.board-face::after{
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(to top, var(--c) 0%, color-mix(in srgb, var(--c) 80%, transparent) 13%, transparent 38%);
 }
-.board-avatar{
-  width:56px; height:56px; border-radius:50%;
-  display:flex; align-items:center; justify-content:center;
-  font-family:var(--font-mono); font-weight:400; font-size:0.8rem;
-  letter-spacing:0.06em;
-  color:var(--blue);
-  border:1.5px solid var(--brand-blue);
-  margin-bottom:var(--sp-3);
+.board-avatar{ position:relative; aspect-ratio:1/.86; overflow:hidden; font-size:0; }
+.board-avatar:not(.has-photo)::before{
+  content:""; position:absolute; inset:12% 0 0; background:var(--f);
+  -webkit-mask:var(--figure) 50% 100%/auto 100% no-repeat; mask:var(--figure) 50% 100%/auto 100% no-repeat;
+  --figure:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120'%3E%3Ccircle cx='50' cy='24' r='20'/%3E%3Cpath d='M50 50C28 66 14 92 12 120h76C86 92 72 66 50 50z'/%3E%3C/svg%3E");
 }
-.board-card:nth-child(4n+2) .board-avatar{ border-color:var(--brand-purple); color:var(--purple); }
-.board-card:nth-child(4n+3) .board-avatar{ border-color:var(--brand-green);  color:var(--green); }
-.board-card:nth-child(4n+4) .board-avatar{ border-color:var(--brand-red);    color:var(--red); }
-.board-card h3{ font-size:1.05rem; margin:0; }
-.board-card .role{
-  font-family:var(--font-mono); font-size:var(--fs-label);
-  text-transform:uppercase; letter-spacing:0.16em;
-  color:var(--text-mute); margin:0 0 var(--sp-2);
+.board-avatar .cms-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 18%; transition:transform .5s var(--ease); }
+.board-card:hover .cms-photo{ transform:scale(1.03); }
+@media (prefers-reduced-motion:reduce){ .board-avatar .cms-photo{ transition:none; } .board-card:hover .cms-photo{ transform:none; } }
+.board-body{ position:relative; z-index:2; flex:1; display:flex; flex-direction:column; margin-top:-12px; padding:0 12px 10px; }
+.board-card h3{ margin:0; font-family:var(--font-body); font-weight:700; font-size:1.1rem; line-height:1.25; letter-spacing:0; color:#fff; overflow-wrap:break-word; }
+.board-card .role{ margin:2px 0 0; font-size:.92rem; line-height:1.35; font-weight:500; color:#fff; }
+.board-bio{ margin:8px 0 0; font-size:.88rem; line-height:1.45; color:#fff; }
+.board-foot{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 14px; align-items:center; margin-top:auto; padding-top:4px; }
+.board-foot a{
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  color:#fff; font-size:.85rem; text-decoration:none; overflow-wrap:anywhere;
 }
-.board-card p:last-child{ margin:0; font-size:var(--fs-xs); color:var(--text-soft); }
-
-/* An admin-managed board card carries an email address and up to four social
-   links; the four placeholder cards in about.html carry neither, so these rules
-   only ever apply to real people. */
-/* The placeholder cards get their description styled by `p:last-child`; on a
-   real trustee the last child is the social row, so the note needs its own
-   rule to match. */
-.board-bio{ margin:0; font-size:var(--fs-xs); color:var(--text-soft); }
-.board-mail{ margin:0; font-size:var(--fs-xs); }
-.board-mail a{
-  color:var(--blue); text-decoration:none;
-  border-bottom:1px solid rgba(2,118,172,0.32);
-}
-.board-mail a:hover, .board-mail a:focus-visible{ border-bottom-color:currentColor; }
-.board-social{ display:flex; gap:9px; margin-top:var(--sp-2); }
-.board-social a{
-  display:inline-flex; width:27px; height:27px;
-  align-items:center; justify-content:center;
-  border:1px solid var(--rule-strong); border-radius:50%;
-  color:var(--text-mute);
-}
-.board-social a:hover, .board-social a:focus-visible{
-  border-color:var(--brand-blue); color:var(--blue);
-}
-.board-social svg{
-  width:14px; height:14px;
-  stroke:currentColor; fill:none;
-  stroke-linecap:round; stroke-linejoin:round;
-}
-
-@media (max-width:900px){ .board-grid{ grid-template-columns:repeat(2,1fr); } }
-@media (max-width:520px){ .board-grid{ grid-template-columns:1fr; } }
+.board-foot .board-mail{ flex:0 1 100%; text-decoration:underline; text-decoration-color:rgba(255,255,255,.55); text-underline-offset:5px; }
+.board-foot a:hover{ color:#fff; text-decoration-color:currentColor; }
+.board-foot svg{ width:22px; height:22px; stroke:currentColor; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+@media (max-width:530px){ .board-grid{ grid-template-columns:minmax(0,250px); } }
 
 /* --------------------------------------------------------------------------
    9. COMMITMENTS
@@ -1473,18 +1453,45 @@ header.site::after{
   font-size:1.12rem; line-height:1.5; letter-spacing:-0.01em;
   margin:0; color:var(--ink);
 }
-.voice-who{ display:flex; align-items:center; gap:var(--sp-3); margin-top:auto; }
+.voice-who{ display:flex; align-items:center; gap:var(--sp-5); margin-top:auto; }
 .avatar{
-  width:38px; height:38px; border-radius:50%; flex:none;
+  width:116px; height:116px; border-radius:50%; flex:none;
   display:flex; align-items:center; justify-content:center;
-  border:1.5px solid var(--brand-blue); color:var(--blue);
-  font-family:var(--font-mono); font-weight:400; font-size:0.7rem;
+  border:2px solid var(--brand-blue); color:var(--blue);
+  font-family:var(--font-mono); font-weight:400; font-size:1.35rem;
 }
 .voice-card:nth-child(2) .avatar{ border-color:var(--brand-purple); color:var(--purple); }
 .voice-card:nth-child(3) .avatar{ border-color:var(--brand-green);  color:var(--green); }
 .voice-card:nth-child(4) .avatar{ border-color:var(--brand-red);    color:var(--red); }
 .voice-who b{ display:block; font-size:var(--fs-sm); font-weight:500; color:var(--ink); }
 .voice-who span{ font-size:var(--fs-xs); color:var(--text-mute); }
+
+/* --------------------------------------------------------------------------
+   11b. PARTNERS: a running row of logos. main.js adds .on when there is
+   somebody to show, and .runs when the row is wider than the screen.
+   -------------------------------------------------------------------------- */
+.partners{ display:none; background:linear-gradient(180deg, var(--paper) 0%, #F3EFFA 100%); }
+.partners.on{ display:block; }
+.partners .section-head{ margin-bottom:var(--sp-7); gap:var(--sp-4); }
+.partners .section-head > div{ flex:none; }
+.partners .section-head > p{ flex:none; max-width:36rem; font-size:1rem; }
+.pn-window{ position:relative; max-width:1440px; margin-inline:auto; overflow-x:auto; }
+.pn-window.runs{ overflow:hidden; -webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); }
+.pn-row{ display:flex; width:max-content; margin-inline:auto; padding-block:8px 20px; }
+.pn-set{ display:flex; flex:none; margin:0; padding:0; list-style:none; }
+.pn-card{ flex:none; width:clamp(180px,20vw,270px); margin-right:22px; }
+.pn-card > *{
+  box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; height:158px; padding:18px 22px;
+  border-radius:var(--radius); background:#fff; box-shadow:0 6px 22px rgba(58,26,134,.09); color:var(--ink); text-decoration:none; text-align:center;
+}
+.pn-card a:hover{ box-shadow:0 10px 30px rgba(58,26,134,.18); }
+.pn-card img{ display:block; max-width:100%; height:84px; object-fit:contain; }
+.pn-card strong{ font-size:1.15rem; line-height:1.25; font-weight:600; overflow-wrap:anywhere; }
+.pn-card small{ font-size:.88rem; line-height:1.2; color:var(--text-soft); }
+.pn-window.runs .pn-row{ margin:0; animation:pnRun var(--pn-time,40s) linear infinite; }
+.pn-window.runs:hover .pn-row, .pn-window.runs:focus-within .pn-row{ animation-play-state:paused; }
+@keyframes pnRun{ to{ transform:translateX(calc(-1 * var(--pn-far))); } }
+@media (max-width:600px){ .pn-card{ margin-right:14px; } .pn-card > *{ height:132px; padding:14px; } .pn-card img{ height:66px; } }
 
 /* --------------------------------------------------------------------------
    12. CTA BAND + BANK DETAILS
@@ -1868,48 +1875,33 @@ fieldset.field{ border:none; padding:0; margin:0; }
 /* --------------------------------------------------------------------------
    16. CHAIRPERSON
    -------------------------------------------------------------------------- */
-.cp-wrap{
-  display:grid; grid-template-columns:0.62fr 1.38fr;
-  gap:clamp(34px, 5vw, 72px); align-items:start;
+/* The Chairperson's letter. The opening stands beside a tall portrait, drawn
+   like the board cards; the middle of the letter runs in two columns and the
+   closing line stands alone. */
+.cp-hero h1{ margin-top:var(--sp-4); max-width:none; }
+.cp-page{
+  display:grid; grid-template-columns:208px minmax(0,1fr); gap:clamp(32px,5vw,72px); align-items:start;
+  margin-top:var(--sp-6); padding-top:var(--sp-7); border-top:1px solid var(--rule);
 }
-.cp-portrait{
-  aspect-ratio:4/5; border-radius:var(--radius);
-  border:1px solid var(--rule);
-  display:flex; align-items:center; justify-content:center;
-  overflow:hidden; position:sticky; top:120px;
-}
-.cp-portrait .ph{
-  width:100%; height:100%;
-  display:flex; align-items:center; justify-content:center;
-  flex-direction:column; gap:var(--sp-4);
-  color:var(--text-mute); font-size:var(--fs-xs);
-  text-align:center; padding:var(--sp-5);
-}
-.cp-portrait .ph svg{ width:44px; height:44px; stroke:var(--text-mute); fill:none; stroke-width:1; }
-.cp-message p{
-  font-family:var(--font-display); font-weight:400;
-  font-size:clamp(1.1rem, 1rem + 0.5vw, 1.34rem);
-  line-height:1.78; color:var(--ink-2); margin:0 0 var(--sp-5);
-}
-.cp-message p:first-of-type::first-letter{
-  font-size:3.6rem; font-weight:400; float:left;
-  line-height:.76; margin:10px 14px 0 0; color:var(--clay);
-  font-family:var(--font-display);
-}
-.cp-sign{
-  margin-top:var(--sp-7); padding-top:var(--sp-5);
-  border-top:1px solid var(--rule);
-  display:flex; align-items:center; gap:var(--sp-4);
-}
-.cp-sign-mark{
-  font-family:var(--font-display); font-style:italic;
-  font-size:1.6rem; color:var(--text-mute);
-}
-.cp-sign b{ display:block; font-size:0.96rem; font-weight:500; color:var(--ink); }
-.cp-sign span{ font-size:var(--fs-xs); color:var(--text-soft); }
-@media (max-width:920px){
-  .cp-wrap{ grid-template-columns:1fr; }
-  .cp-portrait{ max-width:240px; position:static; }
+.cp-card{ position:sticky; top:112px; }
+.cp-portrait{ position:relative; aspect-ratio:5/6; overflow:hidden; border-radius:var(--radius); background:#E4D9F1; }
+.cp-portrait .cms-photo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 18%; }
+.cp-portrait .ph{ position:absolute; inset:0; }
+.cp-portrait .ph svg{ position:absolute; left:50%; bottom:0; width:74%; height:auto; transform:translateX(-50%); fill:var(--brand-purple); stroke:none; }
+.cp-portrait .ph span{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.cp-sign{ margin-top:var(--sp-4); padding-top:var(--sp-4); border-top:3px solid var(--brand-purple); }
+.cp-sign b{ display:block; font-weight:700; font-size:1.15rem; line-height:1.25; color:var(--ink); }
+.cp-sign span{ display:block; margin-top:4px; font-size:var(--fs-sm); line-height:1.4; color:var(--text-soft); }
+.cp-letter{ max-width:47rem; }
+.cp-letter p{ margin:0 0 var(--sp-5); font-size:1.06rem; line-height:1.8; color:var(--text-soft); }
+.cp-letter .cp-dear{ font-family:var(--font-display); font-weight:500; font-size:1.5rem; line-height:1.3; color:var(--purple-deep); }
+.cp-letter .cp-lead{ font-size:1.18rem; line-height:1.7; color:var(--text); }
+.cp-letter .cp-close{ margin:var(--sp-6) 0 0; font-family:var(--font-display); font-style:italic; font-size:1.6rem; line-height:1.3; color:var(--clay); }
+@media (max-width:760px){
+  .cp-page{ grid-template-columns:minmax(0,1fr); padding-top:var(--sp-6); }
+  .cp-card{ position:static; display:flex; align-items:center; gap:18px; }
+  .cp-portrait{ flex:none; width:112px; }
+  .cp-sign{ flex:1; margin:0; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1950,40 +1942,21 @@ fieldset.field{ border:none; padding:0; margin:0; }
    18. FOOTPRINT MAP
    -------------------------------------------------------------------------- */
 .footprint-wrap{
-  display:grid; grid-template-columns:1fr 1fr;
+  display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
   gap:clamp(34px, 4vw, 64px); align-items:center;
-}
-.india-map-panel{
-  border:1px solid var(--rule); border-radius:var(--radius);
-  padding:var(--sp-6);
-  display:flex; align-items:center; justify-content:center;
-}
-.india-map-panel svg{ width:100%; max-width:330px; height:auto; margin-inline:auto; }
-.india-shape{ fill:rgba(17,24,39,0.035); stroke:var(--ink); stroke-width:1; stroke-opacity:.25; }
-.india-pin circle.dot{ fill:var(--brand-red); }
-.india-pin circle.pulse{
-  fill:none; stroke:var(--clay); stroke-width:1; opacity:.6;
-  transform-origin:center; transform-box:fill-box;
-  animation:pinPulse 3s ease-out infinite;
-}
-@keyframes pinPulse{
-  0%{ transform:scale(.6); opacity:.7; }
-  100%{ transform:scale(2.6); opacity:0; }
-}
-.india-pin text{
-  font-family:var(--font-mono); font-size:6px;
-  fill:var(--text-soft); font-weight:400;
 }
 .map-caption{
   text-align:center; font-size:var(--fs-xs);
   color:var(--text-soft); margin:var(--sp-5) 0 0;
 }
 .footprint-list{ display:grid; grid-template-columns:1fr 1fr; gap:0 var(--sp-6); margin-top:var(--sp-6); }
+.footprint-list small{ font-size:1em; color:var(--text-soft); }
 .footprint-list div{
   display:flex; align-items:center; gap:12px;
   font-size:var(--fs-sm); color:var(--text);
   padding:12px 0; border-bottom:1px solid var(--rule);
 }
+.footprint-list .main .fp-dot{ background:var(--brand-green); }
 .fp-dot{ width:6px; height:6px; border-radius:50%; background:var(--brand-red); flex:none; }
 @media (max-width:920px){ .footprint-wrap{ grid-template-columns:1fr; } }
 @media (max-width:520px){ .footprint-list{ grid-template-columns:1fr; } }
@@ -2153,7 +2126,7 @@ footer.site{
   /* Readability */
   .pending{ font-size:0.76rem; }
   .pending-inline{ font-size:0.76rem; }
-  .avatar{ font-size:0.76rem; width:42px; height:42px; }
+  .avatar{ font-size:1.2rem; width:100px; height:100px; }
   .map-caption{ font-size:var(--fs-xs); }
 }
 

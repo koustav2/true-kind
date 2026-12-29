@@ -1,0 +1,17 @@
+<%#
+  Pick a printed design. Pictures are of the real PDFs (assets/img/designs), and
+  "Full size" opens the live PDF with sample details in it.
+  Needs: set ('cert' | 'visitor'), designs, chosen (key).
+%>
+<div class="dp dp-<%= set %>">
+<% Object.keys(designs).forEach(function (k) { %>
+  <div class="dp-one">
+    <label>
+      <input type="radio" name="template" value="<%= k %>" <%= chosen === k ? 'checked' : '' %>>
+      <img src="/assets/img/designs/<%= set %>-<%= k %>.jpg" alt="" loading="lazy">
+      <span><%= designs[k].label %></span>
+    </label>
+    <a href="/portal/admin/samples/<%= set %>/<%= k %>.pdf" data-doc="Sample: <%= designs[k].label %>" target="_blank" rel="noopener">Full size<span class="vh"> sample of <%= designs[k].label %></span></a>
+  </div>
+<% }) %>
+</div>

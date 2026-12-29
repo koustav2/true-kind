@@ -1,4 +1,5 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active:'cms'}) %>
+<%- include('../partials/head') %><%- include('../partials/nav', {active: page.name === 'index' ? 'cmshome' : 'cms'}) %>
+<%- include('../partials/editor-style') %>
 <%
   // Small helpers so the field loop below stays readable.
   const val = id => { const v = values[id]; return v == null ? '' : v; };
@@ -32,59 +33,72 @@
     return t.length > 46 ? t.slice(0, 46).replace(/\s+\S*$/, '') + '…' : t;
   };
 %>
-<div class="wrap">
-<p class="eyebrow">Website</p>
-<h1>Edit <%= page.label %></h1>
+<div class="wrap ed-wrap">
+<div class="ed-head"><h1><%= page.name === 'index' ? 'Home page' : page.label %></h1>
+<p class="muted"><% if (page.name === 'global') { %>The menu and footer appear on <strong>all nine pages</strong>, so one change here shows everywhere. <% } else { %>Pick a section, or click anything in the preview. <% } %>Visitors see nothing new until you publish.</p></div>
 
 <% if (saved !== undefined && saved !== null) { %>
   <div class="alert ok">
     <% if (Number(saved) > 0) { %>
-      Saved <%= saved %> change<%= Number(saved) === 1 ? '' : 's' %>. Open the page and hard-refresh (Ctrl/Cmd + Shift + R) to see it.
+      Published <%= saved %> change<%= Number(saved) === 1 ? '' : 's' %>. They are on your website now.
     <% } else { %>
       Nothing had changed, so nothing was written.
     <% } %>
   </div>
 <% } %>
 <% if (Object.keys(errors).length) { %>
-  <div class="alert err"><%= Object.keys(errors).length %> field<%= Object.keys(errors).length===1?'':'s' %> could not be saved — see the red notes below. Everything else was saved.</div>
+  <div class="alert err"><%= Object.keys(errors).length %> field<%= Object.keys(errors).length===1?'':'s' %> could not be saved — see the red notes below. Everything else is published.</div>
 <% } %>
 
-<div class="cms-shell">
-
-  <!-- page picker -->
-  <nav class="cms-side">
-    <% pages.forEach(function(p){ %>
-      <a href="/portal/admin/cms/page/<%= p.name %>" class="<%= p.name === page.name ? 'on' : '' %><%= p.under ? ' sub' : '' %>">
-        <span><%= p.label %></span><span class="n"><%= p.count %></span>
-      </a>
-      <% if (p.name === 'global') { %><span class="sep">Pages</span><% } %>
-    <% }) %>
-    <%# "Files / Media library" used to sit here. It is the same screen the
-        Website menu already lists as "Media", one tab above — the same link
-        twice on one page. And since a photo can now be uploaded straight into
-        its slot, nobody needs to go there to put a picture on the site at all;
-        it is only for reusing or deleting files. One listing is enough. %>
-  </nav>
-
-  <!-- the fields -->
-  <div>
-    <% if (page.name === 'global') { %>
-      <p class="muted" style="margin-top:0">These appear on <strong>all nine pages</strong>. Change the phone number here and it changes everywhere at once.</p>
-    <% } else { %>
-      <p class="muted" style="margin-top:0">
-        Only what you change is stored — anything you leave alone keeps using the text already on the site.
-        <% if (page.file) { %><a class="textlink" href="/<%= page.file %>" target="_blank" rel="noopener">Open <%= page.label %> ↗</a><% } %>
-      </p>
-    <% } %>
-
-    <%# "Show technical field names" used to sit here, above the first section:
-        a bare checkbox as the first thing on the screen, for something almost
-        nobody needs. It reveals the grey ids (about.photo.hero) and is only
-        useful when describing a problem to a developer, so it lives at the
-        bottom now, after the content. %>
+<!-- page picker -->
+<nav class="cms-side" aria-label="Website pages">
+  <% pages.forEach(function(p){ %>
+    <a href="/portal/admin/cms/page/<%= p.name %>" class="<%= p.name === page.name ? 'on' : '' %>"<%- p.name === page.name ? ' aria-current="true"' : '' %>>
+      <span><%= p.label %></span><span class="n"><%= p.count %></span>
+    </a>
+  <% }) %>
+</nav>
 
     <form method="post" action="/portal/admin/cms/page/<%= page.name %>" id="cmsForm" class="cms-ids-off">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% if (layout) { %>
+      <input type="hidden" name="layout[order]" id="layOrder" value="<%= layout.order.join(',') %>">
+      <input type="hidden" name="layout[hidden]" id="layHidden" value="<%= layout.hidden.join(',') %>">
+      <% } %>
+
+      <div class="ed-bar">
+        <div class="ed-seg" role="group" aria-label="Preview size" hidden>
+          <button type="button" data-dev="desktop" aria-pressed="true">Desktop</button>
+          <button type="button" data-dev="phone" aria-pressed="false">Phone</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="edBig" aria-pressed="false" hidden>Larger preview</button>
+        <span id="edState" class="muted" role="status"></span>
+        <span class="ed-acts">
+          <button type="button" class="btn btn-ghost btn-sm" id="edUndo" hidden>Undo</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="edDiscard" hidden>Discard changes</button>
+          <button class="btn btn-sm ed-pub" id="edPublish" type="submit">Publish</button>
+        </span>
+      </div>
+
+      <div class="ed-grid">
+      <div class="ed-list" hidden>
+        <h2>Page sections</h2>
+        <ul id="edItems">
+          <% items.forEach(function (it) { %>
+          <li data-item="<%= it.key %>" data-groups="<%= it.groups.join(',') %>"<%- it.block ? ' data-block' : '' %><%- it.movable ? ' data-movable' : '' %>>
+            <button type="button" class="ed-pick"><%= it.name %></button>
+            <% if (it.movable) { %>
+              <button type="button" class="ed-i" data-mv="-1" aria-label="Move <%= it.name %> up"><%- include('../partials/icon', { name: 'up' }) %></button>
+              <button type="button" class="ed-i" data-mv="1" aria-label="Move <%= it.name %> down"><%- include('../partials/icon', { name: 'lower' }) %></button>
+            <% } %>
+            <% if (it.hideable) { %><button type="button" class="ed-i" data-eye aria-label="Show <%= it.name %> on the page" aria-pressed="<%= !it.hidden %>"><%- include('../partials/icon', { name: 'eye' }) %></button><% } %>
+          </li>
+          <% }) %>
+        </ul>
+      </div>
+      <div class="ed-stage" id="edStage" hidden><div id="edFrameBox"><iframe id="edFrame" title="Preview of <%= page.label %>"></iframe></div></div>
+      <div class="ed-fields">
+      <h2 id="edTitle" tabindex="-1" hidden></h2>
 
       <% groups.forEach(function(group, gi){ %>
       <%#
@@ -129,7 +143,7 @@
       <%# Open by default: the first section, and any section carrying a note.
           A note that says "these are added on another screen" is the one thing
           on the page somebody must not miss, and a collapsed section hides it. %>
-      <details class="cms-group" <%= (gi === 0 || group.note) ? 'open' : '' %>>
+      <details class="cms-group" data-group="<%= gi %>" <%= (gi === 0 || group.note || group.fields.some(f => errors[f.id] || (f.hrefField && errors[f.hrefField.id]))) ? 'open' : '' %>>
         <summary><%= group.short %><span class="n"><%= group.fields.length %> field<%= group.fields.length===1?'':'s' %></span></summary>
         <div class="cms-body">
           <%# Some blocks on the site are a LIST with no fixed length — the board,
@@ -203,7 +217,7 @@
               <% var im = val(f.id) || {}; %>
               <div class="cms-photo-row">
                 <div class="cms-photo-thumb <%= im.src ? 'has-file' : '' %>" id="<%= f.id %>_thumb">
-                  <img id="<%= f.id %>_prev" src="<%= im.src || '' %>" alt="" <%= im.src ? '' : 'hidden' %>
+                  <img id="<%= f.id %>_prev" src="<%= im.src ? im.src.replace(/^assets/, '/assets') : '' %>" alt="" <%= im.src ? '' : 'hidden' %>
                        onerror="this.hidden=true">
                   <span class="cms-photo-none" id="<%= f.id %>_none" <%= im.src ? 'hidden' : '' %>>No photograph</span>
                 </div>
@@ -278,10 +292,7 @@
       </details>
       <% }) %>
 
-      <div class="cms-bar">
-        <button class="btn btn-purple" type="submit">Save changes</button>
-        <span class="muted">Only the fields you actually changed get written.</span>
-      </div>
+      </div></div>
     </form>
 
     <% if (editedIds.length) { %>
@@ -289,11 +300,9 @@
           onsubmit="return confirm('Put every edited field on this page back to the original wording? This cannot be undone.')">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <% editedIds.forEach(function(id){ %><input type="hidden" name="id" value="<%= id %>"><% }) %>
-      <button class="btn btn-ghost btn-sm" type="submit">Reset all <%= editedIds.length %> edited field<%= editedIds.length===1?'':'s' %> on this page</button>
+      <button class="btn btn-ghost btn-sm" type="submit">Put back the original wording:  <%= editedIds.length %> edited field<%= editedIds.length===1?'':'s' %></button>
     </form>
     <% } %>
-  </div>
-</div>
 </div>
 
 <!-- one hidden file input, shared by every photo row -->
@@ -318,11 +327,13 @@
    the plain form underneath still submits and saves correctly. */
 (function () {
   "use strict";
-  var MEDIA = <%- JSON.stringify(media) %>;
+  var MEDIA = <%- JSON.stringify(media).replace(/</g, '\\u003c') %>;
   var CSRF  = <%- JSON.stringify(csrfToken) %>;
   /* Declared here rather than beside the beforeunload handler at the bottom:
      the Remove-photograph handler above also has to mark the form dirty. */
   var form = document.getElementById('cmsForm');
+  /* A hidden box was filled by script: tell the live preview which field. */
+  function changed(id) { document.dispatchEvent(new CustomEvent('ed:changed', { detail: id })); }
 
   /* The "Show technical field names" checkbox that used to sit here is gone.
      It was the first control on the screen, for something almost nobody needs:
@@ -342,6 +353,7 @@
           p.hidden = p.getAttribute('data-vpane') !== mode;
         });
         document.getElementById(id + '_mode').value = mode;
+        changed(id);
       });
     });
     // Resolve a pasted link to a canonical embed URL server-side, so the raw
@@ -361,6 +373,7 @@
         document.getElementById(id + '_prov').value  = d.provider;
         msg.textContent = 'Recognised: ' + d.provider + ' video ' + d.id;
         msg.style.color = '';
+        changed(id);
       }).catch(function () { msg.textContent = 'Could not reach the server to check that link.'; });
     });
   });
@@ -430,7 +443,7 @@
           var clear = document.querySelector('[data-clearimg="' + id + '"]');
           if (clear) clear.hidden = false;
         }
-        form.dispatchEvent(new Event('input', { bubbles: true }));
+        changed(id);
       })
       .catch(function (e) {
         if (err) { err.textContent = e.message || 'That file could not be uploaded.'; err.hidden = false; }
@@ -448,7 +461,7 @@
     var none  = document.getElementById(id + '_none');
     var thumb = document.getElementById(id + '_thumb');
     var pick  = document.querySelector('[data-pick="image"][data-target="' + id + '"]');
-    if (prev) { if (url) { prev.src = url; prev.hidden = false; } else { prev.removeAttribute('src'); prev.hidden = true; } }
+    if (prev) { if (url) { prev.src = url.replace(/^assets/, '/assets'); prev.hidden = false; } else { prev.removeAttribute('src'); prev.hidden = true; } }
     if (none) none.hidden = !!url;
     if (thumb) thumb.classList.toggle('has-file', !!url);
     if (pick) pick.textContent = url ? 'Change…' : 'Choose a photograph…';
@@ -466,7 +479,7 @@
       btn.hidden = true;
       var pick = document.querySelector('[data-pick="image"][data-target="' + id + '"]');
       if (pick) pick.textContent = 'Choose a photograph…';
-      form.dispatchEvent(new Event('input', { bubbles: true }));
+      changed(id);
     });
   });
 
@@ -521,17 +534,12 @@
     if (lab) lab.textContent = m.original || m.url;
     var mode = document.getElementById(target + '_mode');
     if (mode && m.kind === 'video') mode.value = 'upload';
+    changed(target);
     picker.hidden = true;
   }
 
-  /* Warn before losing edits. */
-  var dirty = false;
-  form.addEventListener('input', function () { dirty = true; });
-  form.addEventListener('submit', function () { dirty = false; });
-  window.addEventListener('beforeunload', function (e) {
-    if (!dirty) return;
-    e.preventDefault(); e.returnValue = '';
-  });
 })();
 </script>
+<script type="application/json" id="edData"><%- JSON.stringify({ meta, page: page.name, error: Object.keys(errors)[0] || null }).replace(/</g, '\\u003c') %></script>
+<script src="/assets/js/admin-editor.js"></script>
 </body></html>

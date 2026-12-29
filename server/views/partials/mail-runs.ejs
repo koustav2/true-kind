@@ -1,0 +1,9 @@
+<% var names = { sending: 'Sending', stopped: 'Stopped', done: 'Finished' };
+runs.forEach(function (r) { var left = Math.max(0, r.total - r.sent); %>
+<li<% if (r.state === 'sending') { %> data-live<% } %>><div><b><%= r.subject %></b><small><%= r.to %>, <%= r.at.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></small>
+  <div class="nm-bar" role="progressbar" aria-label="Emails sent" aria-valuemin="0" aria-valuemax="<%= r.total %>" aria-valuenow="<%= r.sent %>"><i style="width:<%= Math.round(100 * r.sent / r.total) %>%"></i></div>
+  <small><%= r.sent %> of <%= r.total %> sent<% if (r.failed) { %>, <%= r.failed %> refused (<a href="/portal/admin/mail/sent?status=failed">see why</a>)<% } %></small>
+  <% if (r.note) { %><small class="nm-note"><%= r.note %></small><% } %></div>
+  <span class="st <%= { sending: 'new', stopped: 'failed', done: 'sent' }[r.state] %>"><%= names[r.state] %></span>
+  <% if (r.state === 'sending' || left) { %><form method="post" action="/portal/admin/mail/bulk/<%= r.id %>/<%= r.state === 'sending' ? 'stop' : 'again' %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= r.state === 'sending' ? 'Stop' : 'Send to the other ' + left %></button></form><% } %></li>
+<% }) %>

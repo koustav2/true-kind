@@ -1,19 +1,32 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active:'reports'}) %>
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'reports'}) %><%- include('../partials/lead-style') %>
+<%# Each box shows its own numbers, with the last 12 months as bars behind them. %>
+<style>
+.rp{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.rp-box{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:262px;padding:22px 22px 20px;border:1px solid var(--rule);border-top:5px solid var(--c);border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(40,20,70,.06)}
+.rp-bg{position:absolute;inset:auto 0 0;height:62%;display:flex;align-items:flex-end;gap:2px;padding:0 10px}
+.rp-bg i{flex:1;height:100%;display:flex;align-items:flex-end}
+.rp-bg i::after{content:"";width:100%;height:var(--h);min-height:2px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 17%,#fff)}
+.rp-bg i:hover::after{background:color-mix(in srgb,var(--c) 42%,#fff)}
+.rp-box>:not(.rp-bg){position:relative;pointer-events:none}.rp-box .btn{pointer-events:auto}
+.rp-top{display:flex;align-items:center;gap:12px}.rp-top h2{margin:0;font-size:1.15rem}
+.rp-top .sq{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--c);color:#fff}
+.rp-num{display:block;margin:16px 0 0;font:600 2.3rem/1.05 'Fraunces',serif;color:var(--ink)}
+.rp-box p{margin:4px 0 0;color:var(--ink)}.rp-box .rp-note{color:#4b4459;font-size:.93rem}
+.rp-end{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:16px}
+.rp-end .btn{background:#fff}.rp-end small{padding:2px 8px;border-radius:7px;background:#ffffffd9;font-size:.86rem;color:#4b4459}
+</style>
 <div class="wrap">
-<p class="eyebrow">Reports</p>
-<h1 style="margin-bottom:6px">Report downloads</h1>
-<p class="muted" style="max-width:78ch;margin-bottom:22px">
-  Every export in one place. All of them are CSV, which opens in Excel, Numbers and Google
-  Sheets. Values containing commas or quotes are properly escaped, so a name like
-  <em>Nayak, Priya</em> stays in one column.
-</p>
-<div class="grid g2">
-  <% reports.forEach(r => { %>
-    <div class="card" style="margin:0">
-      <h3 style="margin:0 0 6px;font-size:1rem"><%= r.label %></h3>
-      <p class="muted" style="margin:0 0 14px;font-size:.86rem"><%= r.note %></p>
-      <a class="btn btn-ghost btn-sm" href="<%= r.href %>">Download CSV</a>
-    </div>
-  <% }) %>
+<div class="ld-head"><div><h1>Report downloads</h1><p>The numbers now, the last 12 months behind them, and the full list to download. The files open in Excel and Google Sheets.</p></div></div>
+<div class="rp">
+<% reports.forEach(function (r) { var top = Math.max.apply(null, r.months.map(function (m) { return m.n; }).concat(1)); %>
+  <section class="rp-box" style="--c:<%= r.colour %>" aria-label="<%= r.label %>">
+    <div class="rp-bg" aria-hidden="true"><% r.months.forEach(function (m) { %><i style="--h:<%= (m.n / top * 100).toFixed(1) %>%" title="<%= m.label %>: <%= m.text %>"></i><% }) %></div>
+    <div class="rp-top"><span class="sq"><%- include('../partials/icon', { name: r.icon }) %></span><h2><%= r.label %></h2></div>
+    <b class="rp-num"><%= r.big %></b>
+    <p><%= r.more %></p>
+    <p class="rp-note"><%= r.note %></p>
+    <div class="rp-end"><a class="btn btn-ghost btn-sm" href="<%= r.href %>">Download<span class="sr-only"> <%= r.label %></span></a><small><%= r.months[11].label %>: <strong><%= r.months[11].text %></strong></small></div>
+  </section>
+<% }) %>
 </div>
 </div></body></html>

@@ -1,50 +1,26 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active:'memreceipts'}) %>
-<%#
-  Every membership fee received, gateway and by-hand together in one list.
-
-  The "Entered" column is the point of it: a row stamped `by hand` was typed in
-  by an admin from a cash or bank payment, and a row stamped `gateway` came back
-  from Razorpay. Reconciling the two is the whole job, so the distinction is a
-  column and not a footnote.
-%>
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'memreceipts'}) %><%- include('../partials/lead-style') %>
+<%# Every membership fee, online and by hand in one list. "by hand" was typed in
+    by an admin, "gateway" came back from Razorpay: that is what is reconciled. %>
+<% var hand = payments.filter(function (p) { return p.recordedBy; }).length; %>
 <div class="wrap">
-<p class="eyebrow">Members</p>
-<h1>Membership receipts</h1>
-
-<div class="grid g2" style="margin-bottom:18px">
-  <div class="card stat" style="margin:0"><b><%= payments.length %></b><span>membership payments recorded</span></div>
-  <div class="card stat" style="margin:0"><b>₹<%= (total/100).toLocaleString('en-IN') %></b><span>total received</span></div>
+<div class="ld-head"><div><h1>Membership receipts</h1><p>Every membership fee received, with its receipt.</p></div>
+  <% if (payments.length) { %><div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/membership-receipts.csv">Download list</a></div><% } %></div>
+<div class="ld-tiles">
+<% [['Received', '₹' + (total / 100).toLocaleString('en-IN'), '#3b7a00', 'chart'], ['Payments', payments.length, '#6a3a9e', 'receipt'], ['Paid online', payments.length - hand, '#0276AC', 'card'], ['Entered by hand', hand, '#c22437', 'form']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
 </div>
-
-<% if (payments.length) { %>
-  <p><a class="btn btn-ghost btn-sm" href="/portal/admin/membership-receipts.csv">Download CSV</a></p>
-<% } %>
-
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Receipt</th><th>Member</th><th>Member ID</th><th>Plan</th><th>Amount</th><th>Paid by</th><th>Reference</th><th>Date</th><th>Valid till</th><th>Entered</th><th></th></tr>
-<% if (!payments.length) { %>
-  <tr><td colspan="11" class="muted">
-    No membership fees recorded yet. Payments made online land here automatically;
-    cash, bank, UPI and cheque payments appear once you record them from
-    <a href="/portal/admin/members?status=guest">New memberships</a>.
-  </td></tr>
-<% } %>
-<% payments.forEach(p => { %>
+<% if (!payments.length) { %><div class="ld-empty">No membership fees recorded yet. Payments made online land here by themselves; cash, bank, UPI and cheque payments appear once you record them from <a href="/portal/admin/members?status=guest">New memberships</a>.</div><% } else { %>
+<div class="card list"><table data-face="0">
+<tr><th>Member</th><th>Plan</th><th class="num">Amount</th><th>Paid by</th><th>Date</th><th>Receipt</th></tr>
+<% payments.forEach(function (p) { %>
 <tr>
-  <td class="serial"><%= p.receiptNo %></td>
-  <td><% if (p.user) { %><a href="/portal/admin/members/<%= p.user.id %>"><%= p.user.name %></a><br><span class="muted" style="font-size:.76rem"><%= p.user.email %></span><% } else { %>—<% } %></td>
-  <td class="serial"><%= p.user && p.user.memberId ? p.user.memberId : '—' %></td>
-  <td><%= plans[p.plan] ? plans[p.plan].name : (p.plan || '—') %></td>
-  <td>₹<%= (p.amount/100).toLocaleString('en-IN') %></td>
-  <td><%= modeLabel[p.mode] || p.mode || '—' %></td>
-  <td><%= p.reference || '—' %></td>
-  <td><%= (p.paidAt || p.createdAt).toDateString() %></td>
-  <td><%= p.validTill ? p.validTill.toDateString() : '—' %></td>
-  <td><% if (p.recordedBy) { %><span class="pill info">by hand</span><% } else { %><span class="pill ok">gateway</span><% } %></td>
-  <td><a class="btn btn-ghost btn-sm" href="/portal/admin/membership-receipts/<%= p.id %>/pdf" target="_blank" rel="noopener">PDF</a></td>
+  <td><% if (p.user) { %><b><a href="/portal/admin/members/<%= p.user.id %>"><%= p.user.name %></a></b><small><%= p.user.memberId || p.user.email %></small><% } else { %>Account removed<% } %></td>
+  <td><%= plans[p.plan] ? plans[p.plan].name : (p.plan || 'Not stated') %><% if (p.validTill) { %><small>until <%= onDay(p.validTill) %></small><% } %></td>
+  <td class="num"><b><%= '₹' + (p.amount / 100).toLocaleString('en-IN') %></b></td>
+  <td><% if (p.recordedBy) { %><span class="pill info"><%= modeLabel[p.mode] || p.mode %></span><small>by hand<%= p.reference ? ', ' + p.reference : '' %></small><% } else { %><span class="pill ok">Online</span><small>gateway<%= p.reference ? ', ' + p.reference : '' %></small><% } %></td>
+  <td class="nw"><%= onDay(p.paidAt || p.createdAt) %></td>
+  <td><span class="serial"><%= p.receiptNo %></span><span class="acts"><a class="btn btn-ghost btn-sm" href="/portal/admin/membership-receipts/<%= p.id %>/pdf" data-doc="Membership receipt <%= p.receiptNo %>" target="_blank" rel="noopener">PDF</a></span></td>
 </tr>
 <% }) %>
-</table>
-</div>
+</table></div>
+<% } %>
 </div></body></html>

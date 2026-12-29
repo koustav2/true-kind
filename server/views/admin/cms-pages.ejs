@@ -1,0 +1,11 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'cms'}) %>
+<style>.pg{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));list-style:none;margin:20px 0 0;padding:0}
+.pg a{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px;border-bottom:1px solid var(--rule);text-decoration:none}
+.pg a:hover{background:var(--tint)}.pg .ico{color:var(--purple)}.pg b{display:block;font-weight:600}</style>
+<div class="wrap">
+<h1>Website pages</h1>
+<p class="muted">Pick a page, change its words and photos, and see the result before you publish.</p>
+<ul class="pg">
+  <% pages.forEach(p => { %><li><a href="/portal/admin/cms/page/<%= p.name %>"><%- include('../partials/icon', { name: p.name === 'index' ? 'home' : 'doc' }) %><span><b><%= p.label %></b><span class="muted"><%= p.count %> things you can change</span></span></a></li><% }) %>
+</ul>
+</div></body></html>

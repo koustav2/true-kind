@@ -1,0 +1,82 @@
+<%#
+  The appointment letter form. ONE form, TWO submit buttons with different
+  targets: Preview and Issue must send exactly the same fields, or the letter
+  you looked at is not the letter you sent.
+%>
+<form method="post" action="/portal/admin/appointments?_csrf=<%= csrfToken %>" class="card lt-form" id="letterForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <div class="lt-row">
+    <div>
+      <label for="userId">Who is being appointed? *</label>
+      <select id="userId" name="userId" required>
+        <option value="">Choose a member</option>
+        <% members.forEach(m => { %><option value="<%= m.id %>" data-city="<%= m.city || '' %>" <%= String(m.id) === chosen ? 'selected' : '' %>><%= m.name %> (<%= m.memberId || 'no ID' %>)<%= counts[m.id] ? ', ' + counts[m.id] + (counts[m.id] === 1 ? ' letter' : ' letters') : '' %></option><% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="subject">Subject *</label>
+      <select id="subject" name="subject" required>
+        <option value="">Choose a subject</option>
+        <% subjects.forEach(s => { %><option value="<%= s.key %>" data-kind="<%= s.kind %>" data-role="<%= s.role || '' %>"><%= s.subject || 'Other (write your own)' %></option><% }) %>
+      </select>
+    </div>
+  </div>
+  <div id="otherBox">
+    <label for="subjectOther">Write the subject, if you chose Other</label>
+    <input id="subjectOther" name="subjectOther" maxlength="120" placeholder="Appointment as Event Lead">
+  </div>
+
+  <div class="lt-row">
+    <div><label for="joiningDate">Date of joining</label><input id="joiningDate" type="date" name="joiningDate"></div>
+    <div><label for="location">Place of posting</label><input id="location" name="location" maxlength="120" placeholder="Bhadrak, Odisha"></div>
+  </div>
+  <div class="lt-row">
+    <div><label for="reportsTo">Reports to</label><input id="reportsTo" name="reportsTo" maxlength="120" placeholder="Secretary"></div>
+    <div><label for="signatoryName">Signed by</label><input id="signatoryName" name="signatoryName" maxlength="120" placeholder="Name of the person signing"></div>
+  </div>
+
+  <div class="lt-says" id="says" hidden>
+    <strong>Duties this letter will list</strong>
+    <ul id="duties"></ul>
+    <p>It also says: no salary, no collecting money (donations only through the website), no unlawful work, and what happens after a complaint.</p>
+  </div>
+
+  <details class="lt-more">
+    <summary>More details (optional)</summary>
+    <div class="lt-row three">
+      <div><label for="designation">Designation</label><input id="designation" name="designation" maxlength="120" placeholder="Same as the subject"></div>
+      <div><label for="department">Department</label><input id="department" name="department" maxlength="120"></div>
+      <div><label for="letterDate">Letter date</label><input id="letterDate" type="date" name="letterDate"></div>
+      <div><label for="hours">Working hours</label><input id="hours" name="hours" maxlength="120" placeholder="10 am to 6 pm"></div>
+      <div><label for="notice">Notice period</label><input id="notice" name="notice" maxlength="60" placeholder="30 days"></div>
+      <div><label for="signatoryRole">Signatory's role</label><input id="signatoryRole" name="signatoryRole" maxlength="120" placeholder="Secretary"></div>
+    </div>
+    <label for="address">Address on the letter</label><input id="address" name="address" maxlength="240" placeholder="Uses the city on the member's record">
+  </details>
+
+  <div class="lt-acts">
+    <button class="btn btn-ghost" type="submit" formtarget="_blank"
+            formaction="/portal/admin/appointments/preview?_csrf=<%= csrfToken %>">Preview</button>
+    <button class="btn btn-purple" type="submit">Issue letter</button>
+    <span class="muted">Preview opens a specimen and saves nothing.</span>
+  </div>
+</form>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var DUTIES = <%- JSON.stringify(Object.fromEntries(subjects.map(function (s) { return [s.key, s.duties]; }))).replace(/</g, '\\u003c') %>;
+  function update() {
+    var o = $('subject').selectedOptions[0], kind = o.dataset.kind || '', list = DUTIES[o.value] || [];
+    $('otherBox').hidden = kind !== 'other';
+    $('subjectOther').required = kind === 'other';
+    $('says').hidden = !list.length;
+    $('duties').textContent = '';
+    list.forEach(function (d) { var li = document.createElement('li'); li.textContent = d; $('duties').appendChild(li); });
+    $('designation').placeholder = o.dataset.role || 'Same as the subject';
+  }
+  $('subject').addEventListener('change', update);
+  window.addEventListener('pageshow', update);
+  update();
+})();
+</script>

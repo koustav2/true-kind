@@ -75,7 +75,7 @@ input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(12
 </style>
 </head>
 <body>
-<div class="bar"><a href="/"><img src="/assets/img/logo.png" alt="True Kind Foundation"></a></div>
+<div class="bar"><a href="/"><img src="/assets/img/logo-lockup.png" alt="True Kind Foundation"></a></div>
 <div class="wrap">
 
 <% if (!result) { %>
@@ -126,7 +126,7 @@ input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(12
         <h2>Withdrawn</h2>
         <p>
           We issued this <%= (result.label || 'document').toLowerCase() %>, but it was withdrawn
-          <% if (result.revokedAt) { %>on <%= new Date(result.revokedAt).toDateString() %><% } %>
+          <% if (result.revokedAt) { %>on <%= onDay(result.revokedAt) %><% } %>
           and should not be accepted.
           <% if (result.revokedReason) { %><br>Reason given: <%= result.revokedReason %>.<% } %>
         </p>
@@ -148,9 +148,14 @@ input:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(12
       <% if (result.found) { %>
         <% if (result.holder) { %><div><dt>Issued to</dt><dd><%= result.holder %></dd></div><% } %>
         <% if (result.title) { %><div><dt><%= result.kind === 'receipt' ? 'Programme' : 'Title' %></dt><dd><%= result.title %></dd></div><% } %>
+        <% if (result.details) { var cd = result.details; %>
+          <% if (cd.designation) { %><div><dt>Position</dt><dd><%= cd.designation %></dd></div><% } %>
+          <% if (cd.department) { %><div><dt>Department</dt><dd><%= cd.department %></dd></div><% } %>
+          <% if (cd.startOn || cd.duration) { %><div><dt>Period</dt><dd><%= [cd.startOn && onDay(cd.startOn) + (cd.endOn ? ' to ' + onDay(cd.endOn) : ''), cd.duration].filter(Boolean).join(', ') %></dd></div><% } %>
+        <% } %>
         <% if (result.amount) { %><div><dt>Amount</dt><dd>₹<%= (result.amount/100).toLocaleString('en-IN') %></dd></div><% } %>
-        <% if (result.issuedOn) { %><div><dt>Issued on</dt><dd><%= new Date(result.issuedOn).toDateString() %></dd></div><% } %>
-        <% if (result.validUntil) { %><div><dt>Valid until</dt><dd><%= new Date(result.validUntil).toDateString() %></dd></div><% } %>
+        <% if (result.issuedOn) { %><div><dt>Issued on</dt><dd><%= onDay(result.issuedOn) %></dd></div><% } %>
+        <% if (result.validUntil) { %><div><dt>Valid until</dt><dd><%= onDay(result.validUntil) %></dd></div><% } %>
       <% } %>
     </dl>
     <%# The signature check is reported, never used to decide the verdict — see

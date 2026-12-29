@@ -1,0 +1,73 @@
+<%- include('../partials/head') %><%- include('../partials/nav', { active: 'places' }) %><%- include('../partials/office-style') %>
+<link rel="stylesheet" href="/assets/css/india-map.css">
+<style>
+.pl-two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:36px;align-items:start}
+.pl-map{padding:20px;border-radius:18px;background:#fff;border:1px solid var(--rule);cursor:crosshair;touch-action:manipulation}
+.pl-map .im-pin{cursor:pointer}
+.pl-check{display:flex;gap:10px;align-items:center;margin:16px 0 0;font-weight:500}.pl-check input{width:auto;margin:0}
+.pl-where{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--tint)}
+.pl-dot{flex:none;width:12px;height:12px;border-radius:50%;background:#DF3548}.pl-dot.main{background:#4C9A05}
+.of-list>li.off b,.of-list>li.off small{opacity:.6}
+.of-list>li>div{flex:1 1 90px;min-width:0}
+@media(max-width:520px){.of-list>li{gap:12px 10px}.of-list>li .btn{padding-left:12px;padding-right:12px}}
+@media(max-width:1000px){.pl-two{grid-template-columns:minmax(0,1fr);gap:24px}.pl-map{padding:10px}}
+</style>
+<div class="wrap">
+<h1 style="margin-bottom:6px">Places on the map</h1>
+<p class="of-lead">These pins are on the map of India on the <a href="/impact.html#places" target="_blank" rel="noopener">Our Impact</a> page. Type a place and its pin goes to the right spot by itself, or click on the map to put it anywhere.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="status"><%= notice.text %></div><% } %>
+<div class="pl-two">
+  <div class="pl-map"><div class="im-map" id="plMap" data-places="<%= JSON.stringify(places.map(function (p) { return { id: p.id, name: p.name, note: p.note || '', lat: p.lat, lon: p.lon, main: p.main, visible: p.visible }; })) %>" data-known="<%= JSON.stringify(known) %>"></div></div>
+  <form method="post" action="/portal/admin/places" class="card" id="plForm" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id"><input type="hidden" name="lat"><input type="hidden" name="lon">
+    <h3 style="margin-top:0" id="plHead">Add a place</h3>
+    <label for="plName">Name of the place *</label>
+    <input id="plName" name="name" required maxlength="60" list="plKnown" placeholder="Bhubaneswar">
+    <datalist id="plKnown"><% Object.keys(known).sort().forEach(function (k) { %><option value="<%= k %>"></option><% }) %></datalist>
+    <label for="plNote">What is there (if you want)</label>
+    <input id="plNote" name="note" maxlength="80" placeholder="Training centre">
+    <p class="pl-where" id="plWhere" aria-live="polite"></p>
+    <label class="pl-check"><input type="checkbox" name="main"> Main office (larger green pin)</label>
+    <label class="pl-check"><input type="checkbox" name="visible" checked> Show on the website</label>
+    <div class="of-acts"><button class="btn btn-purple" type="submit" id="plGo">Add this place</button><button class="btn btn-ghost" type="button" id="plNew" hidden>Cancel</button></div>
+  </form>
+</div>
+<h2 class="of-h">All places</h2>
+<% if (!places.length) { %><p>No places yet. The map on the website is shown without pins.</p><% } %>
+<ul class="of-list"><% places.forEach(function (p) { %><li class="<%= p.visible ? '' : 'off' %>"><span class="pl-dot <%= p.main ? 'main' : '' %>"></span><div><b><%= p.name %></b><small><%= [p.main ? 'Main office' : '', p.note, p.visible ? '' : 'not shown on the website'].filter(Boolean).join(', ') %></small></div>
+  <button class="btn btn-ghost btn-sm" type="button" data-edit="<%= p.id %>">Edit</button>
+  <form method="post" action="/portal/admin/places/<%= p.id %>/delete" data-ask="Remove <%= p.name %> from the map?" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></li><% }) %></ul>
+</div>
+<script src="/assets/js/india-map.js"></script>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, map = $('plMap'), f = $('plForm').elements, list = JSON.parse(map.dataset.places), known = JSON.parse(map.dataset.known), low = {}, byHand = false;
+  Object.keys(known).forEach(function (k) { low[k.toLowerCase()] = known[k]; });
+  function show() {
+    var id = f.id.value, here = f.lat.value !== '';
+    var pins = list.filter(function (p) { return p.visible && String(p.id) !== id; });
+    if (here) pins.push({ name: f.name.value.trim() || 'New place', lat: +f.lat.value, lon: +f.lon.value, main: f.main.checked, now: true });
+    TKMap.draw(map, pins);
+    $('plWhere').textContent = here ? 'The purple pin shows where it will be. Click on the map to move it.' : f.name.value.trim() ? 'We do not know this place by name. Click on the map to show where it is.' : 'The pin appears when you type a name or click on the map.';
+  }
+  function put(lat, lon) { f.lat.value = lat; f.lon.value = lon; }
+  function open(p) {
+    $('plForm').reset(); byHand = !!p; f.id.value = p ? p.id : ''; put(p ? p.lat : '', p ? p.lon : '');
+    if (p) { f.name.value = p.name; f.note.value = p.note; f.main.checked = p.main; f.visible.checked = p.visible; }
+    $('plHead').textContent = p ? 'Edit ' + p.name : 'Add a place'; $('plGo').textContent = p ? 'Save changes' : 'Add this place'; $('plNew').hidden = !p; show();
+    if (p) { $('plForm').scrollIntoView({ block: 'nearest' }); f.name.focus({ preventScroll: true }); }
+  }
+  f.name.addEventListener('input', function () { var k = low[this.value.trim().toLowerCase()]; if (k) { put(k[0], k[1]); byHand = false; } else if (!byHand) put('', ''); show(); });
+  f.main.addEventListener('change', show);
+  map.addEventListener('click', function (e) {
+    var pin = e.target.closest('.im-pin'), p = pin && pin.dataset.id && list.find(function (x) { return String(x.id) === pin.dataset.id; });
+    if (p) return open(p);
+    var r = map.getBoundingClientRect(), at = TKMap.toPlace((e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100);
+    put(at.lat, at.lon); byHand = true; show();
+  });
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-edit]'); if (b) open(list.find(function (x) { return String(x.id) === b.dataset.edit; })); });
+  $('plForm').addEventListener('submit', function (e) { if (f.lat.value === '') { e.preventDefault(); show(); $('plWhere').scrollIntoView({ block: 'center' }); } });
+  $('plNew').onclick = function () { open(null); };
+  open(null);
+})();
+</script></body></html>

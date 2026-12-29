@@ -1,22 +1,164 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'dash'}) %>
+<%
+  const rs = p => '₹' + (p / 100).toLocaleString('en-IN');
+  const brief = p => { const r = p / 100, f = (n, u) => '₹' + n.toFixed(1).replace(/\.0$/, '') + u;
+    return r >= 1e7 ? f(r / 1e7, ' Cr') : r >= 1e5 ? f(r / 1e5, ' L') : r >= 1e3 ? f(r / 1e3, 'k') : '₹' + Math.round(r); };
+  // Shortcuts come from the same table as the sidebar, so a manager is only
+  // offered what they can open.
+  const allowed = new Set(adminNav({ admin: isAdmin, managerSections, counts: {}, here: '' })
+    .flatMap(s => s.items).flatMap(i => [i, ...i.tabs]).map(i => i.key));
+  const PURPLE = '#6a3a9e', BLUE = '#0276ac', GREEN = '#3b7a00', RED = '#c22437';
+  const quick = [
+    ['certtypes', '/certificates', 'award', 'Issue a certificate', PURPLE],
+    ['vcerts', '/visitor-certificates', 'visitor', 'Visitor certificate', BLUE],
+    ['letters', '/appointments', 'letter', 'Appointment letter', GREEN],
+    ['don', '/donations', 'heart', 'Record a donation', RED],
+    ['media', '/cms/media', 'photo', 'Add photos', PURPLE]
+  ].filter(q => allowed.has(q[0]));
+  const queue = { leads: ['phone', BLUE], guests: ['people', PURPLE], volunteers: ['heart', GREEN], enquiries: ['inbox', RED] };
+  const look = { 'Members': ['people', PURPLE], 'Donations': ['heart', RED], 'Donation leads': ['phone', BLUE], 'Membership fees': ['receipt', PURPLE],
+    'Certificates': ['award', GREEN], 'Appointment letters': ['doc', BLUE], 'Volunteers': ['people', GREEN], 'Enquiries': ['inbox', RED],
+    'Website': ['globe', BLUE], 'Emails': ['letter', PURPLE], 'Notices': ['bell', RED], 'Document checks': ['check', GREEN], 'Accounts': ['key', PURPLE] };
+%>
+<style>
+.db-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin-bottom:20px}
+.db-head h1{margin:0}.db-head p{margin:0;color:var(--text-soft)}
+.wrap>h2,.db-two h2{margin:40px 0 16px}
+.db-tile{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c);color:#fff}
+.db-tile .ico{width:23px;height:23px}
+
+/* Money: four tiles in the logo's colours, then two graphs in the same colours. */
+.db-money{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.db-stat{display:flex;flex-direction:column;min-width:0;padding:20px 20px 18px;border-radius:18px;color:#fff;background:var(--c)}
+.db-stat h2{display:flex;align-items:center;gap:10px;margin:0;color:#fff;font:600 1rem/1.25 'Work Sans',sans-serif!important;letter-spacing:0}
+.db-stat h2 .ico{width:22px;height:22px}
+.db-stat p{margin:0}.db-stat .big{margin:14px 0 2px;font:600 clamp(1.7rem,2.5vw,2.3rem)/1.1 'Fraunces',serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.db-spark{display:flex;align-items:flex-end;gap:5px;height:38px;margin-top:auto;padding-top:16px;box-sizing:content-box}
+.db-spark i{flex:1;min-height:3px;border-radius:3px 3px 0 0;background:#ffffff80}.db-spark i:last-child{background:#fff}
+.db-graph{grid-column:span 3;min-width:0;padding:22px 24px 18px;border:1px solid var(--rule);border-radius:18px}
+.db-graph.ring{grid-column:span 1;display:flex;flex-direction:column}
+.db-graph h2{margin:0;font-size:1.25rem!important}
+.db-gh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.db-key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;color:var(--text)}
+.db-key li{display:flex;align-items:center;gap:8px}.db-key li::before{content:"";flex:none;width:12px;height:12px;border-radius:4px;background:var(--c)}
+.db-plot{position:relative;height:230px;margin:30px 0 32px 58px}
+.db-plot>span{position:absolute;left:0;right:0;border-top:1px solid #e8e4ee}.db-plot>span:first-child{border-color:#a9a1b8}
+.db-plot>span em{position:absolute;right:100%;top:-.75em;padding-right:10px;color:var(--text-soft);font-style:normal;font-size:.9rem;white-space:nowrap}
+.db-bars{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.db-bars li{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;outline:0;border-radius:8px}
+.db-bars li:hover,.db-bars li:focus{background:#f6f2fb}.db-bars li:focus-visible{outline:3px solid var(--brand-blue)}
+.db-bars i{display:block;width:62%;max-width:58px;background:var(--c)}.db-bars i:first-of-type{border-radius:5px 5px 0 0}
+.db-bars b{margin-bottom:4px;color:var(--ink);font-size:.95rem;font-weight:600;white-space:nowrap}
+.db-bars .m{position:absolute;top:100%;margin-top:9px;color:var(--text-soft)}.db-bars li:last-child .m{color:var(--ink);font-weight:600}
+.db-tip{position:absolute;z-index:3;bottom:calc(100% + 6px);left:50%;display:none;width:max-content;padding:12px 16px;border:1px solid var(--rule);border-radius:12px;background:#fff;box-shadow:0 12px 28px -10px #2a154666;color:var(--text);font-size:.92rem;line-height:1.7;transform:translateX(-50%);pointer-events:none}
+.db-tip strong{display:block;color:var(--ink)}.db-tip div{display:flex;justify-content:space-between;gap:22px}.db-tip div span::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:3px;background:var(--c)}
+.db-bars li:hover .db-tip,.db-bars li:focus .db-tip{display:block}
+.db-bars li:nth-child(n+5) .db-tip{left:auto;right:0;transform:none}.db-bars li:nth-child(-n+2) .db-tip{left:0;transform:none}
+.db-ring{position:relative;width:min(100%,176px);margin:16px auto}.db-ring svg{display:block;width:100%;transform:rotate(-90deg)}
+.db-ring p{position:absolute;inset:0;display:grid;place-content:center;margin:0;text-align:center;color:var(--text-soft);font-size:.9rem;line-height:1.3}
+.db-ring p b{color:var(--ink);font:600 1.4rem/1.2 'Fraunces',serif}
+.db-share{display:grid;gap:7px;margin:auto 0 0}.db-share li{justify-content:flex-start}.db-share b{margin-left:auto;white-space:nowrap;color:var(--ink);font-weight:600}
+.db-graph a{color:var(--purple-deep);font-weight:600}
+
+.db-wait{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));margin:0;padding:0;list-style:none}
+.db-wait a{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;align-items:center;align-content:start;height:100%;padding:18px 20px;box-sizing:border-box;border:1px solid var(--rule);border-radius:16px;color:var(--text);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.db-wait a:hover,.db-new a:hover{border-color:var(--c);box-shadow:0 8px 22px -12px var(--c)}
+.db-wait strong{font:600 2.1rem/1 'Fraunces',serif;color:var(--ink)}
+.db-wait b{grid-column:1/-1;margin-top:10px;font-weight:600;color:var(--ink)}
+.db-wait small{grid-column:1/-1;font-size:.92rem;line-height:1.45;color:var(--text-soft)}
+.wrap :where(.db-wait,.db-new,.dash-rep,.db-money) a:focus-visible{outline:3px solid var(--brand-blue);outline-offset:3px}
+
+.db-two{display:grid;gap:0 40px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.db-two:not(:has(.db-last)){grid-template-columns:1fr}
+.db-last{margin:0;padding:0;list-style:none;border:1px solid var(--rule);border-radius:16px}
+.db-last li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;min-height:71px;padding:10px 20px;box-sizing:border-box}
+.db-last li+li{border-top:1px solid var(--rule)}
+.db-face{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#efe7f8;color:#4a2a78;font-weight:600}
+.db-last b{display:block;font-weight:600;color:var(--ink);overflow-wrap:anywhere}.db-last small{font-size:.92rem;color:var(--text-soft)}
+.db-last .r{text-align:right;font-variant-numeric:tabular-nums}.db-last a{display:inline-block;padding:3px 0;color:var(--purple-deep);font-size:.92rem;font-weight:600}
+.db-new{display:grid;gap:12px}.db-two:not(:has(.db-last)) .db-new{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.db-new a{display:flex;align-items:center;gap:14px;min-height:61px;padding:8px 18px 8px 9px;box-sizing:border-box;border:1px solid var(--rule);border-radius:14px;color:var(--ink);font-weight:600;text-decoration:none}
+.db-new a::after{content:"";width:8px;height:8px;margin-left:auto;border:solid var(--c);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+
+.dash-rep{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.dash-rep a{display:flex;flex-direction:column;padding:18px 20px 14px;border:1px solid var(--rule);border-radius:16px;color:var(--text);text-decoration:none}
+.dash-rep a:hover{border-color:var(--c);box-shadow:0 8px 22px -12px var(--c)}
+.db-cap{display:flex;align-items:center;gap:12px;margin-bottom:10px}.db-cap .db-tile{width:38px;height:38px;border-radius:10px}.db-cap .ico{width:20px;height:20px}
+.dash-rep h3{margin:0;font:600 1.05rem/1.25 'Work Sans',sans-serif;letter-spacing:0;color:var(--ink)}
+.dash-rep dl{margin:0}.dash-rep dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0}
+.dash-rep dl div+div{border-top:1px solid #eeeaf3}
+.dash-rep dt{color:var(--text-soft)}.dash-rep dd{margin:0;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+/* Thirteen parts leave one over in every layout: it takes the whole last row. */
+@media(min-width:700px){.dash-rep a:nth-child(13):last-child{grid-column:1/-1}.dash-rep a:nth-child(13):last-child dl{display:flex;gap:40px}.dash-rep a:nth-child(13):last-child dl div{border:0;gap:14px}}
+@media(max-width:1180px){.db-two{grid-template-columns:1fr}.db-new{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}}
+@media(max-width:1240px){.db-money{grid-template-columns:1fr 1fr}.db-graph,.db-graph.ring{grid-column:1/-1}
+  .db-graph.ring{display:grid;grid-template-columns:auto 1fr;gap:6px 36px;align-items:center}.db-graph.ring h2{grid-column:1/-1}.db-ring{width:160px;margin:8px 0}.db-share{margin:0;max-width:340px}}
+@media(max-width:560px){.db-money{gap:12px}.db-stat{padding:16px 14px 14px;border-radius:15px}.db-stat h2{gap:8px;font-size:.95rem!important}.db-stat h2 .ico{display:none}.db-stat .big{font-size:1.55rem}
+  .db-graph{padding:18px 16px 14px}.db-plot{height:200px;margin-left:48px}.db-bars{gap:3px}.db-bars b,.db-bars .m{font-size:.82rem}.db-bars i{width:74%}.db-graph.ring{grid-template-columns:1fr}.db-ring{margin:12px auto}.db-share{max-width:none}}
+@media(max-width:420px){.db-last li{padding:10px 14px;gap:11px}}
+</style>
 <div class="wrap">
-<p class="eyebrow">Admin</p><h1>Overview</h1>
-<div class="grid g4">
-  <div class="card stat"><b><%= active %></b><span>Active members</span></div>
-  <div class="card stat"><b><%= guests %></b><span>Guest signups</span></div>
-  <% const m = donations.find(d=>d._id==='member')||{n:0,total:0}; const g = donations.find(d=>d._id==='guest')||{n:0,total:0}; %>
-  <div class="card stat"><b>₹<%= (m.total/100).toLocaleString('en-IN') %></b><span>Member donations (<%= m.n %>)</span></div>
-  <div class="card stat"><b>₹<%= (g.total/100).toLocaleString('en-IN') %></b><span>Guest donations (<%= g.n %>)</span></div>
+<header class="db-head"><h1>Dashboard</h1><p><%= today %></p></header>
+
+<% if (months) { const m = months[5], was = months[4];
+  // One colour per kind of money, the same in the tiles and both graphs.
+  const kinds = [['guest', 'Visitor donations', '#0276ac', '#0392D4', 'heart'], ['member', 'Member donations', '#c22437', '#DF3548', 'people'], ['fee', 'Membership fees', '#6a3a9e', '#7D4AB1', 'card']];
+  const tiles = [['total', 'Received this month', '#3b7a00', '', 'chart'], ...kinds];
+  const peak = Math.max(...months.map(x => x.total)), H = 230;
+  // A round top for the scale: 1, 1.5, 2, 2.5 or 5 times a power of ten, four steps.
+  const raw = Math.max(peak, 40000) / 4, ten = 10 ** Math.floor(Math.log10(raw)), step = [1, 1.5, 2, 2.5, 5, 10].map(n => n * ten).find(n => n >= raw), top = step * 4;
+  const share = k => { const p = m.total ? m[k] / m.total * 100 : 0; return p > 0 && p < 1 ? '<1%' : Math.round(p) + '%'; };
+  const R = 42, round = 2 * Math.PI * R; let at = 0;
+%>
+<section class="db-money" aria-label="Money received">
+  <% tiles.forEach(t => { const big = Math.max(1, ...months.map(x => x[t[0]])); %>
+  <div class="db-stat" style="--c:<%= t[2] %>"><h2><%- include('../partials/icon', { name: t[4] }) %><%= t[1] %></h2>
+    <p class="big"><%= rs(m[t[0]]) %></p><p>Last month <%= rs(was[t[0]]) %></p>
+    <div class="db-spark" aria-hidden="true"><% months.forEach(x => { %><i style="height:<%= Math.round(x[t[0]] / big * 100) %>%"></i><% }) %></div></div>
+  <% }) %>
+  <div class="db-graph">
+    <div class="db-gh"><h2>Last six months</h2><a href="/portal/admin/donation-report">See the full report</a></div>
+    <ul class="db-key" style="margin-top:10px"><% kinds.forEach(k => { %><li style="--c:<%= k[3] %>"><%= k[1] %></li><% }) %></ul>
+    <div class="db-plot"><% [0, 1, 2, 3, 4].forEach(n => { %><span style="bottom:<%= n * 25 %>%"><em><%= brief(step * n) %></em></span><% }) %>
+      <ol class="db-bars"><% months.forEach(x => { %>
+        <li tabindex="0"><b><%= brief(x.total) %></b><% kinds.filter(k => x[k[0]]).reverse().forEach(k => { %><i style="--c:<%= k[3] %>;height:<%= (Math.max(.008, x[k[0]] / top) * 100).toFixed(2) %>%"></i><% }) %><span class="m"><%= x.short %></span>
+          <div class="db-tip"><strong><%= x.full %>: <%= rs(x.total) %></strong><% kinds.forEach(k => { %><div><span style="--c:<%= k[3] %>"><%= k[1] %></span><%= rs(x[k[0]]) %></div><% }) %></div></li>
+      <% }) %></ol></div>
+  </div>
+  <div class="db-graph ring"><h2>This month</h2>
+    <div class="db-ring"><svg viewBox="0 0 100 100" fill="none" stroke-width="15" aria-hidden="true"><circle cx="50" cy="50" r="<%= R %>" stroke="#eeeaf3"/><% kinds.filter(k => m[k[0]]).forEach((k, i, all) => { const len = m[k[0]] / m.total * round, gap = all.length > 1 ? 1.2 : 0; %><circle cx="50" cy="50" r="<%= R %>" stroke="<%= k[3] %>" stroke-dasharray="<%= Math.max(1, len - gap).toFixed(2) %> <%= round.toFixed(2) %>" stroke-dashoffset="<%= (-at).toFixed(2) %>"/><% at += len; }) %></svg>
+      <p><b><%= brief(m.total) %></b>received</p></div>
+    <ul class="db-key db-share"><% kinds.forEach(k => { %><li style="--c:<%= k[3] %>"><%= k[1] %><b><%= share(k[0]) %></b></li><% }) %></ul>
+  </div>
+</section>
+<% } %>
+
+<h2>Waiting for you</h2>
+<% if (waiting.length) { %><ul class="db-wait">
+  <% waiting.forEach(q => { const k = queue[q.key]; %>
+  <li><a href="<%= q.href %>" style="--c:<%= k[1] %>"><span class="db-tile"><%- include('../partials/icon', { name: k[0] }) %></span><strong><%= q.n %></strong>
+    <b><% const t = q.n === 1 ? q.one : q.many; %><%= t[0].toUpperCase() + t.slice(1) %></b><small><%= q.rows.map(r => r.name).join(', ') %><%= q.n > q.rows.length ? ' and ' + (q.n - q.rows.length) + ' more' : '' %></small></a></li>
+  <% }) %>
+</ul><% } else { %><p>Nothing is waiting for you.</p><% } %>
+
+<% if (months || quick.length) { %><div class="db-two">
+<% if (months) { %><section><h2>Latest donations</h2>
+  <ul class="db-last"><% latest.forEach(d => { %>
+    <li><span class="db-face" aria-hidden="true"><%= d.name.trim().charAt(0).toUpperCase() %></span>
+      <span><b><%= d.name %></b><small><%= d.kind %><%= d.paidAt ? ', ' + d.paidAt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '' %></small></span>
+      <span class="r"><b><%= rs(d.amount) %></b><a href="/portal/receipt/<%= d.txnId %>/pdf" data-doc="Donation receipt of <%= d.name %>" target="_blank" rel="noopener">Receipt<span class="sr-only"> of <%= d.name %></span></a></span></li>
+  <% }) %><% if (!latest.length) { %><li>No donations yet.</li><% } %></ul></section><% } %>
+<% if (quick.length) { %><section><h2>Make something new</h2>
+  <div class="db-new"><% quick.forEach(q => { %><a href="/portal/admin<%= q[1] %>" style="--c:<%= q[4] %>"><span class="db-tile"><%- include('../partials/icon', { name: q[2] }) %></span><%= q[3] %></a><% }) %></div></section><% } %>
+</div><% } %>
+
+<% if (report.length) { %>
+<h2>Short report</h2>
+<div class="dash-rep">
+  <% report.forEach(p => { const k = look[p.title] || ['chart', PURPLE]; %>
+  <a href="<%= p.href %>" style="--c:<%= k[1] %>"><div class="db-cap"><span class="db-tile"><%- include('../partials/icon', { name: k[0] }) %></span><h3><%= p.title %></h3></div><dl>
+    <% p.rows.forEach(r => { %><div><dt><%= r[0] %></dt><dd><%= r[2] ? rs(r[1]) : r[1].toLocaleString('en-IN') %></dd></div><% }) %>
+  </dl></a>
+  <% }) %>
 </div>
-<div class="grid g4" style="margin-top:14px">
-  <div class="card stat"><b><%= typeof newVolunteers!=='undefined' ? newVolunteers : 0 %></b><span>New volunteer signups</span></div>
-  <div class="card stat"><b><%= typeof newEnquiries!=='undefined' ? newEnquiries : 0 %></b><span>New enquiries</span></div>
-</div>
-<div class="card"><h3>Shortcuts</h3>
-<p><a class="btn btn-ghost btn-sm" href="/portal/admin/members">Active members</a>
-<a class="btn btn-ghost btn-sm" href="/portal/admin/members?status=guest">Guest list</a>
-<a class="btn btn-ghost btn-sm" href="/portal/admin/certificates">Certificates</a>
-<a class="btn btn-ghost btn-sm" href="/portal/admin/volunteers?status=new">New volunteers</a>
-<a class="btn btn-ghost btn-sm" href="/portal/admin/enquiries?status=new">New enquiries</a>
-<a class="btn btn-ghost btn-sm" href="/portal/admin/donations.csv">Export donations CSV</a></p></div>
+<% } %>
 </div></body></html>

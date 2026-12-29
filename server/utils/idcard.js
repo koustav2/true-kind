@@ -1,360 +1,148 @@
 /* ==========================================================================
-   ID card, drawn to the client's supplied artwork.
+   ID card, in the same look as the certificates and the website: deep purple,
+   the four colours of the logo, Fraunces for the name and Work Sans for the rest.
 
-   Two pages at true card size — front, then back — rather than one sheet with
-   both side by side. A card printer wants one card per page; a sheet with two
-   cards on it has to be cut by hand and will not feed. The proof sheet the
-   client sent is a presentation of the design, not a print file.
+   Two pages at true card size, front then back, because a card printer takes one
+   card per page. Size: CR80 portrait, 54 x 85.6 mm = 153.07 x 242.65 pt, the
+   standard plastic card, so it fits every holder and printer without scaling.
 
-   Size: CR80 portrait, 54 x 85.6 mm = 153.07 x 242.65 pt. That is the standard
-   plastic-card size, so it fits every lanyard holder and every card printer
-   without scaling.
-
-   The card is drawn, not composited from a supplied image, for one reason: it
-   has to carry live data. A background PNG with text laid over it looks right
-   until a name is long, a designation wraps, or the photograph is portrait
-   instead of square. Drawing it means the layout can respond.
-
-   COLOURS are taken from the logo itself, which is also the site palette:
-   green #59B306, blue #0392D4, purple #7D4AB1, red #DF3548. The deep blue in
-   the artwork's banding is darker than the logo blue — #0E4C92 — and is used
-   for the bands and the field labels.
+   Everything is drawn, so a long name or a missing photograph changes the layout
+   instead of breaking it. Colours are solid hex on purpose: PDFKit silently
+   ignores a CSS rgba() string, and card printers handle transparency badly.
    ========================================================================== */
 'use strict';
 
 const fs = require('fs');
 const path = require('path');
-const PDFDocument = require('pdfkit');
 const config = require('../config');
+const K = require('./pdf-kit');
+const brand = require('./brand');
 const { qrBuffer } = require('./codes');
 const verify = require('./verify');
 const { UPLOAD_DIR } = require('./media');
+const { line, fmtDate } = K;
 
-/* Card geometry, in points. */
-const W = 153.07;          // 54 mm
-const H = 242.65;          // 85.6 mm
+const W = 153.07, H = 242.65;          // 54 x 85.6 mm, in points
+const BRAND = ['#0392D4', '#7D4AB1', '#59B306', '#DF3548'];
+const DEEP = '#3A2355', PURPLE = '#6A3A9E', RED = '#C92135', INK = '#111827', SOFT = '#4B5563', RULE = '#DAD3E4';
+const M = 11;                          // side margin
 
-const GREEN = '#59B306';
-const BLUE  = '#0392D4';
-const NAVY  = '#0E4C92';
-const RED   = '#DF3548';
-const PURPLE = '#7D4AB1';
-const INK   = '#152238';
-const SOFT  = '#5B6870';
-const PAPER = '#FFFFFF';
-const WASH  = '#F4F7FB';
-
-/* Faded whites for rules and labels sitting ON the navy band.
- *
- * These are pre-blended solid hex, NOT transparent white, and that is the whole
- * point. PDFKit does not understand a CSS `rgba(...)` string: _normalizeColor
- * returns null for it, and a null colour makes strokeColor/fillColor a SILENT
- * NO-OP — the drawing keeps whichever colour was set last. So the five
- * `strokeColor('rgba(255,255,255,0.8)')`-style calls that used to be here faded
- * nothing at all; each one silently inherited the previous stroke colour, which
- * on the back happened to be a pale grey and on the front happened to be black.
- * The signature rule printed as a hard black line across the front of every
- * card, and it was luck, not intent, that the back looked right.
- *
- * The lesson generalises: a bad colour string in PDFKit does not throw, so it
- * cannot be caught by a test that only asks whether a PDF was produced. Use the
- * documented forms — hex, an [r,g,b] array, or a named colour.
- *
- * Pre-blending also avoids alpha in a file destined for a card printer, where
- * transparency flattening is where colour surprises come from.
- *
- * 80%, 50% and 85% white over NAVY. Recompute all three if NAVY changes. */
-const ON_NAVY_80 = '#D0DBE9';
-const ON_NAVY_50 = '#87A6C9';
-const ON_NAVY_85 = '#DBE4EF';
-
-/* The brand mark. The repo ships assets/img/logo.png, which is the full
-   lock-up. If higher-resolution or dark-background variants are dropped in
-   under these names they are picked up automatically — hence the list rather
-   than a single hardcoded path. Nothing breaks if they are absent. */
-const IMG_DIR = path.join(__dirname, '..', '..', 'assets', 'img');
-const LOGO_CANDIDATES = ['logo-lockup@2x.png', 'logo-lockup.png', 'logo.png'];
-const MARK_CANDIDATES = ['logo-icon@2x.png', 'logo-icon.png', 'logo.png'];
-
-function firstExisting(names) {
-  for (const n of names) {
-    const p = path.join(IMG_DIR, n);
-    try { if (fs.statSync(p).isFile()) return p; } catch (e) { /* next */ }
-  }
-  return null;
-}
-
-function fmtDate(d) {
-  if (!d) return '—';
-  const dt = d instanceof Date ? d : new Date(d);
-  if (isNaN(dt)) return '—';
-  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-}
-
-/* ---- decorative shapes -------------------------------------------------- */
-
-/* The green-and-blue sweep across the top-left corner, and the mirrored one
-   across the foot. Bezier curves rather than a bitmap so they stay crisp at
-   any print resolution. */
-function topSweep(doc) {
-  doc.save();
-  // A slim arc, not a wedge. The artwork's corner sweep is a ribbon; a big
-  // filled triangle here crowded the logo and read as a colour block.
-  doc.path(`M 0 0 L 46 0 C 27 22, 11 46, 0 76 Z`).fill(GREEN);
-  doc.path(`M 0 0 L 27 0 C 15 20, 5 42, 0 64 Z`).fill(BLUE);
-  doc.restore();
-}
-
-/* The foot band. FOOT_TOP is the single number that decides how much room the
-   field rows above it get, so it is a constant rather than a magic number
-   repeated in three bezier curves — the first version had the band starting at
-   H-52 while the rows ran to H-30, and the last four fields printed underneath
-   it. */
-const FOOT_TOP = 30;          // front: points of card height given to the band
-const BACK_FOOT_TOP = 46;     // back: taller, it carries the dates
-
-function footSweep(doc) {
-  const t = H - FOOT_TOP;
-  doc.save();
-  doc.path(`M 0 ${t + 4} C 42 ${t - 8}, 104 ${t + 12}, ${W} ${t} L ${W} ${H} L 0 ${H} Z`).fill(NAVY);
-  doc.path(`M 54 ${t + 12} C 88 ${t + 2}, 124 ${t + 16}, ${W} ${t + 10} L ${W} ${H} L 44 ${H} Z`).fill(GREEN);
-  doc.restore();
-}
-
-function backFootSweep(doc) {
-  const t = H - BACK_FOOT_TOP;
-  doc.save();
-  doc.path(`M 0 ${t + 5} C 48 ${t - 9}, 108 ${t + 13}, ${W} ${t} L ${W} ${H} L 0 ${H} Z`).fill(NAVY);
-  doc.restore();
-}
-
-/* The lanyard slot. Drawn as an outline, not punched — the die-cut is the
-   printer's job; this shows them where it goes. */
-function lanyardSlot(doc) {
-  const w = 32, h = 6.5, x = (W - w) / 2, y = 8;
-  doc.save().roundedRect(x, y, w, h, 3.5).lineWidth(0.8).strokeColor('#B9C4D2').stroke().restore();
-}
-
-/* A small filled circle with a glyph in it, standing in for the icon set in the
-   artwork. Simple shapes on purpose: at 7pt across, a detailed icon is a smudge,
-   and a solid disc with one clear stroke reads at card size. */
-function iconDot(doc, x, y, colour, glyph, r) {
-  r = r || 4.2;
-  doc.save().circle(x + r, y + r, r).fill(colour);
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(r * 1.05)
-     .text(glyph, x, y + r - r * 0.52, { width: r * 2, align: 'center' });
-  doc.restore();
-}
-
-/* ---- front ------------------------------------------------------------- */
-
-const TYPE_LABEL = {
-  member:    ['MEMBER', 'ID CARD'],
-  staff:     ['EMPLOYEE', 'ID CARD'],
-  volunteer: ['VOLUNTEER', 'ID CARD']
+const TYPE = {
+  member:    { word: 'MEMBER', id: 'Member ID', since: 'Member since' },
+  staff:     { word: 'EMPLOYEE', id: 'Employee ID', since: 'Date of joining' },
+  volunteer: { word: 'VOLUNTEER', id: 'Member ID', since: 'Date of joining' }
 };
 
-async function drawFront(doc, ctx) {
-  const { user, profile, code, photoPath } = ctx;
-  doc.rect(0, 0, W, H).fill(PAPER);
-  topSweep(doc);
-  footSweep(doc);
-  lanyardSlot(doc);
+/* ---- shared parts ------------------------------------------------------- */
 
-  /* Logo lock-up, centred under the slot. */
-  const logo = firstExisting(LOGO_CANDIDATES);
-  if (logo) {
-    try { doc.image(logo, (W - 86) / 2, 17, { fit: [86, 26], align: 'center' }); }
-    catch (e) { /* a corrupt logo must not stop a card printing */ }
-  } else {
-    doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(10)
-       .text(config.org.name.toUpperCase(), 0, 24, { width: W, align: 'center' });
-  }
+function base(doc) {
+  doc.rect(0, 0, W, H).fill('#FFFFFF');
+  BRAND.forEach((c, i) => doc.rect(i * W / 4, 0, W / 4 + 0.3, 3).fill(c));
+  /* The lanyard slot is an outline: it shows the printer where to punch. */
+  doc.roundedRect((W - 32) / 2, 8, 32, 6.5, 3.2).lineWidth(0.7).stroke('#B9B2C6');
+  try { doc.image(brand.file('lockup'), (W - 88) / 2, 18, { fit: [88, 24], align: 'center', valign: 'center' }); } catch (e) { /* never block a print */ }
+}
+const purple = doc => doc.linearGradient(0, 0, W, H * 0.6).stop(0, '#5B3480').stop(1, '#2C1A42');
 
-  /* Card type, two lines, navy over green — as in the artwork. */
-  const [l1, l2] = TYPE_LABEL[profile.cardType] || TYPE_LABEL.member;
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(10.5)
-     .text(l1, 0, 46, { width: W, align: 'center', characterSpacing: 0.4 });
-  doc.fillColor(GREEN).font('Helvetica-Bold').fontSize(10.5)
-     .text(l2, 0, 57.5, { width: W, align: 'center', characterSpacing: 0.4 });
-
-  /* Photograph and QR, side by side. */
-  const photoW = 55, photoH = 65, photoX = 11, photoY = 72;
-  doc.save().roundedRect(photoX, photoY, photoW, photoH, 4)
-     .lineWidth(1.2).strokeColor(NAVY).stroke().restore();
-  let drewPhoto = false;
-  if (photoPath) {
-    try {
-      doc.save().roundedRect(photoX + 1.2, photoY + 1.2, photoW - 2.4, photoH - 2.4, 3).clip();
-      doc.image(photoPath, photoX + 1.2, photoY + 1.2,
-        { cover: [photoW - 2.4, photoH - 2.4], align: 'center', valign: 'center' });
-      doc.restore();
-      drewPhoto = true;
-    } catch (e) { doc.restore(); }
-  }
-  if (!drewPhoto) {
-    // No photograph is a normal state, not an error. A tinted panel with the
-    // holder's initials looks deliberate; an empty white box looks broken.
-    doc.save().roundedRect(photoX + 1.2, photoY + 1.2, photoW - 2.4, photoH - 2.4, 3).fill(WASH);
-    const initials = String(user.name || '?').trim().split(/\s+/).slice(0, 2)
-      .map(w => w.charAt(0).toUpperCase()).join('');
-    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(18)
-       .text(initials, photoX, photoY + photoH / 2 - 11, { width: photoW, align: 'center' });
-    doc.fillColor(SOFT).font('Helvetica').fontSize(4.2)
-       .text('PHOTOGRAPH', photoX, photoY + photoH - 10, { width: photoW, align: 'center', characterSpacing: 0.5 });
-    doc.restore();
-  }
-
-  /* QR — the verification URL, not the bare serial. */
-  const qrSize = 52, qrX = photoX + photoW + 9, qrY = photoY + 3;
-  try {
-    const qr = await qrBuffer(verify.verifyUrl(code), { ec: 'Q', width: 420 });
-    doc.image(qr, qrX, qrY, { fit: [qrSize, qrSize] });
-  } catch (e) { /* a QR failure must not stop the card */ }
-  doc.fillColor(SOFT).font('Helvetica').fontSize(4)
-     .text('SCAN TO VERIFY', qrX, qrY + qrSize + 2, { width: qrSize, align: 'center', characterSpacing: 0.4 });
-
-  /* Field rows.
-
-     ROW_TOP + 7 * ROW_STEP has to clear H - FOOT_TOP, or the last fields print
-     underneath the navy band. That is exactly what happened in the first pass,
-     so the arithmetic is spelled out rather than eyeballed. */
-  const rows = [
-    ['NAME',      user.name || '—',                              NAVY,   'N'],
-    ['DESIGNATION', profile.designation || '—',                   GREEN,  'D'],
-    [profile.cardType === 'staff' ? 'EMPLOYEE ID' : 'MEMBER ID',
-                  profile.employeeCode || code || '—',            BLUE,   '#'],
-    ['DEPARTMENT', profile.department || '—',                     PURPLE, 'T'],
-    ['BLOOD GROUP', profile.bloodGroup || '—',                    RED,    'B'],
-    ['MOBILE',     user.phone || '—',                             GREEN,  'M'],
-    [profile.cardType === 'member' ? 'MEMBER SINCE' : 'DATE OF JOINING',
-                  fmtDate(profile.joinedOn || user.createdAt),    NAVY,   'C']
-  ];
-
-  const ROW_TOP = 143, ROW_STEP = 9.7;
-  const iconX = 9, labelX = 19, colonX = 65, valueX = 70;
-  const valueW = W - valueX - 5;         // 78pt — about 27 characters at 5.3pt
-  let y = ROW_TOP;
-  rows.forEach(([label, value, colour, glyph]) => {
-    iconDot(doc, iconX, y - 0.6, colour, glyph, 3.9);
-    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(4.5)
-       .text(label, labelX, y + 1.2, { width: colonX - labelX - 1, characterSpacing: 0.25, lineBreak: false });
-    doc.fillColor(SOFT).font('Helvetica').fontSize(4.5).text(':', colonX, y + 1.2);
-    // The ID number is the one field worth colouring — it is what gets read out.
-    const isId = label.endsWith('ID');
-    doc.fillColor(isId ? BLUE : INK)
-       .font(isId ? 'Helvetica-Bold' : 'Helvetica').fontSize(5.3)
-       .text(String(value), valueX, y, { width: valueW, height: 9, ellipsis: true, lineBreak: false });
-    y += ROW_STEP;
-  });
-
-  /* Signatory block, inside the foot band. */
-  const bandTop = H - FOOT_TOP;
-  doc.fillColor('#FFFFFF').font('Helvetica-Oblique').fontSize(7.5)
-     .text('Authorised', 9, bandTop + 5.5);
-  /* Stops at 48, not 55. The green swoosh crosses this row at about 55pt, so a
-     55pt rule finished 0.3pt from the colour boundary — close enough that a
-     printer's bleed would land it on the green. */
-  doc.moveTo(9, bandTop + 17).lineTo(48, bandTop + 17)
-     .lineWidth(0.55).strokeColor(ON_NAVY_80).stroke();
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(3.7)
-     .text('AUTHORISED SIGNATORY', 9, bandTop + 19.5, { characterSpacing: 0.35 });
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(4.6)
-     .text(profile.cardType === 'staff' ? 'AUTHORISED PERSONNEL'
-         : profile.cardType === 'volunteer' ? 'REGISTERED VOLUNTEER' : 'VERIFIED MEMBER',
-       76, bandTop + 12, { width: W - 82, align: 'right', characterSpacing: 0.3, lineBreak: false });
+/* The reaching figure of the logo, standing on `foot`. */
+function figure(doc, cx, foot, h, color) {
+  doc.save().translate(cx - h * 50 / 120, foot - h).scale(h / 120);
+  doc.circle(50, 22, 19).fill(color);
+  doc.path('M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z').fill(color).restore();
+}
+/* A small label over its value. */
+function field(doc, label, value, x, y, w, o = {}) {
+  line(doc, label, x, y, w, { size: 4.9, color: o.soft || SOFT });
+  line(doc, value || '—', x, y + 5.9, w, { font: 'SB', size: o.size || 6.6, min: 4.6, color: o.color || INK });
 }
 
-/* ---- back -------------------------------------------------------------- */
+/* ---- front --------------------------------------------------------------- */
 
-async function drawBack(doc, ctx) {
-  const { profile, code } = ctx;
-  doc.rect(0, 0, W, H).fill(PAPER);
-  backFootSweep(doc);
-  lanyardSlot(doc);
+async function drawFront(doc, { user, profile, code, photoPath }) {
+  const t = TYPE[profile.cardType] || TYPE.member;
+  base(doc);
 
-  const logo = firstExisting(LOGO_CANDIDATES);
-  if (logo) {
-    try { doc.image(logo, (W - 90) / 2, 17, { fit: [90, 27], align: 'center' }); } catch (e) {}
+  /* The purple band, with the photograph standing over its lower edge. */
+  doc.path(`M0 50C48 42 104 56 ${W} 47L${W} 94C104 103 48 88 0 98Z`).fill(purple(doc));
+  const px = M, py = 53, pw = 56, ph = 68;
+  doc.roundedRect(px - 2, py - 2, pw + 4, ph + 4, 6).fill('#FFFFFF');
+  let shown = false;
+  if (photoPath) {
+    doc.save();
+    try {
+      doc.roundedRect(px, py, pw, ph, 4.5).clip();
+      doc.image(photoPath, px, py, { cover: [pw, ph], align: 'center', valign: 'center' });
+      shown = true;
+    } catch (e) { /* an unreadable picture prints as no picture */ }
+    doc.restore();
   }
+  if (!shown) {
+    doc.save().roundedRect(px, py, pw, ph, 4.5).clip();
+    doc.rect(px, py, pw, ph).fill('#EBE3F4');
+    figure(doc, px + pw / 2, py + ph + 6, 58, '#8E5CC4');
+    doc.restore();
+  }
+  const rx = px + pw + 9, rw = W - rx - 7;
+  line(doc, t.word, rx, 60, rw, { font: 'JX', size: 13, min: 8, color: '#FFFFFF' });
+  line(doc, 'Identity card', rx, 77, rw, { size: 7, color: '#E3D8F0' });
+  field(doc, t.id, profile.employeeCode || code, rx, 105, rw, { color: PURPLE, size: 7 });
 
-  /* "IF FOUND, PLEASE RETURN TO:" with a rule either side. */
-  const capY = 50;
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(4.7)
-     .text('IF FOUND, PLEASE RETURN TO:', 0, capY, { width: W, align: 'center', characterSpacing: 0.3 });
-  doc.moveTo(11, capY + 2.2).lineTo(28, capY + 2.2).lineWidth(0.7).strokeColor(NAVY).stroke();
-  doc.moveTo(W - 28, capY + 2.2).lineTo(W - 11, capY + 2.2).lineWidth(0.7).strokeColor(NAVY).stroke();
+  /* A very long name takes two lines instead of losing its end. */
+  const name = String(user.name || '—'), nw = W - M * 2;
+  if (doc.font('H').fontSize(9).widthOfString(name) <= nw) line(doc, name, M, 126, nw, { font: 'H', size: 13.5, min: 8.5, color: INK });
+  else K.para(doc, name, M, 124.5, nw, 19, { font: 'H', size: 7.6, gap: 0, color: INK });
+  line(doc, profile.designation || org().name, M, 143.5, W - M * 2, { font: 'SB', size: 7.2, min: 5, color: RED });
 
-  const boxX = 10, boxW = W - 20;
+  const wide = 74, x2 = M + wide + 7, slim = W - M - x2;
+  doc.moveTo(M, 156).lineTo(W - M, 156).lineWidth(0.5).stroke(RULE);
+  /* Only what is known is printed; the rest closes up. */
+  [['Department', profile.department], ['Blood group', profile.bloodGroup], ['Mobile', user.phone], [t.since, fmtDate(profile.joinedOn || user.createdAt)]]
+    .filter(f => f[1]).forEach(([k, v], i) => field(doc, k, v, i % 2 ? x2 : M, 160 + (i >> 1) * 15.5, i % 2 ? slim : wide));
 
-  /* Registration numbers, two columns in a bordered box. */
-  doc.save().roundedRect(boxX, 60, boxW, 24, 3).lineWidth(0.7).strokeColor('#C9D4E2').stroke().restore();
-  iconDot(doc, boxX + 4, 65.5, NAVY, 'R', 3.9);
-  doc.fillColor(SOFT).font('Helvetica').fontSize(3.8).text('Reg. No.', boxX + 14, 65.5);
-  doc.fillColor(INK).font('Helvetica-Bold').fontSize(4.7).text(config.org.regNo, boxX + 14, 72);
-  doc.moveTo(boxX + boxW / 2, 64).lineTo(boxX + boxW / 2, 80).lineWidth(0.6).strokeColor('#C9D4E2').stroke();
-  iconDot(doc, boxX + boxW / 2 + 4, 65.5, NAVY, 'D', 3.9);
-  doc.fillColor(SOFT).font('Helvetica').fontSize(3.8).text('Darpan ID', boxX + boxW / 2 + 14, 65.5);
-  doc.fillColor(INK).font('Helvetica-Bold').fontSize(4.3).text(config.org.darpan, boxX + boxW / 2 + 14, 72);
+  /* QR and signature. */
+  const qy = 191, size = 45;
+  doc.roundedRect(M, qy, size, size, 3).lineWidth(0.6).fillAndStroke('#FFFFFF', RULE);
+  try { doc.image(await qrBuffer(verify.printUrl(code), { ec: 'Q', width: 420 }), M + 1.5, qy + 1.5, { width: size - 3 }); }
+  catch (e) { /* a QR failure must not stop the card */ }
+  const sx = M + size + 10, sw = W - M - sx;
+  K.signPicture(doc, sx + 4, qy + 24, sw - 8, 23);
+  doc.moveTo(sx, qy + 25).lineTo(sx + sw, qy + 25).lineWidth(0.6).stroke(DEEP);
+  const o = org();
+  line(doc, o.signatory || 'Authorised Signatory', sx, qy + 27.5, sw, { font: 'SB', size: 6, min: 4.4, align: 'center', color: DEEP });
+  if (o.signatory) line(doc, o.signatoryRole || 'Authorised Signatory', sx, qy + 35.5, sw, { size: 5, min: 4, align: 'center', color: SOFT });
+  else line(doc, o.name, sx, qy + 35.5, sw, { size: 5, align: 'center', color: SOFT });
+}
+const org = () => config.org;
 
-  /* Contact block. */
-  doc.save().roundedRect(boxX, 90, boxW, 34, 3).lineWidth(0.7).strokeColor('#C9D4E2').stroke().restore();
-  const contacts = [
-    [GREEN, 'P', config.org.phone],
-    [NAVY,  '@', config.org.email],
-    [BLUE,  'W', 'www.truekindfoundation.org']
-  ];
-  let cy = 94.5;
-  contacts.forEach(([colour, glyph, text]) => {
-    iconDot(doc, boxX + 4, cy, colour, glyph, 3.9);
-    doc.fillColor(INK).font('Helvetica').fontSize(4.5)
-       .text(text, boxX + 15, cy + 1.4, { width: boxW - 20, lineBreak: false, ellipsis: true });
-    cy += 10.4;
-  });
+/* ---- back ---------------------------------------------------------------- */
 
-  /* Registered office. */
-  doc.save().roundedRect(boxX, 130, 55, 9.5, 4.75).fill(GREEN).restore();
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(4.1)
-     .text('REGISTERED OFFICE:', boxX + 5, 132.6, { characterSpacing: 0.3 });
-  iconDot(doc, boxX, 143, NAVY, 'L', 3.9);
-  doc.fillColor(INK).font('Helvetica').fontSize(4.4)
-     .text(config.org.address, boxX + 11, 143, { width: boxW - 13, lineGap: 1 });
+async function drawBack(doc, { profile, code }) {
+  const o = org(), w = W - M * 2;
+  base(doc);
 
-  /* Verification block.
+  line(doc, 'If found, please return to', M, 50, w, { font: 'H', size: 8.6, align: 'center', color: DEEP });
+  line(doc, o.name, M, 64, w, { font: 'SB', size: 7, align: 'center', color: INK });
+  K.para(doc, o.address, M + 4, 74, w - 8, 25, { size: 6.2, align: 'center', gap: 1, color: SOFT });
+  line(doc, o.phone, M, 100, w, { font: 'SB', size: 6.6, align: 'center', color: INK });
+  line(doc, o.email, M, 109, w, { size: 6.2, align: 'center', color: INK });
 
-     Sits BELOW the address, not on top of it — the address wraps to three lines
-     at this width and the first pass put this text at a fixed y that landed in
-     the middle of it. Anchored to the band instead, which is the fixed thing. */
-  const bandTop = H - BACK_FOOT_TOP;
-  doc.fillColor(SOFT).font('Helvetica').fontSize(3.9)
-     .text('Verify this card at', boxX, bandTop - 15, { width: boxW, align: 'center' });
-  doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(4.3)
-     .text(`${verify.origin().replace(/^https?:\/\//, '')}/verify  ·  ${code}`,
-       boxX, bandTop - 10, { width: boxW, align: 'center', lineBreak: false, ellipsis: true });
+  doc.moveTo(M, 121).lineTo(W - M, 121).lineWidth(0.5).stroke(RULE);
+  const half = (w - 8) / 2;
+  field(doc, 'Reg. No', o.regNo, M, 125.5, half);
+  field(doc, 'NGO Darpan', o.darpan, M + half + 8, 125.5, half);
+  doc.moveTo(M, 141.5).lineTo(W - M, 141.5).lineWidth(0.5).stroke(RULE);
+  line(doc, 'To check this card, scan the QR or visit', M, 146, w, { size: 5.4, align: 'center', color: SOFT });
+  line(doc, verify.siteName() + '/verify', M, 153, w, { font: 'SB', size: 6.4, min: 4.6, align: 'center', color: PURPLE });
 
-  /* Signatory and dates over the navy band. */
-  doc.fillColor('#FFFFFF').font('Helvetica-Oblique').fontSize(7.5)
-     .text('Authorised', 9, bandTop + 8);
-  doc.moveTo(9, bandTop + 19.5).lineTo(58, bandTop + 19.5)
-     .lineWidth(0.55).strokeColor(ON_NAVY_80).stroke();
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(3.7)
-     .text('AUTHORISED SIGNATORY', 9, bandTop + 22, { characterSpacing: 0.35 });
-
-  doc.moveTo(W / 2 + 2, bandTop + 6).lineTo(W / 2 + 2, bandTop + 27)
-     .lineWidth(0.55).strokeColor(ON_NAVY_50).stroke();
-  doc.fillColor(ON_NAVY_85).font('Helvetica-Bold').fontSize(3.7)
-     .text('ISSUE DATE', W / 2 + 9, bandTop + 6.5, { characterSpacing: 0.3 });
-  doc.fillColor('#FFFFFF').font('Helvetica').fontSize(4.6)
-     .text(fmtDate(profile.issuedOn || new Date()), W / 2 + 9, bandTop + 11.5);
-  doc.fillColor(ON_NAVY_85).font('Helvetica-Bold').fontSize(3.7)
-     .text('VALID UNTIL', W / 2 + 9, bandTop + 18, { characterSpacing: 0.3 });
-  doc.fillColor('#FFFFFF').font('Helvetica').fontSize(4.6)
-     .text(fmtDate(profile.validUntil), W / 2 + 9, bandTop + 23);
-
-  /* Green footer strip with the tagline. */
-  doc.rect(0, H - 12, W, 12).fill(GREEN);
-  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(5)
-     .text('TOGETHER, WE CAN', 0, H - 8.8, { width: W, align: 'center', characterSpacing: 0.7 });
+  /* The band from the certificates: the figures of the logo on deep purple. */
+  doc.save().path(`M0 176C48 164 104 182 ${W} 168L${W} ${H}L0 ${H}Z`).clip();
+  doc.rect(0, 160, W, H - 160).fill(purple(doc));
+  figure(doc, 143, H, 40, BRAND[0]); figure(doc, 121, H, 56, '#8E5CC4'); figure(doc, 135, H, 27, BRAND[3]);
+  doc.restore();
+  const light = { soft: '#D6CBE6', color: '#FFFFFF', size: 7 };
+  field(doc, 'Date of issue', fmtDate(profile.issuedOn || new Date()), M, 187, 70, light);
+  field(doc, 'Valid until', fmtDate(profile.validUntil), M, 205, 70, light);
+  line(doc, 'Together, we can', M, 226, 84, { font: 'H', size: 7.6, color: '#FFFFFF' });
 }
 
 /* ---- entry point -------------------------------------------------------- */
@@ -385,10 +173,7 @@ async function idCardPdf(res, user, profile, opts = {}) {
     photoPath: opts.photoPath || null
   };
 
-  const doc = new PDFDocument({ size: [W, H], margin: 0, layout: 'portrait' });
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `inline; filename="idcard-${code || user.id}.pdf"`);
-  doc.pipe(res);
+  const doc = K.open(res, `idcard-${code || user.id}`, { size: [W, H] }, `ID card ${code || user.id}`);
   await drawFront(doc, ctx);
   doc.addPage({ size: [W, H], margin: 0 });
   await drawBack(doc, ctx);

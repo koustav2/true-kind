@@ -117,7 +117,8 @@ process.env.ADMIN_PASSWORD = 'admin123';
   let html = await r.text();
   check('nav no longer offers Photographs', !/>Photographs</.test(html));
   check('nav no longer offers Text content', !/>Text content</.test(html));
-  check('nav still offers Pages and Media', />Pages</.test(html) && />Media</.test(html));
+  check('nav offers the home page, other pages and photos',
+    ['Home page', 'Other pages', 'Photos and videos'].every(t => html.includes('>' + t + '<')));
 
   /* ---- 3. images are IN the Pages editor, in their own section ----------- */
 
@@ -197,8 +198,10 @@ process.env.ADMIN_PASSWORD = 'admin123';
   check('the four fixed board cards are hidden — the board is a list, not four posts',
     boardCards.every(id => cms.sections.HIDE[id]),
     boardCards.filter(id => !cms.sections.HIDE[id]).join(', '));
+  const gone = ['chairperson-message.div.1',             // initials the new letter page no longer shows
+    ...[1, 2, 3, 4, 5, 6].map(i => `impact.div.${i}`)];   // the states by the map, kept on the Places screen
   check('...and nothing else is hidden without being listed here',
-    HIDDEN.length === slideDupes.length + boardCards.length, `${HIDDEN.length}`);
+    HIDDEN.length === slideDupes.length + boardCards.length + gone.length && gone.every(id => cms.sections.HIDE[id]), `${HIDDEN.length}`);
 
   /* A section whose real content lives on another screen has to say so, with a
      way to get there — otherwise the rows that remain read as "this is all". */
@@ -325,8 +328,8 @@ process.env.ADMIN_PASSWORD = 'admin123';
   // was added or removed — so this number is unchanged by that work, which is
   // the property it exists to guard. If it moves, a field's identity changed,
   // which is the one thing that must never happen silently.
-  check('total field count matches the registry as committed (632)',
-    cms.FIELDS.length === 632, `now ${cms.FIELDS.length}`);
+  check('total field count matches the registry as committed (636)',
+    cms.FIELDS.length === 636, `now ${cms.FIELDS.length}`);
 
   /* ---- 10. the editor is in the same order as the page ------------------- */
 

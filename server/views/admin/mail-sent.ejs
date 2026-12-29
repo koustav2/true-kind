@@ -1,0 +1,16 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'mailsent'}) %><%- include('../partials/office-style') %>
+<% var names = { sent: 'Sent', failed: 'Not sent', notset: 'Waiting for mail setup' }; %>
+<div class="wrap">
+<h1>Sent emails</h1>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
+<% if (!ready) { %><div class="alert err">The mail account is not set up, so nothing is sent yet. <a href="/portal/admin/mail/setup">Open Mail setup</a></div><% } %>
+<div class="filters"><span class="filters-lbl">Show</span><a href="/portal/admin/mail/sent" class="<%= status ? '' : 'on' %>">All</a><% Object.keys(names).forEach(function (k) { %><a href="?status=<%= k %>" class="<%= status === k ? 'on' : '' %>"><%= names[k] %></a><% }) %></div>
+<% if (!rows.length) { %><p>No emails here yet. One is added for every donation and every new member.</p><% } else { %>
+<div class="card" style="padding:0;overflow-x:auto"><table data-face="1">
+<tr><th>When</th><th>To</th><th>Email</th><th>Result</th><th></th></tr>
+<% rows.forEach(function (r) { %><tr><td><%= r.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></td>
+  <td><%= r.name || '' %><% if (r.email) { %><br><span class="muted"><%= r.email %></span><% } %></td><td><%= r.subject || (kinds[r.kind] || { label: 'Test' }).label %></td>
+  <td style="white-space:normal;max-width:300px"><span class="st <%= r.status %>"><%= names[r.status] %></span><% if (r.status === 'failed' && r.error) { %><br><%= r.error %><% } %></td>
+  <td><% if (kinds[r.kind]) { %><form method="post" action="/portal/admin/mail/sent/<%= r.id %>/again"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= r.status === 'sent' ? 'Send again' : 'Send now' %></button></form><% } %></td></tr><% }) %>
+</table></div><% } %>
+</div></body></html>

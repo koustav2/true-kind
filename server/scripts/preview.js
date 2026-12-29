@@ -10,8 +10,9 @@
    server and have no account. Doing both in one process is the only way to get
    a working portal without installing Postgres or MySQL first.
 
-   NOTHING IS KEPT. Every restart is an empty site: no members, no donations, no
-   gallery photographs. It is for looking at the screens, not for real content.
+   NOTHING IS KEPT. Every restart goes back to the same made-up demo records
+   (scripts/demo-data.js). It is for looking at the screens, not for real content.
+   For an empty site instead:  npm run preview -- --empty
    ========================================================================== */
 process.env.DB_DIALECT = 'sqlite';
 process.env.PORT = process.env.PORT || '3000';
@@ -28,13 +29,15 @@ require('../server');
   const bcrypt = require('bcryptjs');
   const { User } = require('../models');
   try {
-    await User.create({
+    const passwordHash = await bcrypt.hash(PASSWORD, 10);
+    const admin = await User.create({
       name: 'Preview admin', email: EMAIL, phone: '0',
       role: 'admin', status: 'active',
-      passwordHash: await bcrypt.hash(PASSWORD, 10)
+      passwordHash
     });
+    if (!process.argv.includes('--empty')) await require('./demo-data')({ admin, passwordHash });
   } catch (e) {
-    console.error('Could not create the preview admin:', e.message);
+    console.error('Could not set up the preview:', e);
     return;
   }
 
@@ -47,6 +50,7 @@ require('../server');
 
    Email            ${EMAIL}
    Password         ${PASSWORD}
+   Demo logins      member@local, manager@local  (same password)
 
    Website content  ${url}/portal/admin/cms
    Gallery photos   ${url}/portal/admin/gallery

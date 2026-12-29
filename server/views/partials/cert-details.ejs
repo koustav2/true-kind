@@ -1,0 +1,26 @@
+<%# Position, department and period on a certificate. All optional.
+    Needs: d (saved details or {}), designations, departments. Optional: issuedOn. %>
+<div class="cd">
+  <div><label for="cd-des">Position</label><input id="cd-des" name="designation" list="cd-dl" maxlength="80" autocomplete="off" value="<%= d.designation || '' %>" placeholder="Field Volunteer"><datalist id="cd-dl"><% designations.forEach(x => { %><option value="<%= x %>"></option><% }) %></datalist></div>
+  <div><label for="cd-dep">Department</label><input id="cd-dep" name="department" list="cd-pl" maxlength="80" autocomplete="off" value="<%= d.department || '' %>" placeholder="Health &amp; Safety"><datalist id="cd-pl"><% departments.forEach(x => { %><option value="<%= x %>"></option><% }) %></datalist></div>
+  <div><label for="cd-s">Start date</label><input id="cd-s" name="startOn" type="date" value="<%= d.startOn || '' %>"></div>
+  <div><label for="cd-e">End date</label><input id="cd-e" name="endOn" type="date" value="<%= d.endOn || '' %>"></div>
+  <div><label for="cd-l">Duration</label><input id="cd-l" name="duration" maxlength="40" value="<%= d.duration || '' %>" placeholder="Filled in from the dates"></div>
+  <div><label for="cd-i">Date of issue</label><input id="cd-i" name="issuedOn" type="date" value="<%= typeof issuedOn !== 'undefined' && issuedOn ? issuedOn : '' %>"></div>
+</div>
+<style>.cd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 16px}</style>
+<script>
+(function () {
+  var g = function (i) { return document.getElementById(i); }, a = g('cd-s'), b = g('cd-e'), out = g('cd-l');
+  var many = function (n, w) { return n + ' ' + w + (n > 1 ? 's' : ''); };
+  function work() {
+    b.min = a.value; if (!a.value || !b.value || b.value < a.value) return;
+    var s = new Date(a.value + 'T00:00:00Z'), n = new Date(b.value + 'T00:00:00Z'), days = Math.round((n - s) / 864e5) + 1;
+    n.setUTCDate(n.getUTCDate() + 1);
+    var m = (n.getUTCFullYear() - s.getUTCFullYear()) * 12 + n.getUTCMonth() - s.getUTCMonth();
+    var long = function (x) { return [x >= 12 ? many(Math.floor(x / 12), 'year') : '', x % 12 ? many(x % 12, 'month') : ''].filter(Boolean).join(' '); };
+    out.value = m >= 1 && n.getUTCDate() === s.getUTCDate() ? long(m) : days >= 60 ? long(Math.max(1, Math.round(days / 30.44))) : days % 7 ? many(days, 'day') : many(days / 7, 'week');
+  }
+  a.addEventListener('change', work); b.addEventListener('change', work);
+})();
+</script>

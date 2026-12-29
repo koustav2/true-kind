@@ -17,7 +17,7 @@
 </p>
 
 <div class="card" style="padding:0;overflow-x:auto">
-<table>
+<table data-face="0">
 <tr><th>Name</th><th>Contact</th><th>Deactivated</th><th>Note</th><th></th></tr>
 <% if (!blocks.length) { %>
   <tr><td colspan="5" class="muted" style="padding:18px">No accounts are deactivated.</td></tr>
@@ -26,12 +26,12 @@
 <tr>
   <td><b><% if (u) { %><%= u.name %><% } else { %><span class="muted">account #<%= b.userId %> (deleted)</span><% } %></b></td>
   <td><span class="muted" style="font-size:.78rem"><%= u ? u.email : '—' %><% if (u) { %><br><%= u.phone %><% } %></span></td>
-  <td><%= b.blockedAt ? b.blockedAt.toDateString() : '—' %></td>
+  <td><%= b.blockedAt ? onDay(b.blockedAt) : '—' %></td>
   <td><%= b.note || '—' %></td>
   <td>
     <% if (u) { %>
       <form method="post" action="/portal/admin/members/<%= u.id %>/access"
-            onsubmit="return confirm('Reinstate <%= u.name %>? They will be able to sign in again.')">
+            data-ask="Reinstate <%= u.name %>? They will be able to sign in again." onsubmit="return confirm(this.dataset.ask)">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="action" value="unblock">
         <button class="btn btn-ghost btn-sm" type="submit">Reinstate</button>

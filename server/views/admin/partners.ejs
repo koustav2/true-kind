@@ -1,0 +1,54 @@
+<%- include('../partials/head') %><%- include('../partials/nav', { active: 'partners' }) %><%- include('../partials/office-style') %>
+<style>
+.pt-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);gap:36px;align-items:start}
+.pt-logo{flex:none;display:grid;place-items:center;width:132px;height:76px;padding:8px;border:1px solid var(--rule);border-radius:12px;background:#fff;text-align:center;font-weight:600;font-size:.86rem;line-height:1.25;overflow:hidden}
+.pt-logo img{max-width:100%;max-height:60px;object-fit:contain}
+.of-list>li>.pt-say{flex:1 1 130px;min-width:0}.of-list>li>div.pt-logo:first-child{flex:0 0 132px}
+.off .pt-logo,.off .pt-say{opacity:.55}
+.pt-acts{display:flex;flex-wrap:wrap;gap:6px}
+.pt-check{display:flex;gap:10px;align-items:center;margin:16px 0 0;font-weight:500}.pt-check input{width:auto;margin:0}
+.pt-see{width:100%;height:120px;margin:0 0 12px}.pt-see img{max-height:100px}
+@media(max-width:1100px){.pt-two{grid-template-columns:minmax(0,1fr)}.pt-form{order:-1}}
+</style>
+<div class="wrap">
+<h1 style="margin-bottom:6px">Partners</h1>
+<p class="of-lead">The running row of logos called “Our Partners in Change” on the <a href="/#partners" target="_blank" rel="noopener">home page</a>. The section shows by itself as soon as there is one partner here. The heading and text are edited in <a href="/portal/admin/cms/page/index">Home page</a>.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="status"><%= notice.text %></div><% } %>
+<div class="pt-two">
+  <div id="list"><% if (!partners.length) { %><p>No partners yet. Add the first one with the form.</p><% } %>
+  <ul class="of-list"><% partners.forEach(function (p, i) { %><li class="<%= p.visible ? '' : 'off' %>"><div class="pt-logo"><% if (p.photoUrl) { %><img src="<%= p.photoUrl %>" alt=""><% } else { %><%= p.name %><% } %></div>
+    <div class="pt-say"><b><%= p.name %></b><small><%= kinds[p.kind] || kinds.partner %><%= p.visible ? '' : ', not shown on the website' %></small></div>
+    <div class="pt-acts">
+      <% ['up', 'down'].forEach(function (w) { if (w === 'up' ? i : i < partners.length - 1) { %><form method="post" action="/portal/admin/partners/<%= p.id %>/<%= w %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Move <%= p.name %> <%= w %>"><%= w === 'up' ? 'Up' : 'Down' %></button></form><% } }) %>
+      <button class="btn btn-ghost btn-sm" type="button" data-p="<%= JSON.stringify({ id: p.id, name: p.name, kind: p.kind, url: p.url || '', photo: p.photoUrl || '', visible: p.visible }) %>">Edit</button>
+      <form method="post" action="/portal/admin/partners/<%= p.id %>/delete" data-ask="Remove <%= p.name %>?" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form>
+    </div></li><% }) %></ul></div>
+  <form method="post" action="/portal/admin/partners?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="card pt-form" id="ptForm">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id">
+    <h3 style="margin-top:0" id="ptHead">Add a partner</h3>
+    <label for="ptName">Name of the organisation *</label><input id="ptName" name="name" required maxlength="120">
+    <p class="of-label" style="margin:16px 0 8px">Type</p>
+    <div class="of-swap" role="radiogroup" aria-label="Type"><% Object.keys(kinds).forEach(function (k, i) { %><label><input type="radio" name="kind" value="<%= k %>"<%= i ? '' : ' checked' %>><span><%= kinds[k] %></span></label><% }) %></div>
+    <label for="ptPhoto">Logo</label><div class="pt-logo pt-see" id="ptSee" hidden><img alt=""></div>
+    <input id="ptPhoto" type="file" name="photo" accept="image/*"><p class="of-hint">PNG with a clear or white background looks best, up to 6 MB. Without a logo the name is shown.</p>
+    <label class="pt-check" id="ptDrop" hidden><input type="checkbox" name="removePhoto"> Remove the logo and show the name</label>
+    <label for="ptUrl">Website (if you want)</label><input id="ptUrl" name="url" maxlength="500" inputmode="url" placeholder="www.example.org">
+    <label class="pt-check"><input type="checkbox" name="visible" checked> Show on the website</label>
+    <div class="of-acts"><button class="btn btn-purple" type="submit" id="ptGo">Add this partner</button><button class="btn btn-ghost" type="button" id="ptNew" hidden>Cancel</button></div>
+  </form>
+</div></div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); }, form = $('ptForm'), f = form.elements, pic = $('ptSee').firstChild, was = '';
+  function see(src) { $('ptSee').hidden = !src; if (src) pic.src = src; else pic.removeAttribute('src'); }
+  function open(p) {
+    form.reset(); f.id.value = p ? p.id : ''; was = p ? p.photo : ''; see(was); $('ptDrop').hidden = !was;
+    if (p) { f.name.value = p.name; f.kind.value = p.kind; f.url.value = p.url; f.visible.checked = p.visible; }
+    $('ptHead').textContent = p ? 'Edit ' + p.name : 'Add a partner'; $('ptGo').textContent = p ? 'Save changes' : 'Add this partner'; $('ptNew').hidden = !p;
+    if (p) { form.scrollIntoView({ block: 'nearest' }); f.name.focus({ preventScroll: true }); }
+  }
+  f.photo.addEventListener('change', function () { see(this.files[0] ? URL.createObjectURL(this.files[0]) : was); });
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (b) open(JSON.parse(b.dataset.p)); });
+  $('ptNew').onclick = function () { open(null); };
+})();
+</script></body></html>

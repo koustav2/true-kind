@@ -218,6 +218,17 @@ const CertificateStyle = sequelize.define('CertificateStyle', {
   template: { type: DataTypes.STRING, defaultValue: 'navy' }   // navy | purple | green
 });
 
+/* The position, department and period printed on one issued certificate. Its own
+   table for the same reason as CertificateStyle. See utils/certificates.js. */
+const CertificateDetail = sequelize.define('CertificateDetail', {
+  issueId:     { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  designation: DataTypes.STRING(80),
+  department:  DataTypes.STRING(80),
+  startOn:     DataTypes.DATEONLY,
+  endOn:       DataTypes.DATEONLY,
+  duration:    DataTypes.STRING(40)
+});
+
 /* ---------------------------------------------------------------------------
    Visitor certificates.
 
@@ -304,6 +315,14 @@ const AppointmentLetter = sequelize.define('AppointmentLetter', {
   issuedBy:   { type: DataTypes.INTEGER }
 });
 
+/* The subject line a letter was issued under ("Appointment as Trustee").
+   Its own table because AppointmentLetters is live and sync() cannot add a
+   column to it. No row means an older letter, which prints its old wording. */
+const AppointmentSubject = sequelize.define('AppointmentSubject', {
+  letterId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  subject:  { type: DataTypes.STRING, allowNull: false }
+});
+
 /* ---------------------------------------------------------------------------
    Donations taken offline.
 
@@ -328,16 +347,9 @@ const OfflineDonation = sequelize.define('OfflineDonation', {
 /* ---------------------------------------------------------------------------
    Notices.
 
-   IMPORTANT: these are shown INSIDE the portal, on the member's dashboard.
-   They are not emailed and not sent by SMS, because this application has no
-   mail sender and no SMS gateway — there is no nodemailer, no SMTP config, no
-   provider credential anywhere in it.
-
-   That constraint is written here because the obvious next request is "send it
-   to everyone", and the honest answer is that it would need a mail provider
-   first. A "Send Notice" screen that quietly only posts to a dashboard, while
-   letting an admin believe it emailed 508 members, is worse than no feature.
-   The screen says so plainly.
+   These are shown INSIDE the portal, on the member's dashboard. Sending the
+   same words by email is a separate thing the administrator chooses on the
+   Notices screen: see MailRun and utils/bulk-mail.js. Nothing goes by SMS.
    --------------------------------------------------------------------------- */
 const Notice = sequelize.define('Notice', {
   _id:   { type: DataTypes.VIRTUAL, get() { return this.id; } },
@@ -566,6 +578,140 @@ const PaymentEvent = sequelize.define('PaymentEvent', {
   receivedAt: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
 });
 
+/* ---------------------------------------------------------------------------
+   Private settings (utils/settings.js), gateway orders, donation links, leads
+   and the mail log. All new tables, because sync() cannot alter a live one.
+   --------------------------------------------------------------------------- */
+const AppSetting = sequelize.define('AppSetting', {
+  key:  { type: DataTypes.STRING, allowNull: false, unique: true },
+  data: { type: DataTypes.JSON, defaultValue: {} }
+});
+
+/* What each gateway order was FOR, written down when it is created. A payment
+   coming back only names its order; everything else is read from here, never
+   from the browser. Otherwise a paid ₹1 order could be claimed as a year's
+   membership or somebody's ₹1,00,000 receipt. */
+const PaymentOrder = sequelize.define('PaymentOrder', {
+  orderId: { type: DataTypes.STRING, allowNull: false, unique: true },
+  txnId:   { type: DataTypes.STRING, allowNull: false },
+  type:    { type: DataTypes.STRING, allowNull: false },     // donation | membership
+  plan:    DataTypes.STRING,
+  userId:  DataTypes.INTEGER,
+  amount:  DataTypes.INTEGER,                                // paise
+  doneAt:  DataTypes.DATE
+});
+
+const DonationLink = sequelize.define('DonationLink', {
+  code:     { type: DataTypes.STRING, allowNull: false, unique: true },
+  title:    { type: DataTypes.STRING, allowNull: false },
+  message:  DataTypes.STRING(400),
+  amount:   DataTypes.INTEGER,                               // paise; null = the donor decides
+  category: DataTypes.STRING,                                // null = the donor decides
+  lastDay:  DataTypes.DATEONLY,
+  active:   { type: DataTypes.BOOLEAN, defaultValue: true },
+  leadId:   DataTypes.INTEGER,                               // made for one lead
+  createdBy: DataTypes.INTEGER
+});
+
+/* Where a donation came from, and the certificate made for it. */
+const DonationMeta = sequelize.define('DonationMeta', {
+  donationId:    { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  linkId:        DataTypes.INTEGER,
+  leadId:        DataTypes.INTEGER,
+  certificateId: DataTypes.INTEGER                           // VisitorCertificate
+});
+
+const Lead = sequelize.define('Lead', {
+  name:       { type: DataTypes.STRING, allowNull: false },
+  phone:      { type: DataTypes.STRING, allowNull: false },
+  phoneKey:   { type: DataTypes.STRING, allowNull: false },  // last 10 digits, to spot repeats
+  email:      DataTypes.STRING,
+  city:       DataTypes.STRING,
+  source:     { type: DataTypes.STRING, defaultValue: 'manual' },
+  campaign:   DataTypes.STRING,
+  externalId: { type: DataTypes.STRING, unique: true },      // Facebook's own lead number
+  status:     { type: DataTypes.STRING, defaultValue: 'new' },
+  nextCallOn: DataTypes.DATEONLY,                            // Indian date
+  nextCallAt: DataTypes.STRING(5),                           // "16:30", optional
+  promised:   DataTypes.INTEGER,                             // paise
+  assignedTo: DataTypes.INTEGER,
+  calls:      { type: DataTypes.INTEGER, defaultValue: 0 },
+  lastCallAt: DataTypes.DATE
+}, { indexes: [{ fields: ['phoneKey'] }, { fields: ['status'] }] });
+
+const LeadActivity = sequelize.define('LeadActivity', {
+  leadId: { type: DataTypes.INTEGER, allowNull: false },
+  userId: DataTypes.INTEGER,                                 // null = the system
+  kind:   { type: DataTypes.STRING, allowNull: false },      // added | call | note | link | donation
+  text:   DataTypes.TEXT
+}, { indexes: [{ fields: ['leadId'] }] });
+
+/* What was written on WhatsApp, both ways. */
+const WhatsAppMessage = sequelize.define('WhatsAppMessage', {
+  leadId:    { type: DataTypes.INTEGER, allowNull: false },
+  waId:      { type: DataTypes.STRING, unique: true },       // WhatsApp's own message number
+  direction: { type: DataTypes.STRING, allowNull: false },   // in | out
+  text:      DataTypes.TEXT,
+  status:    DataTypes.STRING,                               // sent | delivered | read | failed
+  error:     DataTypes.STRING,
+  userId:    DataTypes.INTEGER,
+  sentAt:    { type: DataTypes.DATE, allowNull: false }
+}, { indexes: [{ fields: ['leadId'] }] });
+
+/* One row per letter the system tried to send, including the ones it could not. */
+const MailLog = sequelize.define('MailLog', {
+  kind:    { type: DataTypes.STRING, allowNull: false },     // donation | welcome | certificate | notice | test
+  refId:   DataTypes.INTEGER,                                // the record it is about; for a notice, the MailRun
+  email:   DataTypes.STRING,
+  name:    DataTypes.STRING,
+  subject: DataTypes.STRING,
+  status:  { type: DataTypes.STRING, allowNull: false },     // sent | failed | notset
+  error:   DataTypes.STRING(400)
+});
+
+/* CSR and partner organisations: the running row of logos on the home page. */
+const Partner = sequelize.define('Partner', {
+  name:      { type: DataTypes.STRING, allowNull: false },
+  kind:      { type: DataTypes.STRING, defaultValue: 'partner' },   // csr | partner
+  url:       DataTypes.STRING(500),
+  photoUrl:  DataTypes.STRING,
+  photoFile: DataTypes.STRING,
+  sortOrder: { type: DataTypes.INTEGER, defaultValue: 0 },
+  visible:   { type: DataTypes.BOOLEAN, defaultValue: true }
+});
+
+/* Where we work: the pins on the map of India on the Impact page. */
+const Place = sequelize.define('Place', {
+  name:      { type: DataTypes.STRING, allowNull: false },
+  note:      DataTypes.STRING,                               // "registered office"
+  lat:       { type: DataTypes.DOUBLE, allowNull: false },
+  lon:       { type: DataTypes.DOUBLE, allowNull: false },
+  main:      { type: DataTypes.BOOLEAN, defaultValue: false },
+  visible:   { type: DataTypes.BOOLEAN, defaultValue: true }
+});
+
+/* One email to many people. `people` is the list as it was when Send was
+   pressed: [{ email, name }]. What happened to each is in MailLog. */
+const MailRun = sequelize.define('MailRun', {
+  subject: { type: DataTypes.STRING, allowNull: false },
+  message: { type: DataTypes.TEXT, allowNull: false },
+  groups:  { type: DataTypes.STRING, allowNull: false },     // donors members guests
+  people:  { type: DataTypes.JSON, allowNull: false },
+  total:   { type: DataTypes.INTEGER, allowNull: false },
+  sent:    { type: DataTypes.INTEGER, defaultValue: 0 },
+  failed:  { type: DataTypes.INTEGER, defaultValue: 0 },
+  status:  { type: DataTypes.STRING, allowNull: false },     // sending | stopped | done
+  note:    DataTypes.STRING(500),
+  beat:    DataTypes.DATE,                                   // last sign of life while sending
+  worker:  DataTypes.STRING,                                 // which sender owns the run
+  createdBy: DataTypes.INTEGER
+});
+
+/* People who pressed "Stop these emails". Receipts and letters still reach them. */
+const MailStop = sequelize.define('MailStop', {
+  email: { type: DataTypes.STRING, allowNull: false, unique: true }
+});
+
 // Associations
 Donation.belongsTo(User, { as: 'user', foreignKey: 'userId' });
 User.hasMany(Donation, { as: 'donations', foreignKey: 'userId' });
@@ -583,6 +729,7 @@ module.exports = {
   sequelize, User, Donation, Certificate, CertificateIssue, SiteContent, FormConfig,
   Volunteer, Enquiry, MediaAsset, UserAccess, VolunteerLogin, CertificateFile,
   BoardMember, MembershipPayment, IdCardProfile, Revocation, VerificationScan,
-  CertificateStyle, VisitorCertificate, OfflineDonation, Notice, ManagerAccess,
-  AppointmentLetter, PressItem, GalleryItem, PaymentEvent
+  CertificateStyle, CertificateDetail, VisitorCertificate, OfflineDonation, Notice, ManagerAccess,
+  AppointmentLetter, AppointmentSubject, PressItem, GalleryItem, PaymentEvent,
+  AppSetting, PaymentOrder, DonationLink, DonationMeta, Lead, LeadActivity, WhatsAppMessage, MailLog, MailRun, MailStop, Place, Partner
 };

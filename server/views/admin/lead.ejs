@@ -1,0 +1,109 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadsnow'}) %><%- include('../partials/lead-style') %>
+<%
+  var hid = function () { return '<input type="hidden" name="_csrf" value="' + csrfToken + '">' + (who ? '<input type="hidden" name="who" value="me">' : ''); };
+  var act = '/portal/admin/leads/' + lead.id, by = function (i) { var p = people.find(function (x) { return x.id === i; }); return p ? p.name : 'By itself'; };
+  var link = links[0], url = link && linkUrl(link), rs = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
+  var waTo = 'https://wa.me/' + L.wa(lead.phone) + '?text=', waWords = JSON.stringify(Object.fromEntries(langs.map(function (g) { return [g.key, g.whatsapp]; }))), text = langs[0].whatsapp, phone = !!lead.phone;
+  var says = { added: 'Added.', again: 'This person was already here, so no second entry was made.', saved: 'Saved.', link: 'The donation link is ready. Send it below.', wa: 'Sent on WhatsApp.' };
+  var kinds = { added: 'Added', call: 'Call', note: 'Note', link: 'Link', donation: 'Donation' };
+%>
+<style>
+.ld-top{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:center;padding:22px 24px;border-radius:18px;margin-bottom:22px;color:#fff;background:linear-gradient(110deg,var(--flow))}
+.ld-top .ld-av{width:64px;height:64px;font-size:1.6rem;border:3px solid rgba(255,255,255,.7)}
+.ld-top .t{flex:1 1 280px;min-width:0}.ld-top h1{margin:0 0 8px;color:#fff}.ld-top a:not(.btn){color:#fff}
+.ld-facts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:0}
+.ld-call{display:flex;flex-wrap:wrap;gap:10px}.ld-call .btn{font-size:1.05rem;padding:15px 24px}.ld-call .ico{width:22px;height:22px}
+.ld-call .c1{background:#fff;color:#4a2a78;border-color:#fff}.ld-call .c1:hover{background:#ece2f8;color:#4a2a78}
+.ld-call .btn-wa{background:#fff;border-color:#fff;color:#0f6b34}.ld-call .btn-wa:hover{background:#dff5e3}
+.ld-call .btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ld-words{white-space:pre-line;margin-top:14px;padding:18px 20px;border-radius:14px;background:var(--tint);line-height:1.7;font-size:1.02rem}
+.ld-log{list-style:none;margin:0;padding:0 0 0 22px;border-left:2px solid #dccbf1}.ld-log li{position:relative;padding:0 0 16px;white-space:pre-line}
+.ld-log li::before{content:"";position:absolute;left:-29px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--purple);box-shadow:0 0 0 3px #fff}
+.ld-log small{display:block;color:var(--text-soft);font-size:.9rem}
+.ld-only[hidden]{display:none}
+.wa-chat{display:grid;gap:8px;max-height:420px;overflow-y:auto;padding:14px;border-radius:14px;background:#eef4ea}
+.wa-chat p{justify-self:start;max-width:85%;margin:0;padding:9px 13px;border-radius:4px 14px 14px;background:#fff;white-space:pre-line;overflow-wrap:anywhere}
+.wa-chat p.out{justify-self:end;border-radius:14px 4px 14px 14px;background:#d3f3c8}.wa-chat small{display:block;margin-top:3px;font-size:.82rem;color:#4b5a45}.wa-chat p.failed{outline:2px solid #c22437}
+</style>
+<div class="wrap">
+<p style="margin:0 0 12px"><a href="/portal/admin/leads<%= who ? '?who=me' : '' %>">Back to calls to make</a></p>
+<% if (says[m]) { %><div class="alert ok"><%= says[m] %></div><% } else if (m) { %><div class="alert err"><%= m === 'amount' ? 'The amount must be between ₹1 and ₹10,00,000. No link was made.' : 'Choose what happened on the call. Nothing was saved.' %></div><% } %>
+<div class="ld-top">
+  <span class="ld-av src-<%= lead.source %>" aria-hidden="true"><%= lead.name.trim().charAt(0).toUpperCase() %></span>
+  <div class="t"><h1><%= lead.name %></h1><p class="ld-facts"><span class="st <%= lead.status %>"><%= L.STATUSES[lead.status] %></span>
+    <span><%= L.SOURCES[lead.source] %><%= lead.campaign ? ': ' + lead.campaign : '' %></span><% if (lead.city) { %><span><%= lead.city %></span><% } %><% if (lead.email) { %><a href="mailto:<%= lead.email %>"><%= lead.email %></a><% } %><% if (lead.promised) { %><strong>Promised <%= rs(lead.promised) %></strong><% } %><span>Called <%= lead.calls %> <%= lead.calls === 1 ? 'time' : 'times' %></span></p></div>
+  <div class="ld-call"><% if (phone) { %><a class="btn c1 of-go" id="ldCall" href="tel:<%= lead.phone %>"><%- include('../partials/icon', { name: 'phone' }) %> Call <%= lead.phone %></a>
+    <a class="btn btn-wa" data-wa="<%= waTo %>" data-words="<%= waWords %>" href="<%= waTo + encodeURIComponent(text) %>" target="_blank" rel="noopener">WhatsApp</a><% } else { %><a class="btn c1" href="mailto:<%= lead.email %>">Write an email</a><% } %></div>
+</div>
+<div class="ld-cols main">
+<div>
+<form method="post" action="<%= act %>/call" id="ldForm" class="ld-card"><%- hid() %>
+  <div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'phone' }) %></span><h2>What happened on the call?</h2></div>
+  <div class="of-swap" role="radiogroup" aria-label="Result of the call"><% Object.keys(L.OUTCOMES).forEach(function (k) { %><label><input type="radio" name="outcome" value="<%= k %>" required><span><%= L.OUTCOMES[k] %></span></label><% }) %></div>
+  <div class="ld-only" data-for="spoke"><p class="of-label" style="margin:22px 0 8px">How does this person stand now?</p>
+    <div class="of-swap" role="radiogroup" aria-label="New status"><% ['interested', 'promised', 'donated', 'callback', 'notinterested'].forEach(function (k) { %><label><input type="radio" name="status" value="<%= k %>"<%= lead.status === k ? ' checked' : '' %>><span><%= L.STATUSES[k] %></span></label><% }) %></div>
+    <div class="ld-only" data-for="promised"><label for="d-amt" class="of-label">Promised amount in ₹</label><input id="d-amt" name="promised" type="number" min="1" step="1" style="max-width:220px"></div></div>
+  <div class="ld-only" data-for="next"><p class="of-label" style="margin:22px 0 8px">Call again</p>
+    <div class="of-acts" style="margin:0"><input name="nextCallOn" id="d-on" type="date" aria-label="Date" min="<%= L.today() %>" value="<%= L.today(1) %>" style="width:auto"><input name="nextCallAt" type="time" aria-label="Time, if agreed" style="width:auto">
+      <% [['Tomorrow', 1], ['In 3 days', 3], ['In a week', 7]].forEach(function (d) { %><button type="button" class="btn btn-ghost btn-sm" data-day="<%= L.today(d[1]) %>"><%= d[0] %></button><% }) %></div></div>
+  <label for="d-note" class="of-label" style="margin-top:22px">Note</label><textarea id="d-note" name="note" rows="3" maxlength="1500" placeholder="What did they say?"></textarea>
+  <div class="of-acts"><button class="btn btn-purple" name="then" value="next">Save and open the next call</button><button class="btn btn-ghost" name="then" value="stay">Save</button></div>
+</form>
+
+<section class="ld-card">
+<div class="ld-cap" style="--c:#c22437"><span class="sq"><%- include('../partials/icon', { name: 'heart' }) %></span><h2>Donation link</h2></div>
+<% if (link) { %>
+  <div class="of-copy"><input id="ldUrl" readonly aria-label="Donation link" value="<%= url %>"><button type="button" class="btn btn-ghost btn-sm" data-copy="#ldUrl">Copy</button></div>
+  <p class="of-hint"><%= link.amount ? 'For ' + rs(link.amount) + '.' : 'The donor decides the amount.' %> When it is paid, this lead changes to Donated and the receipt goes out by email.</p>
+  <% if (phone) { %><div class="of-acts" style="margin-top:12px"><a class="btn btn-wa" data-wa="<%= waTo %>" data-words="<%= waWords %>" href="<%= waTo + encodeURIComponent(text) %>" target="_blank" rel="noopener">Send on WhatsApp</a></div><% } %>
+<% } %>
+<form method="post" action="<%= act %>/link" class="of-acts"><%- hid() %><input name="amount" type="number" min="1" max="1000000" step="1" aria-label="Amount in rupees, if agreed" placeholder="Amount in ₹, if agreed" style="width:230px"><button class="btn btn-ghost" type="submit"><%= link ? 'Make another link' : 'Make a donation link' %></button></form>
+</section>
+</div>
+<div>
+  <section class="ld-card"><div class="ld-cap" style="--c:#3b7a00"><span class="sq"><%- include('../partials/icon', { name: 'bell' }) %></span><h2>What to say</h2></div>
+  <div class="ld-lang" role="group" aria-label="Language"><% langs.forEach(function (g) { %><button type="button" data-lang-set="<%= g.key %>" lang="<%= g.key %>" aria-pressed="<%= g.key === 'en' %>"><%= g.label %></button><% }) %></div>
+  <% langs.forEach(function (g) { %><div class="ld-words" data-lang="<%= g.key %>" lang="<%= g.key %>"<%- g.key === 'en' ? '' : ' hidden' %>><%= g.script %></div><% }) %>
+  <p class="of-hint">The WhatsApp message uses the same language.</p></section>
+  <% if (phone && (waReady || chat.length)) { %><section class="ld-card" id="chat"><div class="ld-cap" style="--c:#1a7a3c"><span class="sq"><%- include('../partials/icon', { name: 'letter' }) %></span><h2>WhatsApp messages</h2></div>
+  <% if (waError) { %><div class="alert err">Not sent. <%= waError.problem %></div><% } %>
+  <% if (chat.length) { %><div class="wa-chat" id="waChat" tabindex="0" role="log" aria-label="WhatsApp messages"><% var ticks = { sent: 'sent', delivered: 'arrived', read: 'read', failed: 'did not arrive' }; chat.forEach(function (c) { %><p class="<%= c.direction %> <%= c.status || '' %>"><%= c.text %><small><%= c.sentAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) %><%= c.direction === 'out' ? ', ' + (ticks[c.status] || 'sent') + (c.error ? '. ' + c.error : '') : '' %></small></p><% }) %></div><% } else { %><p class="of-hint">Nothing has been written yet.</p><% } %>
+  <% if (waReady && waOpen) { %><form method="post" action="<%= act %>/whatsapp"><%- hid() %><label for="wa-t" class="of-label" style="margin-top:16px">Your answer</label><textarea id="wa-t" name="text" rows="3" maxlength="4000" required><%= waError ? waError.text : '' %></textarea>
+    <p class="of-hint">You can write freely until <%= waOpen.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) %>.</p>
+    <div class="of-acts" style="margin-top:12px"><button class="btn btn-wa" type="submit">Send</button><% if (link) { %><button class="btn btn-ghost" type="button" id="waPut" data-words="<%= waWords %>">Put in the donation message</button><% } %></div></form>
+  <% } else if (waReady && templates.length) { %><form method="post" action="<%= act %>/whatsapp"><%- hid() %><label for="wa-m" class="of-label" style="margin-top:16px">Approved message</label><select id="wa-m" name="template" required><% templates.forEach(function (t) { %><option value="<%= t.name + '|' + t.language %>"><%= t.text.replace(/\{\{[^}]*\}\}/, lead.name).replace(/\s+/g, ' ').slice(0, 90) %></option><% }) %></select>
+    <p class="of-hint">More than 24 hours have passed since this person last wrote, so WhatsApp takes only approved messages.</p>
+    <div class="of-acts" style="margin-top:12px"><button class="btn btn-wa" type="submit">Send</button></div></form>
+  <% } else if (waReady) { %><p class="of-hint" style="margin-top:12px">Free words can be sent only within 24 hours of this person’s last message. Use the WhatsApp button at the top to write from your own phone.</p><% } %></section><% } %>
+  <section class="ld-card"><div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'inbox' }) %></span><h2>Until now</h2></div>
+  <ul class="ld-log"><% log.forEach(function (a) { %><li><small><%= kinds[a.kind] || a.kind %>, <%= a.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %>, <%= by(a.userId) %></small><%= a.text %></li><% }) %></ul></section>
+  <form method="post" action="<%= act %>/update" class="ld-card"><%- hid() %>
+    <div class="ld-cap" style="--c:#4a2a78"><span class="sq"><%- include('../partials/icon', { name: 'people' }) %></span><h2>Change without a call</h2></div>
+    <label for="u-note" class="of-label">Note</label><textarea id="u-note" name="note" rows="2" maxlength="1500"></textarea>
+    <div class="of-form row" style="display:grid;gap:0 18px;grid-template-columns:1fr 1fr"><div><label for="u-st">Status</label><select id="u-st" name="status"><% Object.keys(L.STATUSES).forEach(function (k) { %><option value="<%= k %>"<%= lead.status === k ? ' selected' : '' %>><%= L.STATUSES[k] %></option><% }) %></select></div>
+    <div><label for="u-who">Caller</label><select id="u-who" name="assignedTo"><option value="">Nobody yet</option><% callers.forEach(function (c) { %><option value="<%= c.id %>"<%= lead.assignedTo === c.id ? ' selected' : '' %>><%= c.name %></option><% }) %></select></div></div>
+    <div class="of-acts"><button class="btn btn-ghost" type="submit">Save</button></div>
+  </form>
+</div>
+</div>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('ldForm'), open = ['interested', 'promised', 'callback'];
+  function val(n) { var e = f.querySelector('[name=' + n + ']:checked'); return e ? e.value : ''; }
+  function draw() {
+    var o = val('outcome'), s = val('status');
+    var show = { spoke: o === 'spoke', promised: s === 'promised', next: o && o !== 'wrong' && (o !== 'spoke' || !s || open.indexOf(s) > -1) };
+    f.querySelectorAll('.ld-only').forEach(function (d) { d.hidden = !show[d.getAttribute('data-for')]; });
+  }
+  f.addEventListener('change', draw); draw();
+  f.addEventListener('click', function (e) { var d = e.target.getAttribute('data-day'); if (d) document.getElementById('d-on').value = d; });
+  var chat = document.getElementById('waChat'), put = document.getElementById('waPut'); if (chat) chat.scrollTop = chat.scrollHeight;
+  if (put) put.addEventListener('click', function () { var on = document.querySelector('[data-lang-set][aria-pressed=true]'); document.getElementById('wa-t').value = JSON.parse(put.dataset.words)[on ? on.dataset.langSet : 'en']; });
+  /* A half-written note must not be lost by pressing Back. */
+  var dirty = false; f.addEventListener('input', function () { dirty = true; });
+  document.querySelectorAll('form').forEach(function (x) { x.addEventListener('submit', function () { dirty = false; }); });
+  window.addEventListener('beforeunload', function (e) { if (dirty && !(document.activeElement && document.activeElement.protocol === 'tel:')) e.preventDefault(); });
+})();
+</script>
+</body></html>

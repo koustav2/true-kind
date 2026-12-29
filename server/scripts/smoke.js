@@ -104,7 +104,7 @@ process.env.ADMIN_PASSWORD = 'admin123';
   check('membership verify succeeds', (await r.text()).includes('Membership active'));
   r = await call('GET', '/portal/member/card');
   const cardHtml = await r.text();
-  check('card shows QR + barcode + serial', cardHtml.includes('data:image/png;base64') && /TKF-M-\d{4}-/.test(cardHtml));
+  check('card shows a QR and the serial, and no barcode', !/barcode/i.test(cardHtml) && cardHtml.includes('data:image/png;base64') && /TKF-M-\d{4}-/.test(cardHtml));
   r = await call('GET', '/portal/member/card/pdf');
   check('card PDF', r.headers.get('content-type') === 'application/pdf');
 

@@ -46,9 +46,9 @@ or membership row.
 
 ## What's implemented
 **Member** — signup/signin · "verify your membership" → pay ₹100/month or
-₹1,000/year (annual recommended) → member ID + card with QR + barcode + serial
+₹1,000/year (annual recommended) → member ID + card with QR + serial
 (HTML + PDF) · add donation → pay · donation list → per-donation certificate ·
-receipts with QR/barcode/serial (HTML + PDF) · edit profile.
+receipts with QR/serial (HTML + PDF) · edit profile.
 
 **Admin** (same signin) — dashboard counts · member list (Active / Guest tabs) ·
 certificates: create, open one to see holders, issue to a member (unique serial)

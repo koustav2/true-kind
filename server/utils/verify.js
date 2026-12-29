@@ -3,8 +3,7 @@
 
    WHAT WAS WRONG
    --------------
-   Every card, certificate and receipt already carried a QR code and a Code128
-   barcode. Both encoded the bare serial string — "TKF-M-2026-1E9EFF" — and
+   Every card, certificate and receipt already carried a QR code. It encoded the bare serial string — "TKF-M-2026-1E9EFF" — and
    nothing anywhere could resolve it. Scanning a membership card with a phone
    produced a line of text. The printed caption underneath said "Verify this
    document by quoting the serial above", which was accurate and also an
@@ -19,10 +18,8 @@
 
    FOUR THINGS WORTH KNOWING, because each is a decision rather than an accident:
 
-   1. The barcode still carries the bare serial. A Code128 scanner at a desk is
-      a keyboard-emulating device; it types what it reads into a field. A URL
-      there is noise. The QR is for phones, the barcode is for scanners, and
-      they carry different payloads on purpose.
+   1. The QR is the only code on a document. The serial is printed beside it for
+      anybody who types it in at /verify.
 
    2. The signature in the URL is ADVISORY, never a gate. `?k=` is a short HMAC
       over the code. It lets the verification page report whether a scanned link
@@ -135,10 +132,23 @@ function origin() {
   return base.replace(/\/+$/, '');
 }
 
-/** The URL to encode in a QR code. */
+/* The address for anything PRINTED (PDFs and their QR codes). On a computer used
+   for trying things out APP_BASE_URL is localhost, which means nothing on paper
+   and does not open on a phone, so the live site is printed instead. */
+function printOrigin() {
+  return /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\])/i.test(origin()) ? CANONICAL : origin();
+}
+const siteName = () => printOrigin().replace(/^https?:\/\//, '');
+
+/** The link that checks a document, on the site that is running now. */
 function verifyUrl(raw) {
+  return checkLink(origin(), raw);
+}
+/** The same link for a printed QR code. */
+const printUrl = raw => checkLink(printOrigin(), raw);
+function checkLink(base, raw) {
   const code = normalise(raw);
-  return `${origin()}/verify/${encodeURIComponent(code)}?k=${tag(code)}`;
+  return `${base}/verify/${encodeURIComponent(code)}?k=${tag(code)}`;
 }
 
 /* One salted hash per address, for the scan log. Salted with the same derived
@@ -162,7 +172,7 @@ async function resolve(models, raw) {
   const info = kindOf(code);
   if (!info) return { code, found: false, status: 'not_found', kind: null };
 
-  const { User, CertificateIssue, Certificate, Donation, MembershipPayment,
+  const { User, CertificateDetail, CertificateIssue, Certificate, Donation, MembershipPayment,
           VisitorCertificate, AppointmentLetter, Revocation } = models;
   const now = new Date();
   const out = { code, kind: info.kind, label: info.label, found: false, status: 'not_found' };
@@ -192,6 +202,7 @@ async function resolve(models, raw) {
         holder: i.user ? i.user.name : null,
         title: i.certificate ? i.certificate.title : null,
         issuedOn: i.issuedAt,
+        details: CertificateDetail ? await CertificateDetail.findOne({ where: { issueId: i.id } }) : null,
         // A certificate does not expire. It is valid until it is revoked.
         status: 'valid'
       });
@@ -274,6 +285,6 @@ async function resolve(models, raw) {
   return out;
 }
 
-module.exports = {
+module.exports = { printUrl, siteName,
   KINDS, normalise, kindOf, tag, checkTag, verifyUrl, hashIp, resolve, origin
 };

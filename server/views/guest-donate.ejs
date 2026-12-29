@@ -29,8 +29,8 @@
 <div class="don-hero">
   <div class="don-hero-in">
     <p class="eyebrow">Donate</p>
-    <h1>Give once. Ask us any time where it went.</h1>
-    <p>Every contribution is assigned to a named programme with a published budget line. You get a receipt with a reference number you can quote back to us.</p>
+    <h1><%= link ? link.title : 'Give once. Ask us any time where it went.' %></h1>
+    <p><% if (link && link.message) { %><%= link.message %><% } else { %>Every contribution is assigned to a named programme with a published budget line. You get a receipt with a reference number you can quote back to us.<% } %></p>
     <ul class="don-trust">
       <li class="on">80G tax deduction eligible</li>
       <li>Reg. No <%= org.regNo %></li>
@@ -41,6 +41,7 @@
 </div>
 
 <div class="don-wrap">
+<% if (payClosed) { %><div class="alert err">Online payment is closed at the moment. You can give by bank transfer: the details are on the <a href="/donate.html#bank">Donate page</a>.</div><% } %>
 <% if (typeof error !== 'undefined' && error) { %>
   <div class="alert err"><%= error %></div>
 <% } %>
@@ -51,12 +52,13 @@
     takes the checks over so it can scroll to the offending field. %>
 <form method="post" action="/portal/pay/donation" class="don-grid" id="donform">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (link) { %><input type="hidden" name="link" value="<%= link.code %>"><% } %>
 
   <div>
     <%# ---- step 1: programme ------------------------------------------- %>
     <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">1</span> Choose a programme</h2>
-      <p class="muted">Pick where this should go, or leave it to us.</p>
+      <h2><span class="don-num" aria-hidden="true">1</span> <%= categories.length > 1 ? 'Choose a programme' : 'Programme' %></h2>
+      <% if (categories.length > 1) { %><p class="muted">Pick where this should go, or leave it to us.</p><% } %>
       <div class="cause-grid">
         <% categories.forEach((c, i) => {
              const checked = preset.category ? c === preset.category : i === 0; %>
@@ -71,8 +73,8 @@
 
     <%# ---- step 2: amount ---------------------------------------------- %>
     <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">2</span> Choose an amount</h2>
-      <p class="muted">Tap a figure or type your own.</p>
+      <h2><span class="don-num" aria-hidden="true">2</span> <%= link && link.amount ? 'Amount' : 'Choose an amount' %></h2>
+      <% if (!(link && link.amount)) { %><p class="muted">Tap a figure or type your own.</p>
       <div class="amt-grid">
         <% presets.forEach(a => { %>
           <button type="button" class="amt-card" data-amt="<%= a %>"
@@ -81,14 +83,14 @@
             <% if (impact[a]) { %><span><%= impact[a] %></span><% } %>
           </button>
         <% }) %>
-      </div>
+      </div><% } %>
       <div class="amt-custom">
         <label for="amount">Amount in ₹ *</label>
         <input type="number" name="amount" id="amount" min="1" step="1" required
                inputmode="numeric" value="<%= preset.amount || '' %>"
-               placeholder="Any amount">
+               placeholder="Any amount"<%= link && link.amount ? ' readonly' : '' %>>
       </div>
-      <p class="amt-note">Cost figures above are indicative — they are how these programmes are currently budgeted, not a claim about where one particular donation ends up.</p>
+      <% if (!(link && link.amount)) { %><p class="amt-note">Cost figures above are indicative — they are how these programmes are currently budgeted, not a claim about where one particular donation ends up.</p><% } %>
     </section>
 
     <%# ---- step 3: donor details --------------------------------------- %>

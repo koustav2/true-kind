@@ -1,0 +1,52 @@
+<style>
+body:has(>.side) .ed-wrap{max-width:1800px;padding:26px 24px 60px}
+.ed-head h1{margin-bottom:4px}.ed-head p{margin:0 0 14px}
+.ed-wrap .cms-side{position:static;flex-direction:row;gap:4px;flex-wrap:wrap}
+@media(max-width:720px){.ed-wrap .cms-side{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+.ed-wrap .cms-side a{flex:none;font-size:.92rem;min-height:40px}
+.ed-wrap .cms-side a.on{background:var(--purple-deep)}.ed-wrap .cms-side .n{font:400 .8rem 'Work Sans',sans-serif;opacity:.75}
+.ed-bar{position:sticky;top:68px;z-index:12;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;margin-bottom:18px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.ed-acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.ed-seg{display:flex;padding:3px;border-radius:11px;background:var(--tint)}
+.ed-seg button{min-height:40px;padding:8px 18px;border:0;border-radius:9px;background:none;font:600 .95rem 'Work Sans',sans-serif;color:var(--ink);cursor:pointer}
+.ed-seg button[aria-pressed=true]{background:var(--purple-deep);color:#fff}
+.ed-pub{background:#3b7a00;color:#fff}.ed-pub:hover{background:#2f6200}.ed-bar button:disabled{opacity:.45;cursor:default}
+#edBig[aria-pressed=true]{border-color:var(--purple);color:var(--purple)}
+.ed-on .ed-grid{display:grid;gap:20px;align-items:start;grid-template-columns:236px minmax(0,1fr) 330px}
+.ed-grid h2{font-size:1.15rem!important;margin:0 0 10px}
+.ed-on .ed-list,.ed-on .ed-stage,.ed-on .ed-fields{position:sticky;top:148px;max-height:calc(100vh - 164px)}
+.ed-on .ed-list,.ed-on .ed-fields{overflow-y:auto;padding:3px}
+#edItems{list-style:none;margin:0;padding:0}
+#edItems li{display:flex;align-items:center;border-radius:10px;margin-bottom:3px}
+#edItems button{border:0;background:none;cursor:pointer;color:var(--ink)}
+.ed-pick{flex:1;min-height:44px;padding:8px 4px 8px 12px;text-align:left;font:500 .95rem/1.25 'Work Sans',sans-serif}
+#edItems .ed-i{width:32px;height:40px;padding:0;display:grid;place-items:center;color:var(--text-soft)}.ed-i .ico{width:18px;height:18px}
+#edItems .ed-i:disabled{opacity:.3;cursor:default}#edItems .ed-i:hover:enabled{color:var(--purple)}
+#edItems li.on{background:var(--tint)}#edItems li.on .ed-pick{font-weight:700;color:var(--purple-deep)}
+#edItems li.off .ed-pick{text-decoration:line-through;color:var(--text-soft)}#edItems li.off [data-eye]{opacity:.45}
+.ed-wrap button:focus-visible{outline:3px solid var(--brand-blue);outline-offset:1px}
+.ed-on .ed-stage{height:calc(100vh - 164px);min-height:380px;padding:12px;border-radius:14px;background:#ded3ea;overflow:hidden}
+#edFrameBox{position:relative;margin:0 auto;height:100%;overflow:hidden;border-radius:8px;background:#fff}
+#edFrame{display:block;border:0;transform-origin:0 0;background:#fff}
+.ed-stage.phone{display:grid;place-items:center}
+.ed-stage.phone #edFrameBox{box-sizing:content-box;margin:0;border:solid #1d1330;border-width:26px 9px 22px;border-radius:34px;box-shadow:0 10px 30px rgba(40,20,70,.35)}
+.ed-on .cms-group{border:0;border-radius:0;margin-bottom:6px;overflow:visible}
+.ed-on .cms-group>summary{padding:10px 0;font-weight:600}.ed-on .cms-group>summary .n{font:400 .82rem 'Work Sans',sans-serif}
+.ed-on .cms-group.only>summary{display:none}.ed-on .cms-body{padding:0;border:0}
+.ed-on .cms-photo-row{grid-template-columns:1fr}
+.ed-on .ed-grid.big{grid-template-columns:260px minmax(0,1fr)}
+.ed-on .ed-grid.big .ed-stage{grid-column:1/-1;order:-1;position:static;height:78vh;max-height:none}
+.ed-on .ed-grid.big :is(.ed-list,.ed-fields){position:static;max-height:none}
+@media(max-width:1250px){
+  .ed-on .ed-grid,.ed-on .ed-grid.big{grid-template-columns:minmax(0,1fr) 320px}
+  .ed-on .ed-list,.ed-on .ed-grid.big .ed-list{grid-column:1/-1;position:static;max-height:none;order:-2}
+  .ed-on .ed-grid.big .ed-fields{grid-column:1/-1}
+  #edItems{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}#edItems li{flex:none;background:var(--tint);margin:0;padding-right:4px}
+  #edItems li.on{box-shadow:inset 0 0 0 2px var(--purple)}.ed-pick{padding-right:12px}
+}
+@media(max-width:760px){
+  .ed-on .ed-grid,.ed-on .ed-grid.big{grid-template-columns:minmax(0,1fr)}
+  .ed-bar{position:static}#edBig{display:none}.ed-acts{margin-left:0}
+  .ed-on .ed-stage,.ed-on .ed-grid.big .ed-stage{position:static;height:62vh}.ed-on .ed-fields{position:static;max-height:none}
+}
+</style>

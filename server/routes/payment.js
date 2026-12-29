@@ -4,7 +4,10 @@ const config = require('../config');
 const razorpay = require('../utils/razorpay');
 const { serial } = require('../utils/codes');
 const membership = require('../utils/membership');
-const { User, Donation, MembershipPayment, PaymentEvent } = require('../models');
+const { Op } = require('sequelize');
+const { User, Donation, MembershipPayment, PaymentEvent, PaymentOrder, DonationLink, DonationMeta } = require('../models');
+const after = require('../utils/after-payment');
+const { today } = require('../utils/leads');
 
 function txn() { return 'TXN' + Date.now() + crypto.randomBytes(3).toString('hex').toUpperCase(); }
 
@@ -20,15 +23,32 @@ function txn() { return 'TXN' + Date.now() + crypto.randomBytes(3).toString('hex
    same payment.
    ========================================================================== */
 
+/* Create the order and write down what it is for. Null once the donor has been
+   told, when payments are closed or the gateway did not answer. */
+async function startOrder(res, { amount, txnId, type, plan, userId }) {
+  let order;
+  try {
+    order = await razorpay.createOrder({ amount, txnId, notes: { type, ...(plan ? { plan } : {}) } });
+  } catch (e) {
+    const closed = razorpay.closed();
+    if (!closed) console.error('Razorpay order failed:', (e && e.error && e.error.description) || (e && e.message));
+    res.status(503).render('error', closed
+      ? { title: 'Online payment is closed', message: 'We cannot take online payments at the moment. Our bank details are on the Donate page of this website.' }
+      : { title: 'Payment could not start', message: 'The payment service did not answer. Nothing was charged. Please try again in a few minutes.' });
+    return null;
+  }
+  await PaymentOrder.create({ orderId: order.orderId, txnId, type, plan: plan || null, userId: userId || null, amount });
+  return order;
+}
+
 router.post('/membership', async (req, res) => {
   if (!req.session.userId) return res.redirect('/portal/signin');
   const plan = config.plans[req.body.plan] ? req.body.plan : 'annual';
   const user = await User.findByPk(req.session.userId);
   const txnId = txn();
-  const order = await razorpay.createOrder({
-    amount: config.plans[plan].amount, txnId,
-    notes: { type: 'membership', plan, userId: String(user.id) }
-  });
+  if (!user) return res.redirect('/portal/signin');
+  const order = await startOrder(res, { amount: config.plans[plan].amount, txnId, type: 'membership', plan, userId: user.id });
+  if (!order) return;
   if (order.mock) {
     return res.redirect(`/portal/pay/mock?txnId=${txnId}&orderId=${order.orderId}&type=membership&plan=${plan}`);
   }
@@ -42,8 +62,11 @@ router.post('/membership', async (req, res) => {
 });
 
 router.post('/donation', async (req, res) => {
-  const { category, amount, ...rest } = req.body;
-  const isMember = !!req.session.userId;
+  const { category, amount, link: code, ...rest } = req.body;
+  const link = typeof code === 'string' && code ? await DonationLink.findOne({ where: { code } }) : null;
+  if (code && !(link && link.active && !(link.lastDay && link.lastDay < today()))) return res.redirect('/give/' + encodeURIComponent(String(code)));
+  /* Staff trying out a link they made fill in the form like any visitor. */
+  const isMember = !!req.session.userId && !(link && req.session.role === 'admin');
 
   /* Server-side validation.
      The form marks these fields required, but `required` is a browser courtesy —
@@ -53,10 +76,11 @@ router.post('/donation', async (req, res) => {
      with a message instead of a bare 400 page. */
   const reject = () => isMember
     ? res.status(400).send('Enter a valid amount (min ₹1).')
-    : res.redirect('/portal/donate?error=invalid');
+    : res.redirect(link ? `/give/${link.code}?error=invalid` : '/portal/donate?error=invalid');
 
   const rupees = parseFloat(amount);
-  const paise = Number.isFinite(rupees) ? Math.round(rupees * 100) : 0;
+  // A link with a set amount charges that amount, whatever the form says.
+  const paise = link && link.amount ? link.amount : Number.isFinite(rupees) ? Math.round(rupees * 100) : 0;
   if (!paise || paise < 100 || paise > 100000000) return reject();
 
   const str = v => String(v == null ? '' : v).trim();
@@ -68,7 +92,7 @@ router.post('/donation', async (req, res) => {
 
   /* The category lands on a receipt and in the admin's reporting, so it is
      matched against the configured list rather than trusted as free text. */
-  const cat = config.donationCategories.includes(category) ? category : 'Where it is needed most';
+  const cat = link && link.category ? link.category : config.donationCategories.includes(category) ? category : 'Where it is needed most';
 
   const txnId = txn();
   const doc = {
@@ -83,9 +107,11 @@ router.post('/donation', async (req, res) => {
     pan: rest.pan, bankName: rest.bankName, branchName: rest.branchName
   };
   for (const k of Object.keys(rest)) if (k.startsWith('x_')) doc.extra[k.slice(2)] = rest[k];
-  await Donation.create(doc);
+  const donation = await Donation.create(doc);
+  if (link) await DonationMeta.create({ donationId: donation.id, linkId: link.id, leadId: link.leadId });
 
-  const order = await razorpay.createOrder({ amount: paise, txnId, notes: { type: 'donation' } });
+  const order = await startOrder(res, { amount: paise, txnId, type: 'donation' });
+  if (!order) return;
   if (order.mock) {
     return res.redirect(`/portal/pay/mock?txnId=${txnId}&orderId=${order.orderId}&type=donation`);
   }
@@ -107,53 +133,51 @@ router.get('/mock', (req, res) => res.render('pay-mock', {
 }));
 
 /* ==========================================================================
-   finalize() — the single place a confirmed payment turns into a receipt or
-   an active membership. Called from both /verify (the browser, right after
-   Checkout.js's handler fires) and /webhook (Razorpay itself). Must be safe
-   to call twice for the same payment:
+   finalize() — the single place a confirmed payment turns into a receipt or an
+   active membership. Called from both /verify (the browser, right after
+   Checkout.js returns) and /webhook (Razorpay itself), often at the same
+   moment, so each kind is CLAIMED with one conditional UPDATE: only the caller
+   whose update changed a row does the work, and only that one sends the email.
 
-     - donation: guarded by `status !== 'paid'` — the existing Donation state.
-     - membership: guarded by looking up a MembershipPayment already carrying
-       this exact `paymentId` as its reference. There is no "pending" row for
-       a membership attempt before it succeeds (see PaymentEvent's comment in
-       models/index.js for why), so the payment id itself is the only thing
-       that can say "this one is already done".
-
-   `userId` has to travel with the call rather than come from req.session,
-   because /webhook has no session at all — it is a server-to-server POST from
-   Razorpay. Both callers source it the same way in spirit: /verify from the
-   still-live browser session, /webhook from the order's notes (set at
-   creation time in the two routes above), so this function never has to care
-   which one is calling.
+   What the payment was for comes from our own PaymentOrder row. Nothing the
+   browser or the payment's notes say about type, plan, person or amount counts.
    ========================================================================== */
-async function finalize({ txnId, paymentId, type, plan, userId }) {
-  if (type === 'membership') {
-    if (!userId) return null;
-    const already = await MembershipPayment.findOne({ where: { reference: paymentId } });
-    const user = await User.findByPk(userId);
+async function finalize({ orderId, paymentId }) {
+  const order = await PaymentOrder.findOne({ where: { orderId: String(orderId || '') } });
+  if (!order) return null;
+  const [mine] = await PaymentOrder.update({ doneAt: new Date() }, { where: { id: order.id, doneAt: null } });
+
+  if (order.type === 'membership') {
+    const user = await User.findByPk(order.userId);
     if (!user) return null;
-    const payment = already || await membership.activate({
-      user, MembershipPayment, plan,
-      amount: config.plans[membership.planKey(plan)].amount,
-      mode: 'online',
-      reference: paymentId
-    });
+    let payment = null;
+    if (mine) {
+      const first = !user.memberId;
+      try {
+        payment = await membership.activate({ user, MembershipPayment, plan: order.plan, amount: order.amount, mode: 'online', reference: paymentId });
+      } catch (e) {
+        await order.update({ doneAt: null });      // let the other caller, or a retry, do it
+        throw e;
+      }
+      if (first) after.later(after.memberJoined(payment));
+    } else {
+      payment = await MembershipPayment.findOne({ where: { reference: paymentId } });
+    }
     return {
       title: 'Membership active', ok: true,
-      message: `Welcome — your membership is active. Member ID ${user.memberId}. Receipt ${payment.receiptNo}.`,
+      message: payment && user.memberId
+        ? `Welcome — your membership is active. Member ID ${user.memberId}. Receipt ${payment.receiptNo}.`
+        : 'Your payment is received. Your membership card is on your member page.',
       cta: { href: '/portal/member/card', label: 'View your membership card' }
     };
   }
 
-  const donation = await Donation.findOne({ where: { txnId } });
+  const [paid] = await Donation.update(
+    { status: 'paid', paidAt: new Date(), gatewayRef: paymentId, receiptNo: serial('TKF-R') },
+    { where: { txnId: order.txnId, status: { [Op.ne]: 'paid' } } });
+  const donation = await Donation.findOne({ where: { txnId: order.txnId } });
   if (!donation) return null;
-  if (donation.status !== 'paid') {
-    donation.status = 'paid';
-    donation.paidAt = new Date();
-    donation.gatewayRef = paymentId;
-    donation.receiptNo = serial('TKF-R');
-    await donation.save();
-  }
+  if (paid) after.later(after.donationPaid(donation));
   return {
     title: 'Thank you', ok: true,
     message: `Donation received — receipt ${donation.receiptNo}.`,
@@ -165,21 +189,21 @@ async function finalize({ txnId, paymentId, type, plan, userId }) {
 /* Reached by the checkout page's JS handler (real gateway) or the mock page's
    "Simulate successful payment" button — a normal, session-bound, CSRF-
    protected POST from the browser. Not a webhook. */
-router.post('/verify', async (req, res) => {
-  const { razorpay_order_id: orderId, razorpay_payment_id: paymentId,
-          razorpay_signature: signature, txnId, type, plan } = req.body;
-  if (!txnId) return res.status(400).render('error', { title: 'Invalid request', message: 'Missing transaction reference.' });
+router.post('/verify', async (req, res, next) => {
+  try {
+    const { razorpay_order_id: orderId, razorpay_payment_id: paymentId, razorpay_signature: signature } = req.body;
+    if (!orderId) return res.status(400).render('error', { title: 'Invalid request', message: 'Missing transaction reference.' });
 
-  if (!razorpay.verifyPayment({ orderId, paymentId, signature })) {
-    return res.render('pay-result', {
-      title: 'Payment failed', ok: false,
-      message: 'We could not verify that payment. No money was captured — try again.'
-    });
-  }
-
-  const result = await finalize({ txnId, paymentId, type, plan, userId: req.session.userId });
-  if (!result) return res.status(404).render('error', { title: 'Not found', message: 'Unknown transaction.' });
-  res.render('pay-result', result);
+    if (!razorpay.verifyPayment({ orderId, paymentId, signature })) {
+      return res.render('pay-result', {
+        title: 'Payment not confirmed', ok: false,
+        message: 'We could not confirm that payment. If money has left your account, contact us with the payment number before trying again.'
+      });
+    }
+    const result = await finalize({ orderId, paymentId });
+    if (!result) return res.status(404).render('error', { title: 'Not found', message: 'Unknown transaction.' });
+    res.render('pay-result', result);
+  } catch (e) { next(e); }
 });
 
 /* Razorpay's server-to-server webhook. Verified by its own HMAC signature
@@ -200,13 +224,15 @@ router.post('/webhook', async (req, res) => {
   const paymentEntity = body.payload && body.payload.payment && body.payload.payment.entity;
   const orderEntity = body.payload && body.payload.order && body.payload.order.entity;
   const notes = (paymentEntity && paymentEntity.notes) || (orderEntity && orderEntity.notes) || {};
-  const txnId = notes.txnId || null;
+  const orderId = (paymentEntity && paymentEntity.order_id) || (orderEntity && orderEntity.id) || null;
+  const order = orderId ? await PaymentOrder.findOne({ where: { orderId } }).catch(() => null) : null;
+  const txnId = order ? order.txnId : notes.txnId || null;
 
   await PaymentEvent.create({
     event: body.event || 'unknown',
     mode: razorpay.mode(),
     txnId,
-    orderId: (paymentEntity && paymentEntity.order_id) || (orderEntity && orderEntity.id) || null,
+    orderId,
     paymentId: paymentEntity ? paymentEntity.id : null,
     amount: (paymentEntity && paymentEntity.amount) || (orderEntity && orderEntity.amount) || null,
     status: (paymentEntity && paymentEntity.status) || (orderEntity && orderEntity.status) || 'other',
@@ -216,13 +242,9 @@ router.post('/webhook', async (req, res) => {
   }).catch(() => {});   // logging must never be why a 200 fails to go back
 
   try {
-    if (txnId && paymentEntity && paymentEntity.status === 'captured') {
-      await finalize({
-        txnId, paymentId: paymentEntity.id,
-        type: notes.type, plan: notes.plan,
-        userId: notes.userId ? Number(notes.userId) : undefined
-      });
-    } else if (txnId && paymentEntity && paymentEntity.status === 'failed') {
+    if (order && paymentEntity && paymentEntity.status === 'captured') {
+      await finalize({ orderId, paymentId: paymentEntity.id });
+    } else if (order && order.type === 'donation' && paymentEntity && paymentEntity.status === 'failed') {
       const donation = await Donation.findOne({ where: { txnId } });
       if (donation && donation.status !== 'paid') {
         donation.status = 'failed';

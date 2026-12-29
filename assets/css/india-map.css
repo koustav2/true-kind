@@ -1,0 +1,14 @@
+/* The dotted map of India: Impact page and the admin's Places screen. */
+.im-map{ position:relative; width:100%; aspect-ratio:1; background:url("../img/india-dots.svg") 50% 50%/100% 100% no-repeat; }
+.im-pin{ position:absolute; width:0; height:0; --pin:#DF3548; --halo:rgba(223,53,72,.18); }
+.im-pin.main{ --pin:#4C9A05; --halo:rgba(76,154,5,.2); z-index:1; }
+.im-pin i{ position:absolute; left:-8px; top:-8px; width:16px; height:16px; box-sizing:border-box; border:3px solid #fff; border-radius:50%; background:var(--pin); box-shadow:0 0 0 7px var(--halo), 0 1px 4px rgba(17,24,39,.3); }
+.im-pin.main i{ left:-10px; top:-10px; width:20px; height:20px; box-shadow:0 0 0 10px var(--halo), 0 1px 4px rgba(17,24,39,.3); }
+.im-pin span{ position:absolute; left:0; top:0; padding:5px 12px; border-radius:100px; background:#fff; box-shadow:0 2px 10px rgba(35,20,70,.18); color:#111827; font-size:.92rem; line-height:1.3; font-weight:600; white-space:nowrap; }
+.im-pin.tight span{ visibility:hidden; z-index:3; }
+.im-pin.tight:hover span{ visibility:visible; }
+.im-pin.now{ --pin:#7D4AB1; --halo:rgba(125,74,177,.28); z-index:2; }
+@media (max-width:600px){
+  .im-pin span{ padding:2px 6px; font-size:.74rem; }
+  .im-pin i{ transform:scale(.62); }
+}

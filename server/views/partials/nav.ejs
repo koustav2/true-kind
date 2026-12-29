@@ -1,179 +1,218 @@
 <%#
-  Admin navigation — two levels, driven by one table.
+  Navigation. Admins and managers get a sidebar; members and signed-out visitors
+  keep the short bar across the top, because four links do not need a sidebar.
 
-  WHY IT IS SHAPED THIS WAY
-  -------------------------
-  This was a single flat row of eighteen links. At eighteen it wrapped onto two
-  lines, every link carried the same visual weight, and nine of them carried a
-  red badge — so nothing stood out, which is the same as nothing being
-  navigable. The bar had stopped being navigation and become a list.
+  The sidebar is drawn from utils/admin-nav.js, which holds the sections, pages,
+  permissions and badges. Sections open and close (<details>, so it works without
+  JavaScript) and the section you are in is always open.
 
-  Now: nine SECTIONS in the bar, and the pages of whichever section you are in
-  on a strip below it. You see where you are and what is next to it, and never
-  more than about nine choices at once.
-
-  ONE TABLE, BOTH ROWS. The NAV array below is the only description of the
-  admin's structure. Both rows, the gating, the badges and the highlighting all
-  read from it, so a new page is one line here and cannot end up in the bar but
-  missing from its section, or gated in one row and open in the other.
-
-  BADGES MEAN "SOMEBODY HAS TO DO SOMETHING".
-  Only three counts qualify: unpaid registrations, new volunteer applications
-  and new enquiries. Everything else navCounts knows — active members, total
-  donations, receipts, users — is a row count, and a red pill on a row count
-  reads as an alarm about nothing. Those appear as a quiet number on the section
-  strip instead, where "how many are there" is the actual question. That single
-  change takes the bar from nine red pills to at most three.
-
-  1. COUNTS. `navCounts` is filled by one middleware in routes/admin.js and is
-     optional everywhere — every reference is guarded, so a view rendered
-     without it (or a count that failed to load) shows the link with no badge
-     rather than throwing. A nav that can 500 the page it is on is not worth a
-     badge.
-
-  2. MANAGERS. A manager is a member row with a grant (middleware/staff.js), so
-     `session.role` is 'member' for them and cannot be used to decide what to
-     show. `isManager` / `managerSections` come from the guard. A manager only
-     sees the sections they actually hold — showing a link that returns "no
-     access" teaches people to distrust the navigation. A section disappears
-     entirely when a manager holds none of its pages, so nobody is ever offered
-     an empty section.
+  A manager is a member row with a grant (middleware/staff.js), so `session.role`
+  is 'member' for them. `isManager` / `managerSections` come from the guard. All
+  of these, and `navCounts`, are optional: the menu must never be able to break
+  the page it is on.
 %>
 <%
-  var counts = (typeof navCounts !== 'undefined' && navCounts) ? navCounts : {};
-  var admin = (typeof isAdmin !== 'undefined') ? isAdmin : (session && session.role === 'admin');
-  var mgrSections = (typeof managerSections !== 'undefined' && managerSections) ? managerSections : [];
+  var admin = (typeof isAdmin !== 'undefined') ? isAdmin : !!(session && session.role === 'admin');
   var manager = (typeof isManager !== 'undefined') ? isManager : false;
   var here = (typeof active !== 'undefined') ? active : '';
-
-  /* gate: true = any signed-in admin or manager
-           'admin' = admins only, never grantable
-           'x' or ['x','y'] = holders of that manager section (admins always) */
-  function may(gate) {
-    if (gate === true) return true;
-    if (gate === 'admin') return admin;
-    if (admin) return true;
-    return [].concat(gate).some(function (g) { return mgrSections.indexOf(g) !== -1; });
-  }
-
-  var A = '/portal/admin';
-  var NAV = [
-    { key: 'dash', label: 'Dashboard', href: A, gate: true },
-
-    { key: 'members', label: 'Members', pages: [
-      { key: 'newmem',      label: 'New memberships',     href: A + '/members?status=guest', gate: 'memberships', alert: 'guests' },
-      { key: 'members',     label: 'Active members',      href: A + '/members',              gate: ['members', 'memberships'], total: 'active' },
-      { key: 'memreceipts', label: 'Membership receipts', href: A + '/membership-receipts',  gate: 'memberships' }
-    ]},
-
-    /* "Documents", not "Certificates". The section held one family of document
-       and was named after it; it now holds two, and appointment letters are not
-       a kind of certificate. Naming a section after its first occupant is how
-       you end up with a letter filed under Certificates. */
-    { key: 'certs', label: 'Documents', pages: [
-      { key: 'certtypes',  label: 'Certificate types',    href: A + '/certificates',          gate: 'certificates' },
-      { key: 'certgen',    label: 'Generate',             href: A + '/certificates/generate', gate: 'certificates' },
-      { key: 'certissued', label: 'Issued register',      href: A + '/certificates/issued',   gate: 'certificates', total: 'certificates' },
-      { key: 'vcerts',     label: 'Visitor certificates', href: A + '/visitor-certificates',  gate: 'certificates' },
-      { key: 'letters',    label: 'Appointment letters',  href: A + '/appointments',          gate: 'letters' }
-    ]},
-
-    { key: 'money', label: 'Donations', pages: [
-      { key: 'don',       label: 'Donations',   href: A + '/donations',       gate: 'donations', total: 'donations' },
-      { key: 'receipts',  label: 'Receipts',    href: A + '/receipts',        gate: 'donations', total: 'receipts' },
-      { key: 'payevents', label: 'Payment log', href: A + '/payment-events',  gate: 'admin',     total: 'paymentEvents' }
-    ]},
-
-    /* Volunteer applications and contact enquiries are both queues of inbound
-       requests from strangers, and both are worked the same way — read it, set a
-       status. They are the only two things in the admin with a genuine unread
-       state, which is why this is where the alert badges live. */
-    { key: 'requests', label: 'Requests', pages: [
-      { key: 'vols', label: 'Volunteers', href: A + '/volunteers', gate: 'volunteers', alert: 'newVolunteers' },
-      { key: 'enq',  label: 'Enquiries',  href: A + '/enquiries',  gate: 'enquiries',  alert: 'newEnquiries' }
-    ]},
-
-    { key: 'notices', label: 'Notices', href: A + '/notices', gate: 'notices', total: 'notices' },
-
-    /* Never grantable — the CMS, the media library and the board are separate
-       routers with no manager entry in the allow table (middleware/staff.js).
-
-       'Text content' used to be listed here — a second, older editor that wrote
-       into the same page elements the real one does, so the two could silently
-       overwrite each other (see server/routes/admin.js). It is gone; the URL
-       still resolves, but redirects here instead of opening a screen that saved
-       into a dead end. */
-    { key: 'website', label: 'Website', pages: [
-      /* 'Photographs' used to sit between these two — every image on the site
-         in one flat list, separate from the text it belongs with. Photographs
-         are edited inside their own section of Pages now, so a section is a
-         whole thing rather than two menus. 'Media' stays: that is the file
-         store you upload into, not a place where anything is placed. */
-      { key: 'cms',     label: 'Pages',        href: A + '/cms',         gate: 'admin' },
-      { key: 'media',   label: 'Media',        href: A + '/cms/media',   gate: 'admin' },
-      { key: 'board',   label: 'Board',        href: A + '/board',       gate: 'admin' },
-      { key: 'press',   label: 'Press',        href: A + '/press',       gate: 'admin' },
-      { key: 'gallery', label: 'Gallery',      href: A + '/gallery',     gate: 'admin' },
-      { key: 'form',    label: 'Form fields',  href: A + '/form',        gate: 'admin' }
-    ]},
-
-    /* Accounts and who may do what. Blocked sits here rather than under Members
-       because blocking is an access decision, not a membership one. */
-    { key: 'users', label: 'Users', pages: [
-      { key: 'users',    label: 'All users', href: A + '/users',    gate: 'admin', total: 'users' },
-      { key: 'blocked',  label: 'Blocked',   href: A + '/blocked',  gate: 'admin', total: 'blocked' },
-      { key: 'managers', label: 'Managers',  href: A + '/managers', gate: 'admin', total: 'managers' }
-    ]},
-
-    { key: 'reports', label: 'Reports', pages: [
-      { key: 'reports', label: 'Downloads',        href: A + '/reports',           gate: 'reports' },
-      { key: 'verify',  label: 'Verification log', href: A + '/verification-log',  gate: 'verification' }
-    ]}
-  ];
-
-  /* Resolve once: which sections are visible, which pages within them, which
-     section we are in. Doing this before any markup means the strip below can
-     never disagree with the bar above it. */
-  var sections = [];
-  var current = null;
-  NAV.forEach(function (s) {
-    var pages = (s.pages || []).filter(function (p) { return may(p.gate); });
-    if (s.pages ? !pages.length : !may(s.gate)) return;      // nothing to show
-    var alerts = pages.reduce(function (n, p) { return n + (p.alert ? (counts[p.alert] || 0) : 0); }, 0);
-    var mine = s.key === here || pages.some(function (p) { return p.key === here; });
-    var item = { key: s.key, label: s.label, pages: pages, alerts: alerts, mine: mine,
-                 href: s.pages ? pages[0].href : s.href };
-    sections.push(item);
-    if (mine) current = item;
-  });
+  var staff = !!(session && session.userId && (admin || manager));
 %>
+<% if (staff) {
+  var sections = adminNav({
+    admin: admin,
+    managerSections: (typeof managerSections !== 'undefined') ? managerSections : [],
+    counts: (typeof navCounts !== 'undefined') ? navCounts : {},
+    here: here
+  });
+  var openItem = null, screens = [];
+  sections.forEach(function (s) { s.items.forEach(function (i) {
+    if (i.on) openItem = i;
+    (i.tabs.length ? i.tabs : [i]).forEach(function (t) {
+      screens.push({ label: i.tabs.length && t.label !== i.label ? i.label + ': ' + t.label : t.label, href: t.href });
+    });
+  }); });
+  var findMembers = admin || ((typeof managerSections !== 'undefined') && managerSections.indexOf('members') > -1);
+%>
+<%# Before the menu is drawn, so a hidden side bar never flashes up. %>
+<script>try { if (localStorage.getItem('sideHidden') === '1') document.documentElement.classList.add('noside'); } catch (e) {}</script>
+<header class="bar">
+  <button type="button" id="sideOpen" aria-controls="side" aria-expanded="false" aria-label="Open menu"><%- include('icon', { name: 'menu' }) %></button>
+  <a class="bar-brand" href="/portal/admin"><picture><source media="(max-width:640px)" srcset="/assets/img/logo-icon.png"><img src="/assets/img/logo-lockup.png" alt="True Kind Foundation dashboard"></picture></a>
+  <div class="bar-find">
+    <%- include('icon', { name: 'search' }) %>
+    <label class="vh" for="barFind"><%= findMembers ? 'Find a screen or a member' : 'Find a screen' %></label>
+    <input id="barFind" type="search" autocomplete="off" placeholder="<%= findMembers ? 'Find a screen or a member' : 'Find a screen' %>">
+    <div id="barFound" hidden></div>
+  </div>
+  <div class="bar-end">
+    <% if (manager) { %><span class="nav-role">Manager</span><% } %>
+    <a class="bar-site" href="/" target="_blank" rel="noopener">View website</a>
+    <form method="post" action="/portal/signout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
+  </div>
+</header>
+<div class="side-shade" id="sideShade" hidden></div>
+<aside class="side" id="side">
+  <nav class="side-nav" aria-label="Admin">
+    <%# aria-current uses the RAW output tag: the escaping tag would turn its
+        quotes into &quot; and print it as text. %>
+    <% sections.forEach(function (s, n) { %>
+      <% if (!s.label) { s.items.forEach(function (i, k) { %>
+        <div class="side-top"><a class="side-sec<%= i.on ? ' on' : '' %>" href="<%= i.href %>"<%- i.on ? ' aria-current="page"' : '' %>><span class="tile"><%- include('icon', { name: i.icon }) %></span><span><%= i.label %></span></a><% if (!n && !k) { %><button type="button" id="sideHide" aria-label="Hide side bar" title="Hide side bar"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg></button><% } %></div>
+      <% }); } else { %>
+        <details class="side-group<%= s.mine ? ' mine' : '' %>"<%= s.mine ? ' open' : '' %>>
+          <summary class="side-sec"><span class="tile"><%- include('icon', { name: s.icon }) %></span><span><%= s.label %></span><% if (s.alertCount) { %><span class="n"><%= s.alertCount %><span class="sr-only"> needing attention</span></span><% } %></summary>
+          <ul>
+            <% s.items.forEach(function (i) { %>
+              <li><a href="<%= i.href %>" class="<%= i.on ? 'on' : '' %>"<%- i.on ? ' aria-current="page"' : '' %>><%- include('icon', { name: i.icon }) %><span><%= i.label %></span><% if (i.alertCount) { %><span class="n"><%= i.alertCount %><span class="sr-only"> needing attention</span></span><% } else if (i.totalCount) { %><span class="t"><%= i.totalCount %><span class="sr-only"> in total</span></span><% } %></a></li>
+            <% }) %>
+          </ul>
+        </details>
+      <% } %>
+    <% }) %>
+  </nav>
+</aside>
+<% if (openItem && openItem.tabs.length > 1) { %>
+<nav class="page-tabs" aria-label="<%= openItem.label %>">
+  <% openItem.tabs.forEach(function (t) { %><a href="<%= t.href %>" class="<%= t.on ? 'on' : '' %>"<%- t.on ? ' aria-current="true"' : '' %>><%= t.label %><% if (t.alertCount) { %> <span class="n"><%= t.alertCount %><span class="sr-only"> needing attention</span></span><% } %></a><% }) %>
+</nav>
+<% } %>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var side = $('side'), btn = $('sideOpen'), shade = $('sideShade');
+  function set(open) {
+    side.classList.toggle('open', open);
+    shade.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) { side.querySelector('a').focus({ preventScroll: true }); groups.forEach(function (d) { if (d.open) reveal(d); }); } else btn.focus();
+  }
+  /* Wide screen: the side bar is hidden until it is asked for again, on every
+     page. Small screen: it is a drawer, so "hide" just closes it. */
+  var root = document.documentElement, wide = matchMedia('(min-width:1000px)');
+  function hide(on) {
+    root.classList.toggle('noside', on);
+    btn.setAttribute('aria-expanded', String(!on));
+    try { localStorage.setItem('sideHidden', on ? '1' : '0'); } catch (e) {}
+    (on ? btn : $('sideHide') || btn).focus({ preventScroll: true });
+  }
+  btn.addEventListener('click', function () {
+    if (wide.matches) hide(false); else set(!side.classList.contains('open'));
+  });
+  if ($('sideHide')) $('sideHide').addEventListener('click', function () { if (wide.matches) hide(true); else set(false); });
+  shade.addEventListener('click', function () { set(false); });
+
+  /* One section open at a time. The others are closed in the same step as the
+     one that opens, so the menu moves once, and the heading that was clicked is
+     kept in view. */
+  var groups = [].slice.call(side.querySelectorAll('details'));
+  function reveal(d) {
+    var g = d.getBoundingClientRect(), s = side.getBoundingClientRect();
+    if (g.top < s.top + 8) side.scrollTop -= s.top + 8 - g.top;
+    else if (g.bottom > s.bottom - 12) side.scrollTop += Math.min(g.bottom - s.bottom + 12, g.top - s.top - 8);
+  }
+  groups.forEach(function (d) {
+    if (d.open) reveal(d);
+    d.firstElementChild.addEventListener('click', function (e) {
+      e.preventDefault();
+      var open = !d.open;
+      groups.forEach(function (o) { o.open = o === d && open; });
+      if (open) reveal(d);
+    });
+  });
+
+  /* Search: screens straight away, members from the server. */
+  var SCREENS = <%- JSON.stringify(screens).replace(/</g, '\\u003c') %>, MEMBERS = <%= !!findMembers %>;
+  var box = $('barFind'), out = $('barFound'), timer, asked = 0;
+  function row(href, text, note) {
+    var a = document.createElement('a'); a.href = href; a.textContent = text;
+    if (note) { var s = document.createElement('small'); s.textContent = note; a.appendChild(s); }
+    out.appendChild(a);
+  }
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase(), mine = ++asked;
+    clearTimeout(timer);
+    out.textContent = ''; out.hidden = !q;
+    if (!q) return;
+    SCREENS.filter(function (s) { return s.label.toLowerCase().indexOf(q) > -1; }).slice(0, 5)
+      .forEach(function (s) { row(s.href, s.label); });
+    function done() { if (!out.children.length) out.textContent = 'Nothing found.'; }
+    if (!MEMBERS || q.length < 2) return done();
+    timer = setTimeout(function () {
+      fetch('/portal/admin/find?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+        .then(function (list) {
+          if (mine !== asked) return;
+          list.forEach(function (m) { row('/portal/admin/members/' + m.id, m.name, m.memberId || 'New, not paid yet'); });
+          done();
+        });
+    }, 200);
+  });
+  box.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && out.querySelector('a')) out.querySelector('a').click();
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.bar-find')) out.hidden = true; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    out.hidden = true;
+    if (side.classList.contains('open')) set(false);
+  });
+
+  /* On a phone each table row becomes a small card; its labels come from the
+     table's own headings. */
+  window.stackTables = function (root) {
+    root.querySelectorAll('.card > table').forEach(function (t) {
+      var th = t.querySelectorAll('tr:first-child th');
+      if (!th.length) return;
+      t.classList.add('stack');
+      t.querySelectorAll('td').forEach(function (td) {
+        var h = td.colSpan === 1 && th[td.cellIndex];
+        if (h && h.textContent.trim()) td.dataset.l = h.textContent.trim();
+      });
+      /* The person's initial. The colour comes from the name, so it is the same
+         on every list. */
+      var face = t.dataset.face, colours = ['#6a3a9e', '#0276AC', '#3b7a00', '#b02a74', '#a8501a'];
+      if (face) [].forEach.call(t.rows, function (r) {
+        var c = r.cells[face], name = c && r.cells.length > 1 && c.tagName === 'TD' && c.textContent.trim();
+        if (!name || !/[^\W_]|[^\x00-\x7f—]/.test(name[0])) return;
+        c.dataset.i = Array.from(name)[0].toUpperCase();
+        c.style.setProperty('--face', colours[Array.from(name.slice(0, 12)).reduce(function (n, x) { return n + x.charCodeAt(0); }, 0) % colours.length]);
+      });
+      /* Long lists: a search box over them, and 25 rows at a time. */
+      var rows = [].filter.call(t.rows, function (r) { return r.querySelector('td'); }), box = t.parentNode, shown = 25;
+      if (rows.length < 9 || document.querySelector('.ld-find') || t.closest('.no-tools')) return;
+      var tools = document.createElement('div'), find = document.createElement('input'), say = document.createElement('span'), more = document.createElement('button');
+      tools.className = 'list-tools'; find.type = 'search'; find.placeholder = 'Search this list'; find.setAttribute('aria-label', 'Search this list'); say.setAttribute('role', 'status');
+      more.type = 'button'; more.className = 'btn btn-ghost btn-sm list-more'; more.textContent = 'Show more';
+      tools.append(find, say); box.before(tools); box.after(more);
+      function draw() {
+        var q = find.value.trim().toLowerCase(), n = 0;
+        rows.forEach(function (r) {
+          var hit = !q || r.textContent.toLowerCase().indexOf(q) > -1; if (hit) n++;
+          r.hidden = !hit || n > shown;
+        });
+        say.textContent = !n ? 'Nothing found' : Math.min(n, shown) < n ? 'Showing ' + shown + ' of ' + n : n + (q ? ' found' : ' in this list');
+        more.hidden = n <= shown;
+      }
+      find.addEventListener('input', function () { shown = 25; draw(); });
+      more.addEventListener('click', function () { shown += 25; draw(); });
+      draw();
+    });
+  };
+  document.addEventListener('DOMContentLoaded', function () { window.stackTables(document); });
+})();
+</script>
+<% } else { %>
 <div class="navwrap">
-<nav class="topnav" aria-label="Admin">
-  <a class="brand" href="/"><img src="/assets/img/logo.png" alt="True Kind Foundation"></a>
+<nav class="topnav" aria-label="Portal">
+  <a class="brand" href="/"><img src="/assets/img/logo-lockup.png" alt="True Kind Foundation"></a>
   <% if (session && session.userId) { %>
-    <% if (admin || manager) { %>
-      <ul class="secs">
-        <% sections.forEach(function (s) { %>
-          <%# The badge says what it means out loud for a screen reader — "Members 3"
-              on its own does not distinguish a queue of three from a total of three. %>
-          <%# aria-current is written with the RAW output tag, not the escaping
-              one: the escaping tag turns the attribute's quotes into &quot; and
-              emits aria-current as visible text instead of an attribute. Caught
-              by sections:smoke, which is why it asserts on aria-current at all.
-              The label and the count keep the escaping tag. %>
-          <li><a href="<%= s.href %>" class="<%= s.mine ? 'on' : '' %>"<%- s.mine ? ' aria-current="true"' : '' %>><%= s.label %><% if (s.alerts) { %> <span class="n"><%= s.alerts %><span class="sr-only"> needing attention</span></span><% } %></a></li>
-        <% }) %>
-      </ul>
-    <% } else { %>
-      <ul class="secs">
-        <li><a href="/portal/member" class="<%= here === 'profile' ? 'on' : '' %>">Profile</a></li>
-        <li><a href="/portal/member/donate" class="<%= here === 'donate' ? 'on' : '' %>">Add donation</a></li>
-        <li><a href="/portal/member/donations" class="<%= here === 'mydonations' ? 'on' : '' %>">Your donations</a></li>
-        <li><a href="/portal/member/profile" class="<%= here === 'editprofile' ? 'on' : '' %>">Edit profile</a></li>
-      </ul>
-    <% } %>
+    <ul class="secs">
+      <li><a href="/portal/member" class="<%= here === 'profile' ? 'on' : '' %>">Profile</a></li>
+      <li><a href="/portal/member/donate" class="<%= here === 'donate' ? 'on' : '' %>">Add donation</a></li>
+      <li><a href="/portal/member/donations" class="<%= here === 'mydonations' ? 'on' : '' %>">Your donations</a></li>
+      <li><a href="/portal/member/profile" class="<%= here === 'editprofile' ? 'on' : '' %>">Edit profile</a></li>
+    </ul>
     <div class="navend">
-      <% if (manager) { %><span class="nav-role">Manager</span><% } %>
       <form method="post" action="/portal/signout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
     </div>
   <% } else { %>
@@ -183,25 +222,7 @@
     </ul>
   <% } %>
 </nav>
-<%#
-  The section strip. Only rendered when the section we are in has more than one
-  page — a one-page section would show a strip containing a single tab pointing
-  at the page you are already on, which is furniture, not navigation.
-%>
-<% if (current && current.pages.length > 1) { %>
-<nav class="subnav" aria-label="<%= current.label %>">
-  <%#
-    No section name repeated here. It was in the first draft, and on every page
-    it sat directly above that page's own .eyebrow, which says the same word —
-    "MEMBERS" twice, two lines apart. The highlighted pill in the bar above is
-    already the label; the strip does not need to say it again.
-  %>
-  <div class="subnav-in">
-    <% current.pages.forEach(function (p) { %>
-      <a href="<%= p.href %>" class="<%= p.key === here ? 'on' : '' %>"<%- p.key === here ? ' aria-current="page"' : '' %>><%= p.label
-        %><% if (p.alert && counts[p.alert]) { %> <span class="n"><%= counts[p.alert] %><span class="sr-only"> needing attention</span></span><% } else if (p.total && counts[p.total]) { %> <span class="t"><%= counts[p.total] %><span class="sr-only"> in total</span></span><% } %></a>
-    <% }) %>
-  </div>
-</nav>
-<% } %>
 </div>
+<% } %>
+
+<%- include('doc-popup') %>

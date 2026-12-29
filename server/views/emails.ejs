@@ -1,0 +1,7 @@
+<%- include('partials/head') %><%- include('partials/nav') %>
+<div class="wrap"><div class="card" style="max-width:560px;margin:40px auto;padding:44px 32px;text-align:center">
+<h1><%= stopped ? 'These emails are stopped' : 'Stop our emails?' %></h1>
+<p><%= stopped ? 'We will not send news and notices to' : 'We send news and notices to' %> <strong style="overflow-wrap:anywhere"><%= e %></strong><%= stopped ? ' any more. Receipts and letters about your own donation or membership still reach you.' : '. Receipts and letters about your own donation or membership will still reach you.' %></p>
+<form method="post" action="/portal/emails"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="e" value="<%= e %>"><input type="hidden" name="k" value="<%= k %>"><input type="hidden" name="do" value="<%= stopped ? 'start' : 'stop' %>">
+<button class="btn <%= stopped ? 'btn-ghost' : 'btn-purple' %>" type="submit"><%= stopped ? 'Receive them again' : 'Stop these emails' %></button></form>
+</div></div></body></html>

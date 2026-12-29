@@ -152,7 +152,7 @@ const base = 'http://127.0.0.1:3995';
 
   const FORM = {
     userId: String(paid.id),
-    kind: 'staff',
+    subject: 'coordinator',
     letterDate: '2026-08-21',
     joiningDate: '2026-09-01',
     designation: 'Programme Coordinator',
@@ -192,7 +192,9 @@ const base = 'http://127.0.0.1:3995';
   check('...with a TKF-AL serial', row && /^TKF-AL-\d{4}-[0-9A-F]+$/.test(row.serial), row && row.serial);
   check('...stamped with who issued it', row && row.issuedBy === admin.id);
   check('...snapshotting the terms', row && row.designation === 'Programme Coordinator'
-    && row.grossMonthly === 28000 && row.notice === 'One month');
+    && row.notice === 'One month');
+  check('...and dropping pay, because every position is honorary',
+    row && !row.grossMonthly && !row.annualCtc && !row.probation && !row.employmentType);
   check('...and the joining date as typed, not shifted a day',
     row && String(row.joiningDate).startsWith('2026-09-01'), row && String(row.joiningDate));
 
@@ -252,11 +254,53 @@ const base = 'http://127.0.0.1:3995';
   check('a letter cannot be issued to an unpaid registration',
     /error=member/.test(r.headers.get('location') || ''), r.headers.get('location'));
   await grabToken('admin', '/portal/admin/appointments');
-  r = await post('/portal/admin/appointments', { ...FORM, designation: '' });
-  check('a letter cannot be issued with no designation',
-    /error=designation/.test(r.headers.get('location') || ''), r.headers.get('location'));
+  r = await post('/portal/admin/appointments', { ...FORM, subject: '' });
+  check('a letter cannot be issued with no subject',
+    /error=subject/.test(r.headers.get('location') || ''), r.headers.get('location'));
   check('neither attempt wrote a row', (await models.AppointmentLetter.count()) === 1,
     String(await models.AppointmentLetter.count()));
+
+  /* ---- the subject dropdown -------------------------------------------- */
+
+  const { SUBJECTS, appointmentLetterPdf } = require('../utils/letter');
+  const { RULES, contentFor } = require('../utils/letter-content');
+  check('every position has its own opening and at least five duties',
+    new Set(SUBJECTS.map(s => s.opening)).size === SUBJECTS.length &&
+    new Set(SUBJECTS.map(s => s.duties.join())).size === SUBJECTS.length && SUBJECTS.every(s => s.duties.length >= 5));
+  check('a typed position is named in its opening', contentFor('Appointment as Event Lead', 'Event Lead').opening.includes('Event Lead'));
+  const rules = RULES('example.org').map(x => x.join(' ')).join(' ');
+  check('the rules cover pay, collecting money, unlawful work, complaints and online issue',
+    [/No salary/, /no authority to ask for, collect/, /official website, example\.org/, /unlawful/, /membership will be cancelled/, /issued online/].every(x => x.test(rules)));
+  /* An old letter has no saved subject: it must print, with its own terms. */
+  const old = await models.AppointmentLetter.create({ serial: 'TKF-AL-2026-0LD001', userId: paid.id, kind: 'staff', name: 'Old Letter',
+    designation: 'Clerk', grossMonthly: 28000, joiningDate: '2026-01-01', letterDate: '2026-01-01' });
+  const oldPdf = Buffer.from(await (await get(`/portal/admin/appointments/${old.id}.pdf`)).arrayBuffer());
+  check('a letter from before subjects still prints on two pages', pages(oldPdf) === 2);
+  const page = await (await fetch(base + '/verify/' + old.serial)).text();
+  check('...and its pay is not public', page.includes('Old Letter') && !/28,?000/.test(page));
+  check('the page offers every subject', SUBJECTS.every(s => html.includes(`value="${s.key}"`)));
+  const bare = { userId: String(paid.id), joiningDate: '2026-09-01' };
+  for (const s of SUBJECTS) {
+    await grabToken('admin', '/portal/admin/appointments');
+    const want = s.subject || 'Appointment as Event Lead';
+    r = await post('/portal/admin/appointments', { ...bare, subject: s.key, subjectOther: s.subject ? '' : want });
+    const code = decodeURIComponent((r.headers.get('location') || '').split('saved=')[1] || '');
+    const l = await models.AppointmentLetter.findOne({ where: { serial: code } });
+    const about = l && await models.AppointmentSubject.findOne({ where: { letterId: l.id } });
+    const pdf = l && Buffer.from(await (await get(`/portal/admin/appointments/${l.id}.pdf`)).arrayBuffer());
+    check(`"${want}" is saved and prints`, about && about.subject === want && l.kind === s.kind &&
+      l.designation === (s.role || 'Event Lead') && pages(pdf) === 2 && !hasSpecimen(pdf),
+      JSON.stringify([code, l && l.designation, about && about.subject, pdf && pages(pdf)]));
+  }
+  const before = await models.AppointmentLetter.count();
+  for (const p of ['', '/preview']) {
+    await grabToken('admin', '/portal/admin/appointments');
+    r = await post('/portal/admin/appointments' + p, { ...bare, subject: 'other', subjectOther: '  ' });
+    check(`"Other" with nothing written is refused${p && ' in preview'}`, /error=subject/.test(r.headers.get('location') || ''));
+  }
+  check('...and wrote nothing', await models.AppointmentLetter.count() === before);
+  check('the register shows the subject',
+    (await (await get('/portal/admin/appointments')).text()).includes('Appointment as Event Lead'));
 
   const noToken = await fetch(base + '/portal/admin/appointments', {
     method: 'POST', redirect: 'manual',

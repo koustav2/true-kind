@@ -1,4 +1,4 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active:'payevents'}) %>
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'payevents'}) %><%- include('../partials/lead-style') %>
 <%#
   Razorpay's own account of events, verified but otherwise unfiltered — see
   PaymentEvent in models/index.js. This is not the Donations list: a row here
@@ -7,13 +7,15 @@
   happened at the gateway, not what this app's own tables ended up recording.
 %>
 <div class="wrap">
-<p class="eyebrow">Payments</p><h1 style="margin-bottom:6px">Payment log</h1>
-<p class="muted" style="margin-top:0">Every verified Razorpay webhook delivery, success or failure. Reconcile against <a href="/portal/admin/donations">Donations</a> and <a href="/portal/admin/membership-receipts">Membership receipts</a> for the receipts those produced.</p>
+<div class="ld-head"><div><h1>Payment log</h1><p>What Razorpay told us about every payment, successful or not. The receipts are under <a href="/portal/admin/donations">Donations</a> and <a href="/portal/admin/membership-receipts">Membership receipts</a>.</p></div></div>
+<div class="ld-tiles">
+<% [['Received (' + tally.captured.n + ')', '₹' + (tally.captured.sum / 100).toLocaleString('en-IN'), '#3b7a00', 'check', '/portal/admin/payment-events?status=captured'], ['Failed (' + tally.failed.n + ')', '₹' + (tally.failed.sum / 100).toLocaleString('en-IN'), '#c22437', 'bell', '/portal/admin/payment-events?status=failed'], ['Other messages', tally.other.n, '#0276AC', 'info', '/portal/admin/payment-events?status=other']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
+</div>
 
 <div class="filters">
   <span class="filters-lbl">Status</span>
   <a href="/portal/admin/payment-events<%= mode ? '?mode='+mode : '' %>" class="<%= status==='' ? 'on' : '' %>">All</a>
-  <a href="/portal/admin/payment-events?status=captured<%= mode ? '&mode='+mode : '' %>" class="<%= status==='captured' ? 'on' : '' %>">Captured</a>
+  <a href="/portal/admin/payment-events?status=captured<%= mode ? '&mode='+mode : '' %>" class="<%= status==='captured' ? 'on' : '' %>">Received</a>
   <a href="/portal/admin/payment-events?status=failed<%= mode ? '&mode='+mode : '' %>" class="<%= status==='failed' ? 'on' : '' %>">Failed</a>
   <span class="filters-lbl" style="margin-left:14px">Mode</span>
   <a href="/portal/admin/payment-events<%= status ? '?status='+status : '' %>" class="<%= mode==='' ? 'on' : '' %>">All</a>
@@ -23,20 +25,15 @@
 
 <div class="card" style="padding:0;overflow-x:auto">
 <table>
-<tr><th>Received</th><th>Event</th><th>Mode</th><th>Txn</th><th>Payment ID</th><th>Amount</th><th>Status</th><th>Error</th></tr>
-<% if (!events.length) { %><tr><td colspan="8" class="muted" style="padding:18px">None yet.</td></tr><% } %>
+<tr><th>When</th><th>What happened</th><th class="num">Amount</th><th>Payment number</th><th>Mode</th></tr>
+<% if (!events.length) { %><tr><td colspan="5" class="muted">Nothing here yet.</td></tr><% } %>
 <% events.forEach(e => { %>
 <tr>
-  <td><%= e.receivedAt.toLocaleString('en-IN') %></td>
-  <td><%= e.event %></td>
+  <td class="nw"><%= onDay(e.receivedAt) %><small><%= e.receivedAt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' }) %></small></td>
+  <td><span class="pill <%= e.status==='captured' ? 'ok' : (e.status==='failed' ? 'warn' : 'info') %>"><%= e.status === 'captured' ? 'Received' : e.status === 'failed' ? 'Failed' : e.status %></span><small><%= e.errorDescription || e.errorCode || e.event %></small></td>
+  <td class="num"><b><%= e.amount ? '₹' + (e.amount/100).toLocaleString('en-IN') : '—' %></b></td>
+  <td><span class="serial"><%= e.paymentId || '—' %></span><% if (e.txnId) { %><small><%= e.txnId %></small><% } %></td>
   <td><span class="pill <%= e.mode==='live' ? 'ok' : 'info' %>"><%= e.mode %></span></td>
-  <td class="serial" style="font-size:.76rem"><%= e.txnId || '—' %></td>
-  <td class="serial" style="font-size:.76rem"><%= e.paymentId || '—' %></td>
-  <td><%= e.amount ? '₹' + (e.amount/100).toLocaleString('en-IN') : '—' %></td>
-  <td><span class="pill <%= e.status==='captured' ? 'ok' : (e.status==='failed' ? 'warn' : 'info') %>"><%= e.status %></span></td>
-  <td style="font-size:.8rem">
-    <% if (e.errorCode) { %><%= e.errorCode %><% if (e.errorDescription) { %><br><span class="muted"><%= e.errorDescription %></span><% } %><% } else { %>—<% } %>
-  </td>
 </tr>
 <% }) %>
 </table>

@@ -1,0 +1,29 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadsres'}) %><%- include('../partials/lead-style') %>
+<% var rs = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); }, st = {}; byStatus.forEach(function (s) { st[s[0]] = s[1]; });
+   var top = Math.max.apply(null, byStatus.map(function (s) { return s[1]; }).concat(1)), pc = function (n) { return total ? Math.round(n / total * 100) : 0; };
+   var keen = st.interested + st.promised + st.donated;
+   var funnel = [['Leads', total], ['Called', called], ['Interested, promised or gave', keen], ['Donated', st.donated]]; %>
+<style>.ld-fun{display:grid;gap:16px}.ld-fun div{display:grid;grid-template-columns:1fr auto;gap:6px 14px}.ld-fun b{font-variant-numeric:tabular-nums}
+.ld-fun span.trk{grid-column:1/-1;height:18px;border-radius:5px;background:var(--tint)}.ld-fun i{display:block;height:100%;min-width:3px;border-radius:5px;background:var(--purple)}</style>
+<div class="wrap">
+<div class="ld-head"><div><h1>Lead results</h1><p>Which ads bring people who give. The money counted here is what came in through a lead’s own donation link.</p></div>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/leads.csv">Download list</a></div></div>
+<% if (!total) { %><div class="ld-empty">There are no leads yet. <a href="/portal/admin/leads/add">Add leads</a></div><% } else { %>
+<div class="ld-tiles">
+<% [['Leads', total, '#0276AC', 'people'], ['Called at least once', called, '#6a3a9e', 'phone'], ['Donated', st.donated, '#c22437', 'heart'], ['Received', rs(sum), '#3b7a00', 'chart']].forEach(function (t) { %>
+  <div class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></div><% }) %>
+</div>
+<div class="ld-cols">
+<section class="ld-card"><div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'chart' }) %></span><h2>From lead to donor</h2></div>
+  <div class="ld-fun"><% funnel.forEach(function (f) { %><div title="<%= f[0] %>: <%= f[1] %>, <%= pc(f[1]) %>% of all leads"><span><%= f[0] %></span><b><%= f[1] %> <span class="muted">(<%= pc(f[1]) %>%)</span></b><span class="trk"><i style="width:<%= pc(f[1]) %>%"></i></span></div><% }) %></div>
+  <p style="margin:18px 0 0"><strong><%= rs(sum) %> from <%= total %> lead<%= total === 1 ? '' : 's' %></strong>. <%= total - called %> not called yet.</p></section>
+<section class="ld-card"><div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'people' }) %></span><h2>Where they stand now</h2></div>
+  <div class="dash-bars"><% byStatus.forEach(function (s) { %><div><a href="/portal/admin/leads/all?status=<%= s[0] %>"><%= L.STATUSES[s[0]] %></a><b><%= s[1] %></b><i style="--c:#0276AC;height:10px;width:<%= s[1] / top * 100 %>%"></i></div><% }) %></div></section>
+</div>
+<h2 class="of-h">By advertisement</h2>
+<div class="card" style="padding:0;overflow-x:auto"><table>
+<tr><th>From</th><th>Campaign</th><th>Leads</th><th>Called</th><th>Donated</th><th>Gave</th><th>Received</th></tr>
+<% groups.forEach(function (g) { %><tr><td><span class="ld-src <%= g.source %>"><%= L.SOURCES[g.source] %></span></td><td><%= g.campaign || 'No campaign name' %></td><td><%= g.n %></td><td><%= g.called %></td><td><%= g.donated %></td><td><%= Math.round(g.donated / g.n * 100) %>%</td><td><b><%= rs(g.sum) %></b></td></tr><% }) %>
+</table></div>
+<% } %>
+</div></body></html>

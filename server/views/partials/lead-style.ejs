@@ -1,0 +1,67 @@
+<%# The look shared by the Donation leads and Donations screens. Loads the office styles too. %>
+<%- include('office-style') %>
+<style>
+.ld-head{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.ld-head h1{margin:0 0 6px}.ld-head p{margin:0;max-width:62ch;color:var(--text-soft)}
+.ld-head .of-acts{margin:0}
+.ld-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:0 0 26px}
+.ld-tile{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:16px;background:var(--c);color:#fff;text-decoration:none}
+a.ld-tile:hover{filter:brightness(1.1)}a.ld-tile:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}
+.ld-tile .sq{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:13px;background:rgba(255,255,255,.2)}
+.ld-tile .sq .ico{width:24px;height:24px}
+.ld-tile b{display:block;font:600 1.7rem/1.1 'Fraunces',serif}.ld-tile small{font-size:.95rem}
+.ld-card{padding:22px 24px;border:1px solid var(--rule);border-radius:16px;background:var(--paper);box-shadow:0 1px 3px rgba(40,20,70,.06);min-width:0}
+.ld-card+.ld-card{margin-top:20px}
+.ld-cap{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.ld-cap .sq{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--c,#6a3a9e);color:#fff}
+.ld-cap h2{margin:0;font-size:1.25rem;line-height:1.25}.ld-cap .num{margin-left:auto;padding:3px 12px;border-radius:100px;background:var(--tint);font-weight:600;color:#4a2a78}
+.ld-cols{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.ld-cols.main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.ld-cols.links{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}.ld-cols>.ld-card+.ld-card{margin-top:0}
+.ld-av{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#fff;font-weight:600;background:#6a3a9e}
+.src-facebook{background:#1668d9}.src-instagram{background:#b02a74}.src-import{background:#8a5a00}.src-website{background:#087a70}.src-whatsapp{background:#1a7a3c}.src-manual{background:#6a3a9e}
+.ld-src{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}.ld-src::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--d)}
+.ld-src.facebook{--d:#1668d9}.ld-src.instagram{--d:#b02a74}.ld-src.website{--d:#087a70}.ld-src.whatsapp{--d:#1a7a3c}.ld-src.import{--d:#8a5a00}.ld-src.manual{--d:#6a3a9e}
+.ld-live{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 16px;color:var(--text-soft);font-size:.95rem}
+.ld-live .dot{width:10px;height:10px;border-radius:50%;background:#3b9a2f;box-shadow:0 0 0 4px #3b9a2f2e}.ld-live.off .dot{background:#8a8396;box-shadow:none}.ld-live.bad .dot{background:#c22437;box-shadow:none}.ld-live.bad{color:#a81b2b}
+.ld-live button{min-height:36px;padding:4px 14px;border:1.5px solid var(--rule-strong);border-radius:100px;background:#fff;color:#4a2a78;font:600 .9rem 'Work Sans',sans-serif;cursor:pointer}.ld-live button:hover{border-color:var(--purple)}.ld-live button:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}
+.is-new{background:#eef9e6!important;box-shadow:inset 4px 0 #3b9a2f}
+.ld-people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.ld-people>li{padding:14px;border:1px solid var(--rule);border-radius:14px}.ld-people>li:hover{border-color:#b99bd8}
+.ld-who{display:flex;gap:12px;align-items:flex-start}.ld-who>div{flex:1;min-width:0}
+.ld-who a.nm{font-weight:600;font-size:1.05rem;color:var(--ink);text-decoration:none}.ld-who a.nm:hover{text-decoration:underline}
+.ld-who small{display:block;margin-top:2px;font-size:.92rem;color:var(--text-soft);overflow-wrap:anywhere}
+.ld-who .late{color:#a81b2b;font-weight:600}
+.ld-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.ld-go .btn{flex:1 1 auto;justify-content:center}
+.btn-wa{background:#12723d;border-color:#12723d;color:#fff}.btn-wa:hover{background:#0d5a30;color:#fff}
+.ld-empty{padding:28px 20px;border-radius:14px;background:var(--tint);text-align:center;color:var(--text-soft)}
+.ld-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.ld-chips a{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:6px 14px;border:1.5px solid var(--rule-strong);border-radius:100px;text-decoration:none;font-weight:500;color:var(--ink);background:#fff}
+.ld-chips a:hover{border-color:var(--purple)}.ld-chips a b{font-variant-numeric:tabular-nums;color:var(--text-soft)}
+.ld-chips a.on{background:var(--purple-deep);border-color:var(--purple-deep);color:#fff}.ld-chips a.on b{color:#fff}
+.ld-find{display:grid;gap:12px;grid-template-columns:minmax(200px,2fr) repeat(2,minmax(150px,1fr)) auto;align-items:center;margin-bottom:16px}
+.ld-lang{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--tint)}
+.ld-lang button{min-height:40px;padding:6px 16px;border:0;border-radius:9px;background:none;font:600 .98rem 'Work Sans','Nirmala UI','Noto Sans Devanagari','Noto Sans Oriya',sans-serif;color:#4a2a78;cursor:pointer}
+.ld-lang button[aria-pressed=true]{background:var(--purple-deep);color:#fff}
+.ld-lang button:focus-visible{outline:3px solid var(--brand-blue);outline-offset:1px}
+[lang=hi],[lang=or]{font-family:'Work Sans','Nirmala UI','Noto Sans Devanagari','Noto Sans Oriya','Kalinga',sans-serif}
+@media(max-width:1180px){.ld-cols,.ld-cols.main,.ld-cols.links{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.ld-who{flex-wrap:wrap}.ld-who>div{flex:1 1 calc(100% - 62px)}.ld-who>.st,.ld-who>.num{margin-left:58px}.ld-head .of-acts{width:100%}.ld-find{grid-template-columns:1fr 1fr}.ld-find input[type=search]{grid-column:1/-1}.ld-card{padding:18px 16px}
+  .ld-tiles{grid-template-columns:1fr 1fr;gap:10px}.ld-tile{flex-direction:column;align-items:flex-start;gap:8px;padding:14px}}
+</style>
+<script>
+/* Language buttons: [data-lang-set="hi"] shows every [data-lang="hi"]. The
+   choice stays on this device, because a caller mostly works in one language. */
+document.addEventListener('DOMContentLoaded', function () {
+  var sets = [].slice.call(document.querySelectorAll('[data-lang-set]')); if (!sets.length) return;
+  function pick(k) {
+    if (!sets.some(function (b) { return b.dataset.langSet === k; })) k = 'en';
+    sets.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.langSet === k)); });
+    document.querySelectorAll('[data-lang]').forEach(function (e) { e.hidden = e.dataset.lang !== k; });
+    document.querySelectorAll('[data-wa]').forEach(function (a) { a.href = a.dataset.wa + encodeURIComponent(JSON.parse(a.dataset.words)[k]); });
+  }
+  sets.forEach(function (b) { b.addEventListener('click', function () {
+    pick(b.dataset.langSet); try { localStorage.setItem('callLang', b.dataset.langSet); } catch (e) {}
+  }); });
+  var was; try { was = localStorage.getItem('callLang'); } catch (e) {} pick(was || 'en');
+});
+</script>

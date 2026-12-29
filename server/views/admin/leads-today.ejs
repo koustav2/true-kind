@@ -1,0 +1,37 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'leadsnow'}) %><%- include('../partials/lead-style') %>
+<% var q = who ? '?who=me' : '', name = function (i) { var c = callers.find(function (x) { return x.id === i; }); return c ? c.name : ''; };
+   var ago = function (d) { var m = Math.max(1, Math.round((Date.now() - d) / 6e4)); return m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
+   var day = function (d) { return new Date(d + 'T12:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
+   var isLate = function (l) { return l.nextCallOn && l.nextCallOn < L.today(); }, late = again.filter(isLate).length; %>
+<div class="wrap">
+<div class="ld-head"><div><h1>Calls to make</h1><p>Open a name, call, and write down what was said. The list fills itself again when the next call is due.</p></div>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/leads/add">Add leads</a></div></div>
+<% if (done) { %><div class="alert ok">Saved. That was the last call on the list.</div><% } %>
+<%- include('../partials/lead-live') %>
+<div id="live">
+<div class="ld-tiles">
+<% [['New, not called yet', fresh.length, '#0276AC', 'inbox', '#new'], ['To call again today', again.length - late, '#6a3a9e', 'phone', '#again'], ['Late', late, '#c22437', 'bell', '#again'], ['Planned for later', later, '#3b7a00', 'people', '/portal/admin/leads/all' + q]].forEach(function (t) { %>
+  <a class="ld-tile" style="--c:<%= t[2] %>" href="<%= t[4] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></a><% }) %>
+</div>
+<%- include('../partials/lead-tabs', { path: '/portal/admin/leads', who: who }) %>
+<% if (!total) { %><div class="ld-empty">There are no leads yet. <a href="/portal/admin/leads/add">Add leads</a><% if (isAdmin) { %> or <a href="/portal/admin/leads/connect">connect Facebook and Instagram</a> so they arrive by themselves<% } %>.</div>
+<% } else { %>
+<div class="ld-cols">
+<% [['new', 'New, not called yet', fresh, '#0276AC', 'inbox', 'No new leads right now.'], ['again', 'Call again', again, '#6a3a9e', 'phone', later ? 'Nothing due. ' + later + (later === 1 ? ' call is' : ' calls are') + ' planned for later.' : 'Nothing due.']].forEach(function (g) { %>
+<section class="ld-card" id="<%= g[0] %>">
+  <div class="ld-cap" style="--c:<%= g[3] %>"><span class="sq"><%- include('../partials/icon', { name: g[4] }) %></span><h2><%= g[1] %></h2><span class="num"><%= g[2].length %></span></div>
+  <% if (!g[2].length) { %><div class="ld-empty"><%= g[5] %></div><% } else { %>
+  <ul class="ld-people"><% g[2].forEach(function (l) { %>
+    <li data-lead="<%= l.id %>"><div class="ld-who"><span class="ld-av src-<%= l.source %>" aria-hidden="true"><%= l.name.trim().charAt(0).toUpperCase() %></span>
+      <div><a class="nm" href="/portal/admin/leads/<%= l.id %><%= q %>"><%= l.name %></a>
+        <small><span class="ld-src <%= l.source %>"><%= L.SOURCES[l.source] %></span><%= l.campaign ? ', ' + l.campaign : '' %><%= l.city ? ', ' + l.city : '' %></small>
+        <small><% if (g[0] === 'new') { %>Came <%= ago(l.createdAt) %><% } else { %><span class="<%= isLate(l) ? 'late' : '' %>"><%= isLate(l) ? 'Was due ' + day(l.nextCallOn) : 'Today' %><%= l.nextCallAt ? ' at ' + l.nextCallAt : '' %></span>, called <%= l.calls %> <%= l.calls === 1 ? 'time' : 'times' %><% } %><%= l.assignedTo ? '. Caller: ' + name(l.assignedTo) : '' %></small></div>
+      <% if (l.status !== 'new') { %><span class="st <%= l.status %>"><%= L.STATUSES[l.status] %></span><% } %></div>
+      <div class="ld-go"><a class="btn btn-purple btn-sm of-go" href="/portal/admin/leads/<%= l.id %><%= q %>"><%- include('../partials/icon', { name: l.phone ? 'phone' : 'letter' }) %> <%= l.phone ? 'Open to call' : 'Open to write' %></a>
+        <a class="btn btn-ghost btn-sm" href="<%= l.phone ? 'tel:' + l.phone : 'mailto:' + l.email %>"><%= l.phone || l.email %></a></div></li><% }) %></ul><% } %>
+</section>
+<% }) %>
+</div>
+<% } %>
+</div>
+</div></body></html>

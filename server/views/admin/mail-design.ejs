@@ -1,0 +1,130 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'maildesign'}) %><%- include('../partials/office-style') %>
+<style>
+.md{display:grid;gap:36px;grid-template-columns:minmax(320px,430px) minmax(0,1fr);align-items:start}
+.md-see{position:sticky;top:88px}
+.md-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.md-seg{display:flex;padding:4px;border-radius:12px;background:var(--tint)}
+.md-seg button{padding:9px 18px;border:0;border-radius:9px;background:none;font:600 .96rem 'Work Sans',sans-serif;color:var(--ink);cursor:pointer}
+.md-seg [aria-pressed=true]{background:var(--purple-deep);color:#fff}
+.md-stage{padding:14px;border-radius:16px;background:#e2d5ef}
+.md-stage iframe{display:block;width:100%;height:min(66vh,720px);margin:auto;border:0;background:#fff;border-radius:6px}
+.md-stage.phone iframe{box-sizing:border-box;width:min(100%,394px);border:10px solid #1b0f2e;border-radius:34px}
+.md-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.md-tags button{padding:6px 11px;border:0;border-radius:8px;background:var(--tint);color:var(--purple-deep);font:500 .88rem 'Work Sans',sans-serif;cursor:pointer}
+.md-col{display:flex;gap:12px}.md-col label{position:relative;width:46px;height:46px;margin:0}.md-col input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.md-col span{display:block;height:100%;border-radius:50%;background:linear-gradient(135deg,var(--g))}
+.md-more{margin-top:22px;border:1px solid var(--rule);border-radius:14px;background:#fff}.md-more summary{display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:6px 18px;font-weight:600;cursor:pointer;list-style:none}
+.md-more summary::-webkit-details-marker{display:none}.md-more summary::after{content:"";width:8px;height:8px;border:solid var(--purple-deep);border-width:0 2px 2px 0;transform:rotate(45deg)}.md-more[open] summary::after{transform:rotate(-135deg)}
+.md-more summary:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}.md-more>div{padding:0 18px 18px}.md-col input:checked+span{outline:3px solid var(--c);outline-offset:3px}.md-col input:focus-visible+span{outline:3px solid var(--brand-blue);outline-offset:3px}
+.md-chk{display:flex;gap:10px;align-items:center;margin:10px 0}.md-chk input{width:20px;height:20px;accent-color:var(--purple-deep)}.md-chk label{margin:0;flex:1}
+.md-pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}.md-pick label{position:relative;display:block;margin:0;cursor:pointer}.md-pick input{position:absolute;opacity:0;width:1px;height:1px}.md-pick img{display:block;width:100%;height:auto;border:1px solid var(--rule-strong);border-radius:8px}.md-pick input:checked+img{outline:3px solid var(--purple-deep);outline-offset:2px}.md-pick input:focus-visible+img{outline:3px solid var(--brand-blue);outline-offset:2px}.md-pick span{display:block;margin-top:8px;font-weight:600;font-size:.95rem}.md-pick a{display:inline-flex;align-items:center;min-height:32px;font-size:.92rem}.md-pick a .sr-only{margin:-1px}
+@media(max-width:1180px){.md{grid-template-columns:1fr}.md-see{position:static;grid-row:1}.md-stage iframe{height:520px}}
+</style>
+<div class="wrap">
+<h1>Mail design</h1>
+<div class="filters"><span class="filters-lbl">Email</span><% Object.keys(kinds).forEach(function (x) { %><a href="/portal/admin/mail/design/<%= x %>" class="<%= x === kind ? 'on' : '' %>"><%= kinds[x].label %></a><% }) %></div>
+<p class="of-lead"><%= k.when %> The preview shows exactly what the person receives, with a made-up name. Press a document in the preview to see it.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
+<% if (!ready) { %><div class="alert err">The mail account is not set up, so nothing is sent yet. <a href="/portal/admin/mail/setup">Open Mail setup</a></div><% } %>
+<div class="md">
+<form method="post" action="/portal/admin/mail/design/<%= kind %>" id="mdForm" class="of-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="md-chk"><input type="checkbox" id="m-on" name="on"<%= t.on ? ' checked' : '' %>><label for="m-on">Send this email automatically</label></div>
+  <p class="of-label" style="margin:18px 0 10px">Colour</p>
+  <div class="md-col"><% Object.entries(colours).forEach(function (c) { %><label><input type="radio" name="colour" value="<%= c[0] %>" aria-label="<%= c[1].label %>" title="<%= c[1].label %>"<%= t.colour === c[0] ? ' checked' : '' %>><span style="--c:<%= c[1].base %>;--g:<%= c[1].run %>"></span></label><% }) %></div>
+  <label for="m-pick">What should the email say?</label>
+  <select id="m-pick"><% var known = false; k.choices.forEach(function (c, i) { var on = c.subject === t.subject && c.message === t.message; known = known || on; %><option value="<%= i %>"<%= on ? ' selected' : '' %>><%= c.subject.replace(/, \{name\}|: \{\w+\}/g, '').replace(/\{(\w+)\}/g, function (m, g) { return '(' + (k.tags[g] || g).toLowerCase() + ')'; }) %></option><% }) %><option value=""<%= known ? '' : ' selected' %>>My own words</option></select>
+  <p class="of-hint">Choose a subject and the letter below is written to match it.</p>
+  <label for="m-msg">Message</label><textarea id="m-msg" name="message" rows="13" maxlength="3000"><%= t.message %></textarea>
+  <p class="of-hint">Press one of these to put it in the text. It is filled in for each person:</p>
+  <div class="md-tags"><% Object.keys(k.tags).forEach(function (g) { %><button type="button" data-tag="{<%= g %>}"><%= k.tags[g] %></button><% }) %></div>
+  <% if (kind === 'donation') { var chosen = designs[t.design] ? t.design : Object.keys(designs)[0]; %>
+  <p class="of-label" style="margin:24px 0 10px">Donor certificate (<a href="#photo">put your own photo on it</a>)</p>
+  <div class="md-pick"><% Object.keys(designs).forEach(function (d) { %><div><label><input type="radio" name="design" value="<%= d %>"<%= chosen === d ? ' checked' : '' %>><img src="/assets/img/designs/donor-<%= d %>.jpg" alt="" loading="lazy" width="520" height="368"><span><%= designs[d].label %></span></label><a href="/portal/admin/samples/donor/<%= d %>.pdf" target="_blank" rel="noopener" data-doc="Donor certificate: <%= designs[d].label %>">See it<span class="sr-only">, <%= designs[d].label %></span></a></div><% }) %></div>
+  <% } %>
+  <details class="md-more"><summary>More options: subject, button, attached PDFs</summary><div>
+  <label for="m-sub">Subject</label><input id="m-sub" name="subject" maxlength="150" value="<%= t.subject %>">
+  <label for="m-head">Heading</label><input id="m-head" name="heading" maxlength="100" value="<%= t.heading %>">
+  <div class="row"><div><label for="m-btn">Button</label><input id="m-btn" name="button" maxlength="40" value="<%= t.button %>"></div><div><label for="m-link">Button opens</label><input id="m-link" name="link" maxlength="300" value="<%= t.link %>"></div></div>
+  <label for="m-sign">Sign-off</label><textarea id="m-sign" name="sign" rows="2" maxlength="200"><%= t.sign %></textarea>
+  <p class="of-label" style="margin:22px 0 4px">Attached PDFs</p>
+  <% Object.keys(k.files).forEach(function (f) { %><div class="md-chk"><input type="checkbox" id="m-<%= f %>" name="<%= f %>"<%= t[f] ? ' checked' : '' %>><label for="m-<%= f %>"><%= k.files[f] %></label><a href="/portal/admin/mail/sample/<%= kind %>/<%= f %>.pdf" target="_blank" data-doc="<%= k.files[f] %> (sample)" data-sample="<%= f %>">See it</a></div><% }) %>
+  </div></details>
+  <div class="of-acts"><button class="btn btn-purple" name="do" value="save">Save design</button><button class="btn btn-ghost" name="do" value="reset" onclick="return confirm('Go back to the starting words and colour for this email?')">Start again</button></div>
+  <label for="m-to" style="margin-top:28px">Send a test to</label>
+  <div class="of-copy"><input id="m-to" name="to" type="email" value="<%= me %>" style="background:#fff;border-color:var(--rule-strong)"><button class="btn btn-ghost btn-sm" name="do" value="test">Save and send test</button></div>
+</form>
+<div class="md-see">
+  <div class="md-bar"><div><span class="muted">Subject</span><br><strong id="mdSub"><%= preview.subject %></strong></div>
+    <div class="md-seg" role="group" aria-label="Preview size"><button type="button" data-dev="desktop" aria-pressed="true">Desktop</button><button type="button" data-dev="phone" aria-pressed="false">Phone</button></div></div>
+  <div class="md-stage" id="mdStage"><iframe id="mdFrame" title="Preview of the email" sandbox="allow-same-origin" srcdoc="<%= preview.html %>"></iframe></div>
+</div>
+</div>
+<% if (kind === 'donation') { %><section class="card" id="photo" style="margin-top:34px"><h2 style="margin:0 0 6px;font-size:1.3rem">Your own photo on the donor certificate</h2>
+<p class="of-hint" style="margin:0 0 18px;max-width:70ch">It fills the right side of the “Helping hand” certificate in place of the drawing. A tall photo of your own work looks best. Use one where the people have agreed to be shown.</p>
+<form method="post" action="/portal/admin/mail/photo" id="phForm" style="display:flex;flex-wrap:wrap;gap:26px;align-items:center"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="data">
+  <img id="phSee" alt="Photo for the certificate" width="135" height="280" style="border-radius:12px;object-fit:cover"<%- photo ? ' src="/portal/admin/mail/photo.jpg?v=' + version + '"' : ' hidden' %>>
+  <div style="flex:1 1 280px;max-width:440px"><label for="phFile">Choose a photo</label><input id="phFile" type="file" accept="image/png,image/jpeg,image/webp">
+  <p class="of-hint" id="phSay" role="status"><%= photo ? 'This photo is on the certificate now.' : 'The drawing of a helping hand is used now.' %></p>
+  <div class="of-acts"><button class="btn btn-purple" name="do" value="save" disabled>Use this photo</button><% if (photo) { %><button class="btn btn-ghost" name="do" value="reset">Use the drawing</button><% } %><a class="btn btn-ghost" href="/portal/admin/samples/donor/kindness.pdf" target="_blank" rel="noopener" data-doc="Donor certificate (sample)">See the certificate</a></div></div>
+</form></section>
+<script>
+/* Cut to the shape of the space here, so the file is small and the edges are as shown. */
+document.getElementById('phFile').addEventListener('change', function () {
+  var f = this.files[0], form = document.getElementById('phForm'), go = form.querySelector('[value=save]'), say = document.getElementById('phSay'), im = new Image(); go.disabled = true; if (!f) return;
+  im.src = URL.createObjectURL(f);
+  im.decode().then(function () {
+    if (im.width < 400 || im.height < 500) { say.textContent = 'This photo is too small to print well. Choose a larger one.'; return; }
+    var c = document.createElement('canvas'), k; c.width = 760; c.height = 1580; k = Math.max(c.width / im.width, c.height / im.height);
+    var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(im, (c.width - im.width * k) / 2, (c.height - im.height * k) / 2, im.width * k, im.height * k);
+    form.data.value = c.toDataURL('image/jpeg', .84); var see = document.getElementById('phSee'); see.src = form.data.value; see.hidden = false; go.disabled = false; say.textContent = 'This part of the photo will be used. Press “Use this photo” to save.';
+  }).catch(function () { say.textContent = 'This file is not a photo that can be used.'; });
+});
+</script><% } %>
+</div>
+<script>
+(function () {
+  var form = document.getElementById('mdForm'), frame = document.getElementById('mdFrame'), stage = document.getElementById('mdStage'), timer, turn = 0, last = document.getElementById('m-msg');
+  /* Ready-made subjects. Words typed by hand are not thrown away without asking. */
+  var WORDS = <%- JSON.stringify(k.choices).replace(/</g, '\\u003c') %>, pick = document.getElementById('m-pick'), box = { subject: 'm-sub', heading: 'm-head', message: 'm-msg', sign: 'm-sign' }, was = pick.value;
+  function val(f) { return document.getElementById(box[f]).value.replace(/\r/g, ''); }
+  function ready() { return WORDS.findIndex(function (w) { return w.message === val('message') && w.subject === val('subject'); }); }
+  pick.addEventListener('change', function (e) {
+    e.stopPropagation();
+    if (pick.value === '') { was = ''; return last.focus(); }
+    if (ready() < 0 && val('message').trim() && !confirm('Your own words in the message will be replaced. Go on?')) { pick.value = was; return; }
+    Object.keys(box).forEach(function (f) { document.getElementById(box[f]).value = WORDS[pick.value][f]; });
+    was = pick.value; draw();
+  });
+  form.addEventListener('input', function (e) { if (e.target === pick) return; var i = ready(); pick.value = was = i < 0 ? '' : String(i); });
+  function draw() {
+    var mine = ++turn, body = new URLSearchParams(new FormData(form)); body.set('do', 'preview');
+    fetch(form.action, { method: 'POST', body: body, headers: { 'X-Requested-With': 'fetch' } }).then(function (r) { return r.json(); }).then(function (m) {
+      if (mine !== turn || !m.html) return;
+      var y = frame.contentWindow ? frame.contentWindow.scrollY : 0;
+      frame.onload = function () { frame.contentWindow.scrollTo(0, y); };
+      frame.srcdoc = m.html; document.getElementById('mdSub').textContent = m.subject;
+    }).catch(function () {});
+  }
+  form.addEventListener('input', function (e) { if (e.target.id === 'm-to') return; clearTimeout(timer); timer = setTimeout(draw, 250); });
+  form.addEventListener('focusin', function (e) { if (/^m-(sub|head|msg|sign)$/.test(e.target.id)) last = e.target; });
+  form.addEventListener('click', function (e) {
+    var g = e.target.getAttribute('data-tag'); if (!g) return;
+    last.focus(); last.setRangeText(g, last.selectionStart, last.selectionEnd, 'end'); draw();
+  });
+  document.querySelectorAll('.md-seg button').forEach(function (b) { b.addEventListener('click', function () {
+    stage.classList.toggle('phone', b.dataset.dev === 'phone');
+    document.querySelectorAll('.md-seg button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+  }); });
+  /* A document in the preview opens through its own "See it" link. */
+  function docs() {
+    var d = frame.contentDocument; if (!d || d.tkDocs) return; d.tkDocs = true;
+    d.addEventListener('click', function (e) {
+      var s = e.target.closest('[data-see]'); if (!s) return;
+      e.preventDefault(); document.querySelector('[data-sample="' + s.getAttribute('data-see') + '"]').click();
+    });
+  }
+  frame.addEventListener('load', docs); if (frame.contentDocument && frame.contentDocument.querySelector('[data-see]')) docs();
+  var see = document.querySelector('[data-sample=certificate]');
+  document.querySelectorAll('[name=design]').forEach(function (d) { d.addEventListener('change', function () { see.href = see.href.split('?')[0] + '?design=' + d.value; }); });
+})();
+</script>
+</body></html>

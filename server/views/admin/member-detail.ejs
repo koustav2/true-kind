@@ -62,9 +62,9 @@
   <dl class="md-facts">
     <div><dt>Member ID</dt><dd class="serial"><%= member.memberId || '—' %></dd></div>
     <div><dt>Plan</dt><dd><%= member.membership && plans[member.membership.plan] ? plans[member.membership.plan].name : (member.membership ? member.membership.plan : '—') %></dd></div>
-    <div><dt>Paid on</dt><dd><%= member.membershipPaidAt ? member.membershipPaidAt.toDateString() : '—' %></dd></div>
-    <div><dt>Valid till</dt><dd><%= member.membershipValidTill ? member.membershipValidTill.toDateString() : '—' %></dd></div>
-    <div><dt>Registered</dt><dd><%= member.createdAt.toDateString() %></dd></div>
+    <div><dt>Paid on</dt><dd><%= member.membershipPaidAt ? onDay(member.membershipPaidAt) : '—' %></dd></div>
+    <div><dt>Valid till</dt><dd><%= member.membershipValidTill ? onDay(member.membershipValidTill) : '—' %></dd></div>
+    <div><dt>Registered</dt><dd><%= onDay(member.createdAt) %></dd></div>
     <div><dt>City</dt><dd><%= member.city || '—' %></dd></div>
     <div><dt>PAN</dt><dd><%= member.pan || '—' %></dd></div>
   </dl>
@@ -80,7 +80,7 @@
       <a class="btn btn-ghost btn-sm" href="#idcard">ID card</a>
     <% } %>
     <% if (payments.length) { %>
-      <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= member.id %>/receipt.pdf" target="_blank" rel="noopener">Latest receipt PDF</a>
+      <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= member.id %>/receipt.pdf" data-doc="Membership receipt of <%= member.name %>" target="_blank" rel="noopener">Latest receipt PDF</a>
     <% } %>
   </div>
 </div>
@@ -96,14 +96,14 @@
     <% payments.forEach(p => { %>
       <tr>
         <td class="serial"><%= p.receiptNo %></td>
-        <td><%= (p.paidAt || p.createdAt).toDateString() %></td>
+        <td><%= onDay((p.paidAt || p.createdAt)) %></td>
         <td><%= plans[p.plan] ? plans[p.plan].name : (p.plan || '—') %></td>
         <td>₹<%= (p.amount/100).toLocaleString('en-IN') %></td>
         <td><%= p.mode %></td>
         <td><%= p.reference || '—' %></td>
-        <td><%= p.validTill ? p.validTill.toDateString() : '—' %></td>
+        <td><%= p.validTill ? onDay(p.validTill) : '—' %></td>
         <td><% if (p.recordedBy) { %><span class="pill info">by hand</span><% } else { %><span class="pill ok">gateway</span><% } %></td>
-        <td><a class="btn btn-ghost btn-sm" href="/portal/admin/membership-receipts/<%= p.id %>/pdf" target="_blank" rel="noopener">PDF</a></td>
+        <td><a class="btn btn-ghost btn-sm" href="/portal/admin/membership-receipts/<%= p.id %>/pdf" data-doc="Membership receipt <%= p.receiptNo %>" target="_blank" rel="noopener">PDF</a></td>
       </tr>
       <% if (p.note) { %><tr><td colspan="9" class="muted" style="font-size:.8rem">Note: <%= p.note %></td></tr><% } %>
     <% }) %>
@@ -111,41 +111,7 @@
     </div>
   <% } %>
 
-  <details class="pay-panel" style="margin-top:16px" <%= payments.length ? '' : 'open' %>>
-    <summary class="btn btn-purple btn-sm" style="display:inline-flex"><%= payments.length ? 'Record a renewal' : 'Record payment and activate' %></summary>
-    <form method="post" action="/portal/admin/members/<%= member.id %>/membership">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <div class="pay-body" style="margin-top:12px;max-width:560px">
-        <div class="row">
-          <div>
-            <label for="plan" style="margin-top:0">Plan</label>
-            <select id="plan" name="plan">
-              <% Object.keys(plans).forEach(k => { %>
-                <option value="<%= k %>" <%= k === 'annual' ? 'selected' : '' %>><%= plans[k].label %> — ₹<%= (plans[k].amount/100).toLocaleString('en-IN') %></option>
-              <% }) %>
-            </select>
-          </div>
-          <div>
-            <label for="mode" style="margin-top:0">Paid by *</label>
-            <select id="mode" name="mode" required>
-              <option value="">Select…</option>
-              <% modes.forEach(m => { %><option value="<%= m %>"><%= m.charAt(0).toUpperCase() + m.slice(1) %></option><% }) %>
-            </select>
-          </div>
-        </div>
-        <div class="row">
-          <div><label for="amount">Amount received (₹)</label><input id="amount" type="number" name="amount" min="1" step="1" placeholder="Plan price"></div>
-          <div><label for="paidAt">Date received</label><input id="paidAt" type="date" name="paidAt"></div>
-        </div>
-        <label for="reference">Reference (UTR, cheque no, UPI ref)</label>
-        <input id="reference" name="reference" maxlength="120">
-        <label for="note">Note</label>
-        <input id="note" name="note" maxlength="240">
-        <p class="cms-hint" style="margin-top:8px">Online payments record themselves. Use this for cash, a bank transfer, UPI or a cheque — it is stamped with your name.</p>
-        <button class="btn btn-primary btn-sm" style="margin-top:12px" type="submit">Save payment</button>
-      </div>
-    </form>
-  </details>
+  <p style="margin:16px 0 0"><button class="btn btn-purple btn-sm" type="button" data-pay="<%= member.id %>" data-name="<%= member.name %>"<%= member.memberId ? '' : ' data-new=1' %>><%= member.memberId ? 'Record a renewal' : 'Record payment' %></button></p>
 </div>
 
 <div class="card" id="idcard">
@@ -158,7 +124,7 @@
 
   <div class="md-acts" style="margin-top:0;margin-bottom:6px">
     <% if (member.memberId || (card && card.employeeCode)) { %>
-      <a class="btn btn-purple btn-sm" href="/portal/admin/members/<%= member.id %>/idcard.pdf" target="_blank" rel="noopener">Print ID card (front &amp; back)</a>
+      <a class="btn btn-purple btn-sm" href="/portal/admin/members/<%= member.id %>/idcard.pdf" data-doc="ID card of <%= member.name %>" target="_blank" rel="noopener">Print ID card (front &amp; back)</a>
     <% } %>
     <% if (member.memberId) { %>
       <a class="btn btn-ghost btn-sm" href="/verify/<%= member.memberId %>" target="_blank" rel="noopener">Check what a scan shows</a>
@@ -180,7 +146,7 @@
 
   <% if (revoked[member.memberId]) { %>
     <div class="alert err" style="margin-top:12px">
-      This card was withdrawn on <%= revoked[member.memberId].revokedAt.toDateString() %><% if (revoked[member.memberId].reason) { %> — <%= revoked[member.memberId].reason %><% } %>.
+      This card was withdrawn on <%= onDay(revoked[member.memberId].revokedAt) %><% if (revoked[member.memberId].reason) { %> — <%= revoked[member.memberId].reason %><% } %>.
       Scanning it now returns <strong>withdrawn</strong>. Restore it above if that was a mistake.
     </div>
   <% } %>
@@ -257,12 +223,13 @@
       <tr>
         <td><%= i.certificate ? i.certificate.title : '—' %></td>
         <td class="serial"><%= i.serial %></td>
-        <td><%= i.issuedAt.toDateString() %></td>
+        <td><%= onDay(i.issuedAt) %></td>
         <td>
           <% if (revoked[i.serial]) { %><span class="pill warn">Withdrawn</span><% } else { %><span class="pill ok">Valid</span><% } %>
         </td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
-          <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= member.id %>/certificate/<%= i.id %>.pdf" target="_blank" rel="noopener">PDF</a>
+          <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= member.id %>/certificate/<%= i.id %>.pdf" data-doc="Certificate <%= i.serial %>" target="_blank" rel="noopener">PDF</a>
+          <a class="btn btn-ghost btn-sm" href="/portal/admin/certificates/issued/<%= i.id %>">Details or send</a>
           <a class="btn btn-ghost btn-sm" href="/verify/<%= i.serial %>" target="_blank" rel="noopener">Verify</a>
           <% if (revoked[i.serial]) { %>
             <form method="post" action="/portal/admin/members/<%= member.id %>/certificate/<%= i.id %>/restore">
@@ -293,7 +260,7 @@
         <option value="">Select a certificate…</option>
         <% certs.forEach(c => { %><option value="<%= c.id %>"><%= c.title %></option><% }) %>
       </select>
-      <button class="btn btn-purple btn-sm" style="margin-top:12px" type="submit">Issue (generates a unique serial, QR and barcode)</button>
+      <button class="btn btn-purple btn-sm" style="margin-top:12px" type="submit">Issue (generates a unique serial and QR code)</button>
     </form>
   <% } %>
 </div>
@@ -309,10 +276,10 @@
     <% donations.forEach(d => { %>
       <tr>
         <td class="serial"><%= d.receiptNo || '—' %></td>
-        <td><%= (d.paidAt || d.createdAt).toDateString() %></td>
+        <td><%= onDay((d.paidAt || d.createdAt)) %></td>
         <td><%= d.category %></td>
         <td>₹<%= (d.amount/100).toLocaleString('en-IN') %></td>
-        <td><% if (d.txnId) { %><a class="btn btn-ghost btn-sm" href="/portal/receipt/<%= d.txnId %>/pdf" target="_blank" rel="noopener">PDF</a><% } %></td>
+        <td><% if (d.txnId) { %><a class="btn btn-ghost btn-sm" href="/portal/receipt/<%= d.txnId %>/pdf" data-doc="Donation receipt <%= d.receiptNo || '' %>" target="_blank" rel="noopener">PDF</a><% } %></td>
       </tr>
     <% }) %>
     </table>
@@ -320,4 +287,5 @@
   <% } %>
 </div>
 
-</div></body></html>
+</div><%- include('../partials/pay-popup') %>
+</body></html>

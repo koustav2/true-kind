@@ -1,11 +1,25 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="auth-wrap"><div class="card">
-<p class="eyebrow">Member & admin portal</p><h2>Sign in</h2>
-<% if (error) { %><div class="alert err"><%= error %></div><% } %>
-<form method="post" action="/portal/signin"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-<label>Email</label><input type="email" name="email" required>
-<label>Password</label><input type="password" name="password" required>
-<div style="margin-top:20px"><button class="btn btn-primary" type="submit" style="width:100%">Sign in</button></div>
-</form>
-<p class="muted" style="margin-top:16px">New here? <a href="/portal/signup">Create an account</a> · <a href="/portal/donate">Donate as a guest</a></p>
-</div></div></body></html>
+<%- include('../partials/auth-open') %>
+<% if (current) { %>
+  <h1>Welcome back</h1>
+  <p>You are signed in as <strong><%= current.name %></strong> (<%= current.role %>).</p>
+  <a class="au-go" href="<%= current.href %>"><%= current.role === 'Member' ? 'Open my member page' : 'Open the dashboard' %></a>
+  <form method="post" action="/portal/signout" style="margin-top:14px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button class="btn btn-ghost" type="submit" style="width:100%">Sign out and use another account</button></form>
+<% } else { %>
+  <p class="au-safe"><%- include('../partials/icon', { name: 'lock' }) %>Secure sign-in</p>
+  <h1>Login to your account</h1>
+  <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/portal/signin" data-once novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="au-box"><label class="sr-only" for="au-email">Email or mobile number</label><%- include('../partials/icon', { name: 'letter' }) %><input id="au-email" placeholder="Email or mobile number" required data-need="Enter your email or mobile number." name="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" value="<%= email %>"></div>
+    <div class="au-box pw"><label class="sr-only" for="au-pw">Password</label><%- include('../partials/icon', { name: 'lock' }) %><input id="au-pw" placeholder="Password" required data-need="Enter your password." type="password" name="password" autocomplete="current-password"<%- email ? ' autofocus' : '' %>></div>
+    <label class="au-keep"><input type="checkbox" name="keep" value="1">Keep me signed in on this device</label>
+    <button class="au-go" type="submit">Login <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+  <details class="au-forgot"><summary><%- include('../partials/icon', { name: 'key' }) %>Forgot password?</summary>
+    <p>Email <a href="mailto:<%= org.email %>"><%= org.email %></a> or call <a href="tel:<%= org.phone.replace(/[^+\d]/g, '') %>"><%= org.phone %></a>, and we will help you.</p></details>
+  <div class="au-more">
+    <a href="/portal/signup"><%- include('../partials/icon', { name: 'user' }) %>Create account</a>
+    <a href="/portal/donate"><%- include('../partials/icon', { name: 'heart' }) %>Donate now</a>
+  </div>
+<% } %>
+<%- include('../partials/auth-close') %>

@@ -1,0 +1,19 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'foundation'}) %>
+<div class="wrap" style="max-width:900px">
+<h1>Foundation details</h1>
+<p class="muted">Printed on every receipt, certificate, letter and ID card. A change also shows on older documents when they are printed again.
+For the address and phone number on the website, open <a href="/portal/admin/cms/page/global">Header and footer</a>.</p>
+<% if (saved) { %><div class="alert ok">Saved. New documents use these details.</div><% } %>
+<% if (error) { const f = fields.find(x => x.key === error); %><div class="alert err">Check “<%= f.label %>”. It is empty or not written correctly, so nothing was saved.</div><% } %>
+<form method="post" action="/portal/admin/foundation">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="grid g2" style="gap:4px 20px">
+  <% fields.forEach(f => { %>
+    <div<%- f.wide ? ' style="grid-column:1/-1"' : '' %>><label for="o-<%= f.key %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
+    <input id="o-<%= f.key %>" name="<%= f.key %>" type="<%= f.type || 'text' %>" maxlength="<%= f.max %>" value="<%= values[f.key] || '' %>"<%= f.required ? ' required' : '' %><%- error === f.key ? ' aria-invalid="true" autofocus' : '' %>></div>
+  <% }) %>
+  </div>
+  <p class="muted">If you leave the signing name empty, documents print “Authorised Signatory”.</p>
+  <button class="btn btn-purple" type="submit">Save details</button>
+</form>
+</div></body></html>
