@@ -300,6 +300,46 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
         which is what the placeholder cards do, so a half-filled board still
         looks deliberate.
      ---------------------------------------------------------------------- */
+  /* Voices: the quotes slide by themselves, one at a time, and go round without
+     a jump. They wait while somebody points at, touches or tabs to them, and
+     stay still for people who asked for less motion and in the website editor.
+     The copies are made when the section comes into view, so they carry the
+     admin's own text and photographs. */
+  (function voices() {
+    var track = document.querySelector(".voice-track");
+    if (!track || reduceMotion || window !== window.top || !("IntersectionObserver" in window)) return;
+    var cards = [].slice.call(track.children), seen = false, over = false, held = 0, loop = 0;
+
+    function copy(card) {
+      var c = card.cloneNode(true);
+      c.setAttribute("aria-hidden", "true"); c.classList.add("in"); c.style.transitionDelay = "";
+      [c].concat([].slice.call(c.querySelectorAll("*"))).forEach(function (e) {
+        ["id", "data-cms", "data-cms-image"].forEach(function (a) { e.removeAttribute(a); });
+      });
+      return c;
+    }
+    function start() {
+      if (loop || cards.length < 2 || track.scrollWidth <= track.clientWidth + 4) return;
+      for (var n = 0; n < 3 && (!n || track.scrollWidth - track.clientWidth < far()); n++) cards.forEach(function (c) { track.appendChild(copy(c)); });
+      track.classList.add("runs");
+      wait(2500);
+      loop = setInterval(step, 250);
+    }
+    function far() { return track.children.length > cards.length ? track.children[cards.length].offsetLeft - cards[0].offsetLeft : Infinity; }
+    function wait(ms) { held = Math.max(held, Date.now() + ms); }
+    function step() {
+      if (!seen || over || document.hidden || Date.now() < held || track.matches(":focus-visible") || document.body.classList.contains("tkedit")) return;
+      var set = far(), wide = track.children[1].offsetLeft - cards[0].offsetLeft;
+      if (track.scrollLeft >= set - 2) track.scrollLeft -= set;
+      track.scrollTo({ left: (Math.round(track.scrollLeft / wide) + 1) * wide, behavior: "smooth" });
+      held = Date.now() + 4000;
+    }
+    track.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") over = true; });
+    track.addEventListener("pointerleave", function () { over = false; wait(1200); });
+    ["touchstart", "touchmove", "wheel"].forEach(function (t) { track.addEventListener(t, function () { wait(6000); }, { passive: true }); });
+    new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; if (seen) start(); }, { threshold: .25 }).observe(track);
+  })();
+
   /* Our Partners in Change: the logos come from the admin's Partners screen. The
      list is written once for reading; the copies that make the loop are hidden
      from screen readers and from the Tab key. */

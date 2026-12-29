@@ -1442,6 +1442,9 @@ header.site::after{
 .voice-track::-webkit-scrollbar{ height:2px; }
 .voice-track::-webkit-scrollbar-track{ background:var(--rule); }
 .voice-track::-webkit-scrollbar-thumb{ background:var(--rule-strong); }
+/* main.js adds .runs when the quotes slide by themselves. */
+.voice-track.runs{ position:relative; scrollbar-width:none; }
+.voice-track.runs::-webkit-scrollbar{ display:none; }
 .voice-card{
   scroll-snap-align:start; flex:0 0 min(330px, 80vw);
   border-top:1px solid var(--rule-strong);
@@ -1460,9 +1463,9 @@ header.site::after{
   border:2px solid var(--brand-blue); color:var(--blue);
   font-family:var(--font-mono); font-weight:400; font-size:1.35rem;
 }
-.voice-card:nth-child(2) .avatar{ border-color:var(--brand-purple); color:var(--purple); }
-.voice-card:nth-child(3) .avatar{ border-color:var(--brand-green);  color:var(--green); }
-.voice-card:nth-child(4) .avatar{ border-color:var(--brand-red);    color:var(--red); }
+.voice-card:nth-child(4n+2) .avatar{ border-color:var(--brand-purple); color:var(--purple); }
+.voice-card:nth-child(4n+3) .avatar{ border-color:var(--brand-green);  color:var(--green); }
+.voice-card:nth-child(4n+4) .avatar{ border-color:var(--brand-red);    color:var(--red); }
 .voice-who b{ display:block; font-size:var(--fs-sm); font-weight:500; color:var(--ink); }
 .voice-who span{ font-size:var(--fs-xs); color:var(--text-mute); }
 
