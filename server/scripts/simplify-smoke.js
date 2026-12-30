@@ -84,7 +84,7 @@ process.env.ADMIN_PASSWORD = 'admin123';
   /* ---- 1. the retired dual editor is gone, not just hidden -------------- */
 
   const REPO = path.join(__dirname, '..', '..');
-  const PAGES = ['index.html', 'about.html', 'work.html', 'impact.html', 'donate.html',
+  const PAGES = ['index.html', 'about.html', 'work.html', 'impact.html', 
                  'volunteer.html', 'contact.html', 'press-release.html', 'chairperson-message.html'];
   const LEGACY_MARKERS = [
     'assets/js/content.js', 'data-cms-banner-headline', 'data-cms-banner-subtext',
@@ -189,17 +189,16 @@ process.env.ADMIN_PASSWORD = 'admin123';
   // Two separate reasons to hide something, checked separately — a bare total
   // would go green if one set vanished and the other doubled.
   const slideDupes = ['index.h2.6','index.p.3','index.a.11','index.h2.7','index.p.13','index.a.12',
-                      'index.h2.8','index.p.21','index.a.13','index.button.1','index.button.2'];
+                      'index.h2.8','index.p.21','index.a.13'];
   const boardCards = ['about.div.1','about.h3.5','about.p.15','about.div.2','about.h3.6','about.p.17',
                       'about.div.3','about.h3.7','about.p.19','about.div.4','about.h3.8','about.p.21'];
-  check('the duplicate slide fields and slider arrows are hidden',
+  check('the duplicate slide fields are hidden',
     slideDupes.every(id => cms.sections.HIDE[id]),
     slideDupes.filter(id => !cms.sections.HIDE[id]).join(', '));
   check('the four fixed board cards are hidden — the board is a list, not four posts',
     boardCards.every(id => cms.sections.HIDE[id]),
     boardCards.filter(id => !cms.sections.HIDE[id]).join(', '));
-  const gone = ['chairperson-message.div.1',             // initials the new letter page no longer shows
-    ...[1, 2, 3, 4, 5, 6].map(i => `impact.div.${i}`)];   // the states by the map, kept on the Places screen
+  const gone = [];
   check('...and nothing else is hidden without being listed here',
     HIDDEN.length === slideDupes.length + boardCards.length + gone.length && gone.every(id => cms.sections.HIDE[id]), `${HIDDEN.length}`);
 
@@ -231,7 +230,7 @@ process.env.ADMIN_PASSWORD = 'admin123';
   html = await r.text();
   // The footer's thirteen links were thirteen rows all labelled "link".
   check('a footer link is labelled by its own text, not by its HTML tag',
-    html.includes('Link — About Us') && html.includes('Link — Volunteer with us'));
+    html.includes('Link — About Us') && /(Link|Button)[^<]* — Volunteer with us/.test(html));
   check('...and a headline figure reads as a number, not as "bold value"',
     !/>\s*Bold value\s*</.test(html));
 
@@ -319,17 +318,10 @@ process.env.ADMIN_PASSWORD = 'admin123';
     cms.FIELDS.filter(f => f.type === 'image').every(f => onPages.has(f.id)));
 
   /* ---- 9. field count is pinned as a regression guard -------------------- */
-  // 617 is the count in the registry as committed. It read 616 here and had
-  // been failing on main for some time: the assertion was written from a build
-  // report, the registry was regenerated afterwards, and nothing re-ran this
-  // suite because it is one of the ones missing from the deploy checklist.
-  //
-  // Folding images back into the Pages editor changed group NAMES only — no id
-  // was added or removed — so this number is unchanged by that work, which is
-  // the property it exists to guard. If it moves, a field's identity changed,
-  // which is the one thing that must never happen silently.
-  check('total field count matches the registry as committed (637)',
-    cms.FIELDS.length === 637, `now ${cms.FIELDS.length}`);
+  // If this moves, a field was added or its identity changed, which must never
+  // happen without somebody noticing.
+  check('total field count matches the registry as committed (598)',
+    cms.FIELDS.length === 598, `now ${cms.FIELDS.length}`);
 
   /* ---- 10. the editor is in the same order as the page ------------------- */
 

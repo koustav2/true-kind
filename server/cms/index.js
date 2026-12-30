@@ -28,6 +28,11 @@ try {
   console.error('✗ CMS registry missing or unreadable. Run `npm run cms:build`.', e.message);
 }
 
+/* What a field said before the wording or the design of a page was changed, as
+   { id: [old defaults] }. Older versions of the editor saved every box of a page,
+   changed or not, so those words are in the database although nobody chose them. */
+const WAS = require('./old-text.json');
+
 const FIELDS = registry.fields || [];
 const BY_ID = new Map(FIELDS.map(f => [f.id, f]));
 
@@ -346,7 +351,7 @@ async function readRow(SiteContent, key) {
 async function valuesForPage(SiteContent, pageName) {
   const pages = [pageName, ...mergedChildren(pageName)];
   const rows = await Promise.all(pages.map(p => readRow(SiteContent, rowKeyForPage(p))));
-  const stored = Object.assign({}, ...rows);
+  const stored = edited(Object.assign({}, ...rows));
   const out = {};
   for (const p of pages) {
     for (const f of FIELDS.filter(f => f.page === p)) {
@@ -361,8 +366,10 @@ async function valuesForPage(SiteContent, pageName) {
    changed and any per-field errors, so the form can redisplay them in place. */
 function isOriginal(id, value) {
   const field = BY_ID.get(id), flat = v => JSON.stringify(v == null ? '' : v).replace(/\\r/g, '');
-  return flat(value) === flat(coerce(field, field.default).value) || flat(value) === flat(field.default);
+  return !!field && [field.default, ...(WAS[id] || [])].some(d => flat(value) === flat(d) || flat(value) === flat(coerce(field, d).value));
 }
+/* Only what somebody really edited. */
+const edited = data => Object.fromEntries(Object.entries(data).filter(([id, v]) => !isOriginal(id, v)));
 
 async function savePatch(SiteContent, pageName, patch) {
   /* One editor may cover more than one page (see MERGED_INTO), so a field is
@@ -439,16 +446,24 @@ async function bundleForPage(SiteContent, pageName) {
     readRow(SiteContent, 'cms:global'),
     readRow(SiteContent, `cms:${pageName}`)
   ]);
+  /* An empty photo place may borrow the photograph of another one. */
+  const lend = {};
+  for (const f of FIELDS) {
+    if (f.page !== pageName || !f.else || (pageData[f.id] || {}).src) continue;
+    const from = BY_ID.get(f.else);
+    const row = !from ? {} : from.page === pageName ? pageData : await readRow(SiteContent, rowKeyFor(from));
+    if ((row[f.else] || {}).src) lend[f.id] = row[f.else];
+  }
   const pick = (data, page) => {
     const out = {};
-    for (const [id, value] of Object.entries(data)) {
+    for (const [id, value] of Object.entries(edited(data))) {
       const f = BY_ID.get(id);
       if (!f || f.page !== page) continue;
       out[id] = { t: f.type, v: value, a: (f.target && f.target.attr) || null, s: (f.target && f.target.selector) || null };
     }
     return out;
   };
-  return { page: pageName, fields: { ...pick(globalData, 'global'), ...pick(pageData, pageName) } };
+  return { page: pageName, fields: { ...pick(globalData, 'global'), ...pick({ ...pageData, ...lend }, pageName) } };
 }
 
 module.exports = {

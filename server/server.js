@@ -103,9 +103,7 @@ const { receiptPdf } = require('./utils/pdf');
 async function donatePage(req, res, link) {
   let extraFields = [];
   try { const f = await FormConfig.findOne({ where: { formKey: 'donation' } }); extraFields = f ? f.fields : []; } catch (e) {}
-  // The public Donate page links here with ?amount= and ?category= from its cost
-  // tiers, so "₹6,000 — a community health camp" arrives pre-filled instead of
-  // asking the donor to retype it. Both are validated: an out-of-range amount or
+  // A link may carry ?amount= and ?category=, so that they arrive filled in. Both are validated: an out-of-range amount or
   // an unknown category is simply ignored rather than trusted into the form.
   const amt = parseInt(req.query.amount, 10);
   const preset = {
@@ -116,7 +114,14 @@ async function donatePage(req, res, link) {
     if (link.amount) preset.amount = link.amount / 100;
     if (link.category) preset.category = link.category;
   }
+  // The bank details and programme photographs are the ones of the home page.
+  let home = {};
+  try { home = (await require('./cms').valuesForPage(SiteContent, 'index')).values; } catch (e) { console.error('Home page texts not read:', e.message); }
+  const photos = {};
+  for (const k of ['skilling', 'livelihoods', 'education', 'health', 'environment']) photos[k] = (home[`index.photo.${k}`] || {}).src;
   res.render('guest-donate', {
+    site: require('./utils/site-shell').shell(), photos,
+    bank: [1, 2, 3, 4].map(n => home[`index.dd.${n}`] || ''),
     title: link ? link.title : 'Donate', link: link || null, extraFields, preset,
     categories: link && link.category ? [link.category] : config.donationCategories,
     payClosed: require('./utils/razorpay').closed(),
@@ -133,6 +138,8 @@ async function donatePage(req, res, link) {
   });
 }
 app.get('/portal/donate', (req, res) => donatePage(req, res, null));
+// The page that used to stand before the form. Old links and bookmarks still work.
+app.get(['/donate', '/donate.html'], (req, res) => res.redirect(301, '/portal/donate' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
 
 /* A donation link made in the admin, sent to somebody or shared in a post. */
 app.get('/give/:code', async (req, res, next) => {

@@ -386,12 +386,28 @@ const base = 'http://127.0.0.1:3993';
   /* ---- moving and hiding home page sections ---- */
   const layoutOf = async () => (await (await fetch(base + '/api/cms/index')).json()).layout;
   check('with nothing saved the home page keeps its own order',
-    JSON.stringify(await layoutOf()) === JSON.stringify({ order: ['who', 'board', 'work', 'partners', 'how', 'voices', 'donate'], hidden: [] }));
+    JSON.stringify(await layoutOf()) === JSON.stringify({ order: ['who', 'board', 'work', 'partners', 'how', 'places', 'voices', 'donate'], hidden: [] }));
   await grabToken('admin', '/portal/admin/cms/page/index');
   await post('/portal/admin/cms/page/index', { 'layout[order]': 'voices,hero,nonsense,who', 'layout[hidden]': 'board,hero,numbers' });
   const lay = await layoutOf();
   check('a saved order is used, and unknown or fixed sections are ignored',
-    lay.order.join() === 'voices,who,board,work,partners,how,donate' && lay.hidden.join() === 'numbers,board', JSON.stringify(lay));
+    lay.order.join() === 'voices,who,board,work,partners,how,places,donate' && lay.hidden.join() === 'numbers,board', JSON.stringify(lay));
+  check('a section added later goes beside its neighbour in an order saved before', require('../cms/layout').clean('index',
+    { order: ['who', 'work', 'board', 'partners', 'how', 'voices', 'donate'] }).order.join() === 'who,work,board,partners,how,places,voices,donate');
+
+  /* ---- wording saved by the old editor, and borrowed photographs ---- */
+  const lib = require('../cms'), before = require('../cms/old-text.json');
+  const [row] = await models.SiteContent.findOrCreate({ where: { key: 'cms:index' }, defaults: { data: {} } }), kept = row.data;
+  row.data = { 'index.h1.1': before['index.h1.1'][0], 'index.p.2': 'Our own words', 'index.photo.health': { src: '/uploads/a.jpg', alt: 'A camp' } };
+  await row.save();
+  let bundle = (await lib.bundleForPage(models.SiteContent, 'index')).fields;
+  check('old default wording in the database does not cover the new page', !bundle['index.h1.1'] && bundle['index.p.2'].v === 'Our own words');
+  check('an empty photo place borrows a programme photograph', bundle['index.photo.who2'].v.src === '/uploads/a.jpg'
+    && (await lib.bundleForPage(models.SiteContent, 'contact')).fields['contact.photo.hero'].v.src === '/uploads/a.jpg');
+  row.data = kept; await row.save();
+  r = await get('/donate.html?amount=500');
+  check('the old donate page leads to the form', r.status === 200 && r.url.endsWith('/portal/donate?amount=500') || r.headers.get('location') === '/portal/donate?amount=500', r.status + ' ' + r.url);
+
   check('every section the editor lists exists on the home page, with all its fields', (() => {
     const page = require('fs').readFileSync(require('path').join(__dirname, '../../index.html'), 'utf8');
     const groups = require('../cms').groupsForPage('index').map(g => g.name);

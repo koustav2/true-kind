@@ -47,48 +47,43 @@ const RENAME = {
   index: {
     /* The homepage eyebrow is the registration notice, so this one keeps a
        written name rather than the page's label. */
-    "Kindness works better when it's organized.": 'Top of the page',
-    'The four numbers our board actually reviews': 'Where the effort goes',
-    'Five programs, one thread':                   'Our work',
-    "Three commitments we don't compromise on":    'How we work',
-    'From people in the programs':                 'Voices',
+    "Kindness works better when it's organised.": 'Top of the page',
+    'The change we are making together.':          'Impact numbers',
+    'Kindness with a plan: people, a budget and resul': 'Who we are',
+    'Four numbers that show the work is helping':  'Where the effort goes',
+    'Five programmes, one goal':                   'Our work',
+    'Three commitments we always keep':            'How we work',
+    'Where we work across India':                  'Our footprint',
+    'From people in the programmes':               'Voices',
     'Our Partners in Change':                      'Our partners',
-    'Every rupee is tracked to a program, not a fundr': 'Donate box',
+    'Every rupee you give is tracked to a programme.': 'Donate box',
     'Homepage banner':                             'Photo slider'
   },
   about: {
-    'Kindness, run like an institution.':   'About Us',
-    'Why we exist':                         'Our story',
+    'Kindness, done with care and a plan.': 'About Us',
+    'Why we started':                       'Our story',
     'Mission, vision & how we earn trust':  'What guides us',
     'Our Board':                            'Governance',
     'Hear from our Chairperson':            'Leadership'
   },
   work: {
-    'Five programs, chosen for how they compound.': 'Our Work',
-    'What a True Kind program has to have':         'Every program, same rules',
-    'Pick the program you want to back.':           'Donate box'
+    'Five programmes that make each other stronger.': 'Our Work',
+    'What you can expect from every programme':      'Every programme, same rules',
+    'Choose the programme close to your heart.':     'Donate box'
   },
   impact: {
-    'What the work has actually moved.': 'Our Impact',
-    'Reach across our five programs':    'By program',
-    'Since we began tracking':           'Headline numbers',
+    'The change we are making together.': 'Our Impact',
+    'Reach across our five programmes':  'By programme',
+    'Our reach so far':                  'Headline numbers',
     'Where we work across India':        'Our footprint',
-    'How we measure this':               'Methodology',
-    'Request our latest impact report':  'Want the detail'
-  },
-  donate: {
-    'Every rupee is tracked to a program, not a fundr': 'Donate',
-    'Where a contribution goes':                        'What it funds',
-    'Bank account details':                             'Direct transfer',
-    'Not everything useful arrives as money':           'Other ways to give',
-    "What we'll tell you, unprompted":                  'Before you give',
-    'Questions before you give? Ask them.':             'Questions before you give'
+    'How we measure this':               'How we count',
+    'Request our latest impact report':  'Want to know more'
   },
   volunteer: {
     'Join the people doing the work.': 'Be a Volunteer'
   },
   contact: {
-    'Talk to us.':                                'Contact Us',
+    'We are happy to hear from you.':             'Contact Us',
     'We usually reply within a few working days': 'Send a message'
   },
   'press-release': {
@@ -97,7 +92,7 @@ const RENAME = {
     'Media enquiries':  'For journalists'
   },
   gallery: {
-    'From the field.': 'Gallery',
+    'Moments from our work.': 'Gallery',
     'Page':            'Photo grid'
   },
   'chairperson-message': {
@@ -162,8 +157,6 @@ const HIDE = {};
   HIDE[`index.a.${a}`]   = why;
 });
 
-/* The ‹ and › on the slider. Punctuation the browser draws, not copy — and
-   replacing either with a word breaks the round buttons they sit in. */
 /* The four board cards in about.html — Chairperson, Vice Chairperson,
    Secretary, Treasurer — are a PLACEHOLDER for a list that has no fixed length.
    The board is admin-managed data now: it is added on the Board screen, one
@@ -184,11 +177,6 @@ const HIDE = {};
   HIDE[`about.${k}`] = 'a placeholder board card — board members are added on the Board screen';
 }));
 
-/* The states beside the map: a list, kept on the Places screen. */
-for (let i = 1; i <= 6; i++) HIDE[`impact.div.${i}`] = 'a place on the map — places are added on the Places screen';
-HIDE['chairperson-message.div.1'] = 'initials that are no longer shown on the page';
-HIDE['index.button.1'] = 'the slider’s ‹ arrow — punctuation, not copy';
-HIDE['index.button.2'] = 'the slider’s › arrow — punctuation, not copy';
 
 /* Names the generator produces that a person would not use.
    "Search & sharing" is four fields nobody can see on the page — the browser
@@ -214,6 +202,10 @@ const SECTION_NOTES = {
     'Our partners': {
       text: 'The logos are added on their own screen. While there are none, this section is not shown on the website.',
       link: { href: '/portal/admin/partners', label: 'Add or edit partners' }
+    },
+    'Our footprint': {
+      text: 'The places on the map, and the list beside it, are added on their own screen. The rows below are only the words around the map.',
+      link: { href: '/portal/admin/places', label: 'Add or edit places on the map' }
     }
   },
   about: {

@@ -17,8 +17,8 @@ module.exports = {
     monthly: { name: 'Monthly', label: 'Monthly', amount: 100 * 100, months: 1 },
     annual:  { name: 'Annual', label: 'Annual (recommended)', amount: 1000 * 100, months: 12 }
   },
-  // Preset amounts offered as one-tap chips on the donation form. These mirror
-  // the three cost tiers published on donate.html, plus a low entry point.
+  // Preset amounts offered as one-tap chips on the donation form. The costs
+  // behind them are in donationImpact below.
   donationPresets: [500, 1500, 3000, 6000, 25000],
 
   donationCategories: [
@@ -32,16 +32,16 @@ module.exports = {
      without a description, so adding to the list above can never break the
      page. */
   donationCategoryBlurbs: {
-    'Skill Development':       'Trade and digital-skills training for young people, through to a first job.',
-    "Women's Empowerment":     'Savings-and-enterprise collectives: training, materials and market access.',
-    'Digital Education':       'Devices, connectivity and teaching time for students without either.',
-    'Health & Safety':         'Preventive-care camps, screening and follow-up for the cases that need it.',
-    'Environment':             'Plantation drives, waste segregation and water-body restoration.',
-    'Where it is needed most': 'We assign it to whichever programme is furthest from its budget this quarter.'
+    'Skill Development':       'Trade and digital training that helps young people towards a first job.',
+    "Women's Empowerment":     'Savings and business groups for women: training, materials and help to reach buyers.',
+    'Digital Education':       'Devices, internet and teaching time for students who do not have them.',
+    'Health & Safety':         'Health camps, check-ups, and follow-up care for those who need it.',
+    'Environment':             'Tree planting, sorting waste, and bringing ponds and lakes back to life.',
+    'Where it is needed most': 'We use it for the programme that needs support the most right now.'
   },
 
-  /* What each preset amount is costed against. INDICATIVE: these mirror the
-     three published tiers on donate.html and are budget figures, not a promise
+  /* What each preset amount is costed against. INDICATIVE: these
+     are budget figures, not a promise
      that one specific donation bought one specific thing. The page says exactly
      that under the chips. A preset with no entry renders as a plain chip. */
   donationImpact: {

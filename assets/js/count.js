@@ -4,7 +4,13 @@
    The figure is always the one written in the page or edited in the admin. */
 (function () {
   "use strict";
-  var all = [].slice.call(document.querySelectorAll(".nums b, .pcs b, .hstat b"));
+  var all = [].slice.call(document.querySelectorAll(".nums b, .pcs .num"));
+  /* A round dial fills to its own number, also when that number was changed in the admin. */
+  function dial(b) {
+    var li = b.closest(".ring-card"), n = parseFloat(b.textContent);
+    if (li && n >= 0) li.style.setProperty("--p", Math.min(100, n));
+  }
+  document.addEventListener("cms:hydrated", function () { all.forEach(dial); });
   // Not inside the admin's page editor: it reads these texts.
   if (!all.length || window !== window.top || !("IntersectionObserver" in window) ||
       matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -19,7 +25,7 @@
       return m[1] + v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: m[2].indexOf(",") > -1 }) + m[3];
     } };
   }
-  var items = all.map(function (b) { return { b: b, box: b.closest("li, .hstat"), n: read(b.textContent), full: 100 }; })
+  var items = all.map(function (b) { return { b: b, box: b.closest("li"), n: read(b.textContent), full: 100 }; })
     .filter(function (x) { return x.n && x.n.to > 0; });
   items.forEach(function (x) { x.full = parseFloat(x.box.style.getPropertyValue("--p")) || 100; put(x, x.n.show(0)); x.box.style.setProperty("--p", 0); });
 
@@ -28,7 +34,7 @@
   function edited(x) {
     if (x.b.textContent === x.last) return true;
     var n = read(x.b.textContent);
-    if (n && n.to > 0) { x.n = n; return true; }
+    if (n && n.to > 0) { x.n = n; if (x.box.classList.contains("ring-card")) x.full = Math.min(100, n.to); return true; }
     x.box.style.removeProperty("--p");
     return false;
   }

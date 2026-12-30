@@ -17,12 +17,13 @@ const BLOCKS = {
     { key: 'hero', name: 'Top banner', fixed: true, groups: ['Top of the page', 'Photo slider', 'Video'] },
     { key: 'numbers', name: 'Impact numbers', inside: 'hero', groups: ['Impact numbers'] },
     { key: 'who', name: 'Who we are', groups: ['Who we are'] },
-    { key: 'board', name: 'Board numbers', groups: ['Where the effort goes', 'Program completion',
-      'Placed or self-employed', 'Funds reaching programs', 'Would recommend us'] },
+    { key: 'board', name: 'Board numbers', groups: ['Where the effort goes', 'Programme completion',
+      'In a job or self-employed', 'Funds reaching programmes', 'Would recommend us'] },
     { key: 'work', name: 'Our programmes', groups: ['Our work', 'Skill Development & Employment', "Women's Empowerment",
       'Digital Education Access', 'Health & Safety Camps', 'Environmental Sustainability'] },
     { key: 'partners', name: 'Our partners', groups: ['Our partners'] },
     { key: 'how', name: 'How we work', groups: ['How we work'] },
+    { key: 'places', name: 'Map of India', groups: ['Our footprint'] },
     { key: 'voices', name: 'Voices', groups: ['Voices'] },
     { key: 'donate', name: 'Donate box', groups: ['Donate box'] }
   ]
@@ -37,6 +38,9 @@ function clean(page, raw) {
   const blocks = BLOCKS[page] || [];
   const movable = blocks.filter(b => !b.fixed && !b.inside).map(b => b.key);
   const wanted = [...new Set([].concat((raw && raw.order) || []))].filter(k => movable.includes(k));
+  /* A section added to the site later goes after the one it follows in the HTML,
+     not to the end of an order saved before it existed. */
+  if (wanted.length === movable.length - 1) movable.forEach((k, i) => { if (!wanted.includes(k)) wanted.splice(i ? wanted.indexOf(movable[i - 1]) + 1 : 0, 0, k); });
   const mayHide = blocks.filter(b => !b.fixed).map(b => b.key);
   return {
     order: wanted.concat(movable.filter(k => !wanted.includes(k))),

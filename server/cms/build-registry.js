@@ -40,7 +40,6 @@ const PAGES = [
   { file: 'about.html',               name: 'about',               label: 'About Us' },
   { file: 'work.html',                name: 'work',                label: 'Our Work' },
   { file: 'impact.html',              name: 'impact',              label: 'Our Impact' },
-  { file: 'donate.html',              name: 'donate',              label: 'Donate' },
   /* Labelled 'Get Involved', matching the nav link and the breadcrumb on the
      page itself. It read 'Volunteer' here and nowhere else, so the admin
      looking for the Get Involved photograph had no row by that name to find.
@@ -126,11 +125,11 @@ function describe($, el) {
   const tag = el.name.toLowerCase();
   const role =
       /^h[1-6]$/.test(tag) ? `heading (${tag.toUpperCase()})`
-    : $el.hasClass('eyebrow') ? 'section label'
-    : $el.hasClass('lede') ? 'intro paragraph'
+    : $el.is('.eyebrow, .tag, .eye') ? 'section label'
+    : $el.is('.lede, .lead') ? 'intro paragraph'
     : $el.hasClass('pending') ? 'placeholder notice'
     : $el.hasClass('btn') ? 'button label'
-    : $el.hasClass('textlink') ? 'link text'
+    : $el.hasClass('cta') ? 'link text'
     : tag === 'a' ? 'link'
     : tag === 'li' ? 'list item'
     : tag === 'blockquote' ? 'quote'
@@ -144,6 +143,7 @@ function describe($, el) {
 
   // Walk up for the closest identifiable region.
   let group = 'Page';
+  if ($el.closest('.top').length) return { group: 'Header / navigation', role, label: `Header / navigation — ${role}` };
   const $section = $el.closest('section, header, footer, article, .card, .work-card, .voice-card, .ring-card, .board-card');
   if ($section.length) {
     const $sec = $section.first();
@@ -156,7 +156,7 @@ function describe($, el) {
       // because that section's eyebrow is a registration notice rather than a
       // section name.
       const heading = squash($sec.find('h1,h2,h3').first().text());
-      const eyebrow = squash($sec.find('.eyebrow').first().text());
+      const eyebrow = squash($sec.find('.tag, .eye').first().text());
       const secId = $sec.attr('id');
       group = heading || eyebrow || (secId ? secId.replace(/[-_]/g, ' ') : 'Page');
       group = group.slice(0, 48);
@@ -199,6 +199,7 @@ function processPage(page, entries) {
   // global: walked in the same order they get the same ids everywhere, and the
   // registry only records them once (from the first page that sees them).
   const regions = [
+    { root: '.top',        scope: 'global.top',    shared: true },
     { root: 'header.site', scope: 'global.header', shared: true },
     { root: 'main',        scope: page.name,       shared: false },
     { root: 'footer.site', scope: 'global.footer', shared: true }
@@ -221,6 +222,7 @@ function processPage(page, entries) {
         const tag = node.name.toLowerCase();
         if (SKIP_TAGS.has(tag)) continue;
         const $node = $(node);
+        if ($node.attr('data-cms-skip') !== undefined) continue;   // written by main.js, or not the client's to edit
 
         // Slot-managed elements belong to image-slots.js / video-slots.js, which
         // register their own registry entries. Without this guard the generator
@@ -301,6 +303,7 @@ function processPage(page, entries) {
       id: slot.id, page: page.name, scope: page.name, group: slot.group || 'Photographs',
       label: slot.label, help: slot.help, role: 'photograph', type: 'image',
       target: { selector: `[data-cms-image="${slot.id}"]` },
+      ...(slot.else ? { else: slot.else } : {}),
       default: { src: '', alt: '' }
     });
   }
@@ -380,6 +383,10 @@ function processPage(page, entries) {
     let node = null;
     try { node = $(sel).get(0); } catch (err) { node = null; }
     if (node && domIndex.has(node)) e.pos = domIndex.get(node);
+    // A slider photograph is edited just before its own words, which are further down.
+    const n = (/^index\.slide\.(\d+)\.image$/.exec(e.id) || [])[1];
+    if (n) e.pos = domIndex.get($(`[data-cms-slide-title="${n}"]`).get(0)) - 0.5;
+    if (e.id === 'index.photo.round') e.pos = domIndex.get($('[data-cms-slide-cta="10"]').get(0)) + 0.5;
   }
 
   fs.writeFileSync(file, $.html());
@@ -433,7 +440,7 @@ function main() {
   console.log(`\n  total ${entries.length} fields  ->  ${path.relative(ROOT, out)}`);
   console.log('  by type:', Object.entries(byType).map(([k, v]) => `${k} ${v}`).join(', '));
   const globals = entries.filter(e => e.page === 'global').length;
-  console.log(`  shared header/footer fields (edit once, change all 9 pages): ${globals}`);
+  console.log(`  shared header/footer fields (edit once, change all pages): ${globals}`);
 }
 
 if (require.main === module) main();

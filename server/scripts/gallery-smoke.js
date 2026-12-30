@@ -76,9 +76,9 @@ const base = 'http://127.0.0.1:3994';
   let html = await (await get('/gallery.html')).text();
   // Not the literal tag: cms:build stamps a data-cms attribute onto every
   // heading, so matching '<h1>' would break the moment the registry is rebuilt.
-  check('gallery.html is served', /<h1[^>]*>From the field\.<\/h1>/.test(html));
+  check('gallery.html is served', /<h1[^>]*>Moments from our work\.<\/h1>/.test(html));
   check('...and carries the grid the script fills', html.includes('class="gallery-grid"'));
-  check('...and its placeholder note', html.includes('Photographs from our events will appear here'));
+  check('...and its placeholder note', html.includes('Photographs from our own events will appear here'));
   check('...and the menu links to it from the homepage',
     (await (await get('/index.html')).text()).includes('href="gallery.html"'));
 

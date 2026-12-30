@@ -1,103 +1,116 @@
-<%- include('partials/head') %><%- include('partials/nav') %>
 <%#
   ==========================================================================
-  Donation page.
+  Donation page, in the design of the public website.
 
-  Rebuilt to the shape the client asked for (the Akshaya Patra online-donations
-  page): a banded hero carrying the registration numbers, then one visible form
-  broken into numbered steps — programme, amount, your details — with a sticky
-  running summary beside it.
+  One form in three steps: programme, amount, your details, with the gift shown
+  beside it. Two things are left out on purpose:
 
-  Two deliberate omissions from that reference page:
+  1. NO pre-ticked extra amount: a charge nobody asked for.
+  2. NO monthly or quarterly choice: each submission is one Razorpay payment, so
+     such a button would promise something that does not happen.
 
-  1. NO optional add-on band. Their page offers a second, pre-ticked programme
-     with its own amount, added on top of what you chose. The client said it is
-     not wanted, and a pre-ticked charge nobody asked for is a dark pattern
-     anyway.
-  2. NO monthly/one-time toggle. There is no recurring-billing anything behind
-     this form — one Razorpay transaction per submission — so a "monthly" tab
-     would be a control that lies. When standing instructions exist, it belongs
-     here; not before.
-
-  Works with JavaScript switched off. The programme is a radio group and the
-  amount is a number input, so both submit on their own. The amount cards and
-  the live summary are accelerators layered on top, never the input itself.
+  Works with JavaScript switched off: every step is then visible and the plain
+  fields submit on their own. assets/js/give.js adds the steps, the slider and
+  the amounts that belong to each programme.
   ==========================================================================
 %>
-<%- include('partials/donate-css') %>
+<% const tick = 'M5 12.500l4.500 4.500L19 7.500';
+   const LOOK = {
+     'Skill Development':      ['#0276AC', 'skilling', 'M4 5h16v11H4zM2 20h20M9 9l2 2-2 2M13 13h3'],
+     "Women's Empowerment":    ['#6C3FA3', 'livelihoods', 'M12 20S4 15 4 9.200A4.200 4.200 0 0112 7a4.200 4.200 0 018 2.200C20 15 12 20 12 20z'],
+     'Digital Education':      ['#a8501a', 'education', 'M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.700 8.500 2.700 12 0v-5.500'],
+     'Health & Safety':        ['#C22437', 'health', 'M3 12h4l2-5 4 10 2-5h6'],
+     'Environment':            ['#3b7a00', 'environment', 'M12 21V11M12 11C12 6 8 4 4 4c0 5 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z'],
+     'Where it is needed most':['#6C3FA3', '', 'M12 21s-8-5-8-11a5 5 0 019-3 5 5 0 019 3c0 6-8 11-8 11z']
+   };
+   const fixed = !!(link && link.amount); %>
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= title %> | True Kind Foundation: Together, We Can</title>
+<meta name="description" content="Give online to a programme of True Kind Foundation: skill development, women's empowerment, digital education, health or the environment.">
+<meta name="theme-color" content="#2c1a48">
+<link rel="icon" type="image/png" href="/assets/img/favicon.png">
+<script src="/assets/js/loader.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/css/select.css">
+<link rel="stylesheet" href="/assets/css/site.css">
+<link rel="stylesheet" href="/assets/css/give.css">
+</head>
+<body class="s2" data-shared-only>
+<a href="#main-content" class="skip-link">Skip to content</a>
+<%- site.header %>
+<main id="main-content">
+<section class="hero in gh"><div class="w"><div>
+  <p class="crumb"><a href="/index.html">Home</a> / Give online</p>
+  <p class="eye">Donate</p>
+  <h1><%= link ? link.title : 'Give once. Help change a life.' %></h1>
+  <p class="lead"><%= link && link.message ? link.message : 'Choose the programme you care about and any amount you like. You get a receipt with its own number, so you can ask us at any time how your gift was used.' %></p>
+  <ul class="chips">
+    <li class="on">80G tax deduction eligible</li>
+    <li>Reg. No <%= org.regNo %></li>
+    <li>NGO Darpan <%= org.darpan %></li>
+    <li>PAN <%= org.pan %></li>
+  </ul>
+</div></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48C240 76 420 10 700 22s420 56 740 14v44H0z"/></svg></section>
 
-<div class="don-hero">
-  <div class="don-hero-in">
-    <p class="eyebrow">Donate</p>
-    <h1><%= link ? link.title : 'Give once. Ask us any time where it went.' %></h1>
-    <p><% if (link && link.message) { %><%= link.message %><% } else { %>Every contribution is assigned to a named programme with a published budget line. You get a receipt with a reference number you can quote back to us.<% } %></p>
-    <ul class="don-trust">
-      <li class="on">80G tax deduction eligible</li>
-      <li>Reg. No <%= org.regNo %></li>
-      <li>NGO Darpan <%= org.darpan %></li>
-      <li>PAN <%= org.pan %></li>
-    </ul>
-  </div>
-</div>
+<section class="p gv"><div class="w">
+<% if (payClosed) { %><p class="note bad">Online payment is closed at the moment. You can give by bank transfer: the details are <a href="#bank">below</a>.</p><% } %>
+<% if (error) { %><p class="note bad" role="alert"><%= error %></p><% } %>
 
-<div class="don-wrap">
-<% if (payClosed) { %><div class="alert err">Online payment is closed at the moment. You can give by bank transfer: the details are on the <a href="/donate.html#bank">Donate page</a>.</div><% } %>
-<% if (typeof error !== 'undefined' && error) { %>
-  <div class="alert err"><%= error %></div>
-<% } %>
-
-<%# No `novalidate` here on purpose: with JavaScript blocked the browser's own
-    required/email checks are the only ones between the donor and a broken
-    submission. The script sets novalidate once it is certainly running, and
-    takes the checks over so it can scroll to the offending field. %>
-<form method="post" action="/portal/pay/donation" class="don-grid" id="donform">
+<%# No `novalidate` here on purpose: without JavaScript the browser's own checks
+    are the only ones. The script takes them over once it is running. %>
+<form method="post" action="/portal/pay/donation" class="gform" id="donform">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <% if (link) { %><input type="hidden" name="link" value="<%= link.code %>"><% } %>
+  <div class="steps">
+    <ol class="path" hidden><li><button type="button"><i>1</i>Programme</button></li><li><button type="button"><i>2</i>Amount</button></li><li><button type="button"><i>3</i>Your details</button></li></ol>
 
-  <div>
-    <%# ---- step 1: programme ------------------------------------------- %>
-    <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">1</span> <%= categories.length > 1 ? 'Choose a programme' : 'Programme' %></h2>
-      <% if (categories.length > 1) { %><p class="muted">Pick where this should go, or leave it to us.</p><% } %>
-      <div class="cause-grid">
+    <fieldset class="pane"><legend tabindex="-1"><%= categories.length > 1 ? 'Choose a programme' : 'Programme' %></legend>
+      <% if (categories.length > 1) { %><p class="sub">Choose where your gift should go, or leave it to us.</p><% } %>
+      <div class="causes">
         <% categories.forEach((c, i) => {
-             const checked = preset.category ? c === preset.category : i === 0; %>
-          <label class="cause">
-            <input type="radio" name="category" value="<%= c %>" <%= checked ? 'checked' : '' %>>
+             const look = LOOK[c] || LOOK['Where it is needed most'], photo = photos[look[1]]; %>
+          <label class="cause" style="--c:<%= look[0] %>">
+            <input type="radio" name="category" value="<%= c %>" <%= (preset.category ? c === preset.category : i === 0) ? 'checked' : '' %>>
+            <% if (photo) { %><img src="<%= photo %>" alt=""><% } else { %><svg class="i pic" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= look[2] %>"/></svg><% } %>
             <b><%= c %></b>
             <% if (blurbs[c]) { %><span><%= blurbs[c] %></span><% } %>
           </label>
         <% }) %>
       </div>
-    </section>
+    </fieldset>
 
-    <%# ---- step 2: amount ---------------------------------------------- %>
-    <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">2</span> <%= link && link.amount ? 'Amount' : 'Choose an amount' %></h2>
-      <% if (!(link && link.amount)) { %><p class="muted">Tap a figure or type your own.</p>
-      <div class="amt-grid">
+    <fieldset class="pane"><legend tabindex="-1"><%= fixed ? 'Amount' : 'Choose an amount' %></legend>
+      <div class="own">
+        <% if (!fixed) { %><p class="joy"><b>Give as per your happiness</b>Any amount, big or small, is welcome.</p><% } %>
+        <div class="money">
+          <button type="button" id="less" aria-label="100 rupees less" hidden>−</button>
+          <div class="sumbox"><span aria-hidden="true">₹</span><input type="text" name="amount" id="amount" aria-label="Amount in rupees" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]+" required value="<%= preset.amount || '' %>" placeholder="Any amount" aria-describedby="does"<%= fixed ? ' readonly' : '' %>></div>
+          <button type="button" id="more" aria-label="100 rupees more" hidden>+</button>
+        </div>
+        <div class="slide" hidden><input type="range" id="sl" min="0" max="14" step="1" value="0" aria-label="Slide to choose an amount"><div class="ends" aria-hidden="true"><span>₹100</span><span>₹1,00,000</span></div></div>
+        <p class="does" id="does" aria-live="polite"></p>
+      </div>
+      <% if (!fixed) { %>
+      <p class="sub" id="asay" aria-live="polite"></p>
+      <div class="amts">
         <% presets.forEach(a => { %>
-          <button type="button" class="amt-card" data-amt="<%= a %>"
-                  aria-pressed="<%= String(a) === String(preset.amount) ? 'true' : 'false' %>">
+          <button type="button" class="amt-card" data-amt="<%= a %>" aria-pressed="false">
             <b>₹<%= a.toLocaleString('en-IN') %></b>
-            <% if (impact[a]) { %><span><%= impact[a] %></span><% } %>
+            <span><%= impact[a] || '' %></span>
           </button>
         <% }) %>
-      </div><% } %>
-      <div class="amt-custom">
-        <label for="amount">Amount in ₹ *</label>
-        <input type="number" name="amount" id="amount" min="1" step="1" required
-               inputmode="numeric" value="<%= preset.amount || '' %>"
-               placeholder="Any amount"<%= link && link.amount ? ' readonly' : '' %>>
       </div>
-      <% if (!(link && link.amount)) { %><p class="amt-note">Cost figures above are indicative — they are how these programmes are currently budgeted, not a claim about where one particular donation ends up.</p><% } %>
-    </section>
+      <p class="tiny">These amounts are a guide, based on our current programme budgets. They show what a gift of this size can help with.</p>
+      <% } %>
+    </fieldset>
 
-    <%# ---- step 3: donor details --------------------------------------- %>
-    <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">3</span> Your details</h2>
-      <p class="muted">Needed for the receipt. <a href="/portal/signup">Create an account</a> if you would like your donations and certificates kept in one place.</p>
-      <div class="grid g2">
+    <fieldset class="pane"><legend tabindex="-1">Your details</legend>
+      <p class="sub">Needed for the receipt. <a href="/portal/signup">Create an account</a> if you would like your donations and certificates kept in one place.</p>
+      <div class="g2">
         <div><label for="d-name">Full name *</label><input id="d-name" name="name" autocomplete="name" required></div>
         <div><label for="d-email">Email *</label><input id="d-email" type="email" name="email" autocomplete="email" required></div>
         <div><label for="d-phone">Mobile *</label><input id="d-phone" type="tel" name="phone" autocomplete="tel" required></div>
@@ -105,62 +118,52 @@
       </div>
       <label for="d-addr">Address</label>
       <input id="d-addr" name="address" autocomplete="street-address">
-    </section>
-
-    <%# ---- tax details, folded away ------------------------------------ %>
-    <details class="don-tax">
-      <summary>Claim 80G tax deduction (optional)</summary>
-      <div class="don-tax-body">
-        <p class="muted">We need your PAN, your name as on the PAN card and your address (above) to give you the tax certificate after the year ends.</p>
-        <div class="grid g3">
+      <% if (extraFields.length) { %><div class="g2"><% extraFields.forEach((f, i) => { %>
+        <div><label for="x-<%= i %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
+        <% if (f.type === 'select') { %><select id="x-<%= i %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% (f.options || []).forEach(o => { %><option><%= o %></option><% }) %></select>
+        <% } else if (f.type === 'textarea') { %><textarea id="x-<%= i %>" name="x_<%= f.name %>" rows="3" <%= f.required ? 'required' : '' %>></textarea>
+        <% } else { %><input id="x-<%= i %>" type="<%= f.type %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% } %></div>
+      <% }) %></div><% } %>
+      <details class="tax"><summary>Claim 80G tax deduction (optional)</summary><div class="don-tax-body">
+        <p>We need your PAN, your name as on the PAN card and your address (above) to give you the tax certificate after the year ends.</p>
+        <div class="g3">
           <div><label for="d-pan">PAN</label><input id="d-pan" name="pan" autocomplete="off" spellcheck="false" maxlength="20" style="text-transform:uppercase" aria-describedby="d-pan-say"><small id="d-pan-say" role="status"></small></div>
           <div><label for="d-bank">Bank name</label><input id="d-bank" name="bankName"></div>
           <div><label for="d-branch">Branch</label><input id="d-branch" name="branchName"></div>
         </div>
-      </div>
-    </details>
+      </div></details>
+    </fieldset>
 
-    <% if (extraFields.length) { %>
-      <section class="don-step">
-        <h2><span class="don-num" aria-hidden="true">4</span> A few more questions</h2>
-        <% extraFields.forEach((f, i) => { %>
-          <label for="x-<%= i %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
-          <% if (f.type === 'select') { %>
-            <select id="x-<%= i %>" name="x_<%= f.name %>" <%= f.required?'required':'' %>><% f.options.forEach(o => { %><option><%= o %></option><% }) %></select>
-          <% } else if (f.type === 'textarea') { %>
-            <textarea id="x-<%= i %>" name="x_<%= f.name %>" rows="3" <%= f.required?'required':'' %>></textarea>
-          <% } else { %>
-            <input id="x-<%= i %>" type="<%= f.type %>" name="x_<%= f.name %>" <%= f.required?'required':'' %>>
-          <% } %>
-        <% }) %>
-      </section>
-    <% } %>
+    <p class="said" role="status" id="sd"></p>
+    <div class="go-row"><button class="btn o" type="button" id="prev" hidden>Back</button><button class="btn go" type="button" id="next" hidden>Continue</button><button class="btn don" type="submit" id="go">Proceed to payment</button></div>
   </div>
 
-  <%# ---- running summary --------------------------------------------- %>
-  <aside class="don-side">
-    <div class="don-sum">
-      <h3>Your donation</h3>
-      <dl>
-        <div><dt>Programme</dt><dd data-sum="cause">—</dd></div>
-        <div><dt>Amount</dt><dd class="big" data-sum="amount">₹—</dd></div>
-      </dl>
-      <hr>
-      <button class="btn btn-primary" type="submit">Proceed to payment</button>
-      <p class="don-secure">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg>
-        Card, UPI and netbanking via Razorpay. We never see your card details.
-      </p>
-      <%# Deliberately does NOT say "emailed": there is no mail sender in this
-          application. The receipt is rendered on the return page with a
-          permanent link and a PDF, which is what actually happens. %>
-      <p class="fine">Your receipt is issued the moment the payment clears — shown on screen, downloadable as a PDF, and kept at its own permanent link.</p>
+  <aside class="sum" aria-label="Your donation"><div class="tk">
+    <div class="tk-pic" hidden><img alt=""></div>
+    <div>
+      <h2>Your donation</h2>
+      <p class="big" data-sum="amount">₹ 0</p>
+      <dl><div><dt>Programme</dt><dd data-sum="cause">—</dd></div><div><dt>How often</dt><dd>One time</dd></div></dl>
+      <p class="safe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6zM8.500 12l2.500 2.500 4.500-5"/></svg><span>Card, UPI and netbanking via Razorpay. We never see your card details.</span></p>
+      <p class="safe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Your receipt is ready the moment the payment clears: on screen, as a PDF, and at its own permanent link.</span></p>
     </div>
-  </aside>
+  </div></aside>
 </form>
+<p class="tiny foot">Donations to <%= org.name %> are eligible for tax deduction under Section 80G, where our registration applies. Prefer a bank transfer? Account details are <a href="#bank">just below</a>. Questions: <a href="mailto:<%= org.email %>"><%= org.email %></a>.</p>
+</div></section>
 
-<p class="don-foot">Donations to <%= org.name %> are eligible for tax deduction where our 80G registration applies. Prefer a bank transfer? Account details are published on the <a href="/donate.html#bank">Donate page</a>. Questions: <a href="mailto:<%= org.email %>"><%= org.email %></a>.</p>
-</div>
-
-<%- include('partials/donate-js') %>
+<section class="p tint" id="bank"><div class="w">
+  <div class="head"><p class="tag">Direct transfer</p><h2>Bank account details</h2><p>NEFT, IMPS, UPI-to-account or a standing instruction from your bank all work.</p></div>
+  <dl class="bank">
+    <div><dt>Account name</dt><dd><%= bank[0] %></dd></div>
+    <div data-copy="Copy account number"><dt>Account number</dt><dd><%= bank[1] %></dd></div>
+    <div data-copy="Copy IFSC code"><dt>IFSC code</dt><dd><%= bank[2] %></dd></div>
+    <div><dt>Bank &amp; branch</dt><dd><%= bank[3] %></dd></div>
+  </dl>
+</div></section>
+</main>
+<%- site.footer %>
+<script src="/assets/js/main.js" defer></script>
+<script src="/assets/js/cms.js" defer></script>
+<script src="/assets/js/give.js" defer></script>
 </body></html>

@@ -1,7 +1,7 @@
 /* ==========================================================================
    Photo slots.
 
-   The site's visuals are almost all inline <svg> line drawings — 68 of them
+   The site's visuals were almost all inline <svg> line drawings — 68 of them
    against just 2 real <img> tags (the two logos). The registry generator skips
    <svg> subtrees on purpose, so none of that artwork was ever editable: the
    client could not replace a programme illustration with a real photograph, or
@@ -51,8 +51,8 @@ for (const page of ['index', 'work']) {
       page,
       group: name,
       label: `${name} — photograph`,
-      help: 'Replaces the line illustration on this card. Landscape crops work best.',
-      container: `.work-card:nth-child(${i + 1}) .work-media`,
+      help: 'The picture on this programme. Landscape works best. Until you add one, the logo is shown there.',
+      container: page === 'index' ? `.card:nth-child(${i + 1}) .ph` : `.row:nth-child(${i + 1}) .ph`,
       fit: 'cover'
     });
   });
@@ -75,13 +75,13 @@ for (const page of ['index', 'work']) {
 slots.push({
   id: 'about.photo.hero',
   page: 'about',
-  group: 'Kindness, run like an institution.',   // the About hero heading
+  group: 'Kindness, done with care and a plan.',   // the About hero heading
   label: 'About Us — hero photograph',
   help: 'Beside the headline at the top of About Us. Landscape, 1600x1200 or wider. '
       + 'The crop changes between desktop and phone, so keep the subject near the middle. '
       + 'A real photograph of your own work — a camp, a training batch, the team — is worth '
       + 'far more here than a bought one.',
-  container: '.hero-split-media',
+  container: '.hero .leaf',
   fit: 'cover'
 });
 
@@ -127,50 +127,50 @@ slots.push({
   label: 'Get Involved — hero photograph',
   help: 'Beside the headline at the top of Get Involved. Landscape, 1600x1200 or wider. '
       + 'A real photograph of volunteers at work is worth far more here than a bought one.',
-  container: '.hero-split-media',
+  container: '.hero .leaf',
   fit: 'cover'
 });
 
-/* The Donate page HERO photograph — beside the headline, same arrangement as
-   About Us and Get Involved above. The page had no photo slot at all until now:
-   its hero was a single column with nowhere for a picture to go, so donate.html
-   was given the same split layout the other two already use.
+/* The other pages have the same leaf at the top, and every leaf has a small round
+   photograph over its corner.
 
-   `group` is the name the GENERATOR derives from the page's own <h1>, not the
-   plain name the admin shows — sections.js renames that to "Donate". Matching
-   the generated string is what puts the photograph in the same section as the
-   headline it sits beside. */
-slots.push({
-  id: 'donate.photo.hero',
-  page: 'donate',
-  group: 'Every rupee is tracked to a program, not a fundr',
-  label: 'Donate — hero photograph',
-  help: 'Beside the headline at the top of Donate. Landscape, 1600x1200 or wider. '
-      + 'The crop changes between desktop and phone, so keep the subject near the middle. '
-      + 'A photograph of the work a donation pays for does more here than a picture of money.',
-  container: '.hero-split-media',
-  fit: 'cover'
-});
-
-/* The three cost tiers on Donate — "Where a contribution goes". Each card is a
-   figure, a name and a sentence; a photograph of the thing that figure pays for
-   makes it concrete. Numbered rather than named after the amount, because the
-   amount is itself editable: a slot called "the ₹1,500 tier" becomes a lie the
-   first time somebody reprices it. */
-[1, 2, 3].forEach(n => {
-  slots.push({
-    id: `donate.photo.tier${n}`,
-    page: 'donate',
-    group: 'Where a contribution goes',
-    label: `Cost tier ${n} — photograph`,
-    help: `The ${['first', 'second', 'third'][n - 1]} card under "Where a contribution goes". `
-        + 'Landscape, 1200x675 or wider. Leave empty and the card shows no picture at all — '
-        + 'it does not reserve a blank frame.',
-    container: `.tier-card:nth-child(${n}) .tier-media`,
-    fit: 'cover',
-    preset: true            // the container already carries the slot classes
+   `else` names another photo slot. While this one is empty, the photograph from
+   that slot is used here, so a page is never without a picture once the home page
+   has some. */
+const HERO = {
+  about:           ['about', 'About Us', 'Kindness, done with care and a plan.', 'livelihoods', 'education'],
+  work:            ['work', 'Our Work', 'Five programmes that make each other stronger.', 'skilling', 'livelihoods'],
+  impact:          ['impact', 'Our Impact', 'The change we are making together.', 'environment', 'health'],
+  volunteer:       ['volunteer', 'Get Involved', 'Join the people doing the work.', 'education', 'skilling'],
+  contact:         ['contact', 'Contact', 'We are happy to hear from you.', 'health', 'education'],
+  'press-release': ['press', 'Press', 'News & coverage.', 'education', 'skilling'],
+  gallery:         ['gallery', 'Gallery', 'Moments from our work.', 'environment', 'livelihoods']
+};
+for (const [page, [key, name, group, big, small]] of Object.entries(HERO)) {
+  const had = slots.find(s => s.id === `${key}.photo.hero`);
+  if (had) had.else = `index.photo.${big}`;
+  else slots.push({
+    id: `${key}.photo.hero`, page, group, label: `${name} — main photograph`,
+    help: 'The big leaf beside the headline. Landscape, 1600x1200 or wider. Leave empty to use the photograph of a programme.',
+    container: '.hero .leaf', fit: 'cover', else: `index.photo.${big}`
   });
-});
+  slots.push({
+    id: `${key}.photo.dot`, page, group, label: `${name} — small round photograph`,
+    help: 'Over the corner of the main photograph. Square, 600x600 or larger. Leave empty to use the photograph of a programme.',
+    container: '.hero .dot', fit: 'cover', else: `index.photo.${small}`
+  });
+}
+
+/* Two more places on the home page. */
+[
+  ['who', 'Who we are — main photograph', 'Kindness with a plan: people, a budget and resul', '#about .leaf', 'education'],
+  ['who2', 'Who we are — small round photograph', 'Kindness with a plan: people, a budget and resul', '#about .dot', 'health'],
+  ['donate', 'Donate box — photograph', 'Every rupee you give is tracked to a programme.', '#give .pic', 'education']
+].forEach(([key, label, group, container, other]) => slots.push({
+  id: `index.photo.${key}`, page: 'index', group, label,
+  help: 'Leave empty to use the photograph of a programme.',
+  container, fit: 'cover', else: `index.photo.${other}`
+}));
 
 /* The Chairperson's own page has a dedicated portrait area. */
 slots.push({
@@ -189,7 +189,7 @@ slots.push({
   slots.push({
     id: `index.photo.voice${n}`,
     page: 'index',
-    group: 'From people in the programs',
+    group: 'From people in the programmes',
     label: `Voices quote ${n} — participant photograph`,
     help: 'Only add this where you have the person\'s written consent. Leave empty to keep initials.',
     container: `.voice-card:nth-child(${n}) .avatar`,
@@ -224,10 +224,9 @@ slots.push({
       ? 'This slide currently shows a placeholder background in the brand colours '
         + '— the preview box to the right is empty because nothing has been '
         + 'uploaded yet. Choose a file to replace it with a real photograph. '
-        + 'Portrait or square works best (1200x1500 or larger): beside the '
-        + 'headline the frame is upright, and it is cropped to fill, so keep the '
-        + 'subject in the upper half — the lower third carries the words.'
-      : 'Portrait or square, 1200x1500 or larger, subject in the upper half. '
+        + 'Portrait or square works best (1200x1500 or larger). '
+        + 'It is cropped to a leaf shape, so keep the subject near the middle.'
+      : 'Portrait or square, 1200x1500 or larger, subject near the middle. '
         + 'Leave empty to use fewer slides — the banner shows only the slides that '
         + 'have a photograph, and the controls appear only once there are two or '
         + 'more. Ten slots are available; there is no need to fill them all.',
@@ -245,7 +244,8 @@ slots.push({
   label: 'Small round photograph beside the banner',
   help: 'Overlaps the lower right corner of the banner. A square photograph of people, '
       + '600x600 or larger, works best. Leave it empty and nothing is shown there.',
-  container: '.hero-dot',
+  container: '.hero .dot',
+  else: 'index.photo.education',
   fit: 'cover',
   preset: true
 });

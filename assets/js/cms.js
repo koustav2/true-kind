@@ -15,8 +15,8 @@
       good markup.
    3. No layout shift. Nothing is hidden while loading; text is swapped in place.
 
-   Loaded on all 9 pages after main.js. Runs alongside the older content.js,
-   which still handles the five original hand-wired keys.
+   Loaded on every page after main.js. A page drawn by the server has only the
+   shared header and footer to fill: <body data-shared-only>.
    ========================================================================== */
 (function () {
   "use strict";
@@ -196,7 +196,7 @@
 
   // Global (header/footer) and page bundles are separate rows server-side but
   // one request each; fire both together rather than serialising them.
-  Promise.all([fetchJson(API + "global"), fetchJson(API + page)])
+  Promise.all([fetchJson(API + "global"), document.body.hasAttribute("data-shared-only") ? null : fetchJson(API + page)])
     .then(function (res) {
       var applied = apply(res[0]) + apply(res[1]);
       if (res[1]) applyLayout(res[1].layout);

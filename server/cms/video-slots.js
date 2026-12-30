@@ -21,7 +21,7 @@ module.exports = [
     page: 'index',
     label: 'Homepage — main video',
     help: 'Sits under the opening headline. The best place for a 60–90 second "who we are" film.',
-    anchor: '.hero .hero-stats-strip',
+    anchor: '#impact .nums',
     position: 'before',
     aspect: '16/9'
   },
@@ -30,7 +30,7 @@ module.exports = [
     page: 'about',
     label: 'About — our story video',
     help: 'Appears after the "Who we are" text.',
-    anchor: '[data-cms-about-body]',
+    anchor: '.split .txt',
     position: 'after',
     aspect: '16/9'
   },
@@ -39,7 +39,7 @@ module.exports = [
     page: 'work',
     label: 'Our Work — programmes video',
     help: 'Sits above the five programme cards.',
-    anchor: '[data-cms-works]',
+    anchor: '.prog',
     position: 'before',
     aspect: '16/9'
   },
@@ -50,15 +50,6 @@ module.exports = [
     help: 'Good spot for a field video or an annual-report walkthrough.',
     anchor: 'main > section:nth-of-type(2)',
     position: 'after',
-    aspect: '16/9'
-  },
-  {
-    id: 'donate.video.appeal',
-    page: 'donate',
-    label: 'Donate — appeal video',
-    help: 'A short appeal shown above the bank details.',
-    anchor: '#bank',
-    position: 'before',
     aspect: '16/9'
   },
   {
@@ -84,7 +75,7 @@ module.exports = [
     page: 'press-release',
     label: 'Press — coverage reel',
     help: 'Broadcast clips or a montage of coverage.',
-    anchor: '[data-cms-press]',
+    anchor: '.press-list',
     position: 'before',
     aspect: '16/9'
   }

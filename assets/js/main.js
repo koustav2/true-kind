@@ -68,238 +68,50 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       }
     });
     window.addEventListener("resize", function () {
-      if (window.innerWidth > 960 && links.classList.contains("open")) setOpen(false);
+      if (window.innerWidth > 1180 && links.classList.contains("open")) setOpen(false);
     });
   })();
 
   /* ----------------------------------------------------------------------
-     Sticky header shadow
-     ---------------------------------------------------------------------- */
-  (function headerShadow() {
-    var header = document.querySelector("header.site");
-    if (!header) return;
-    var ticking = false;
-    function update() {
-      header.classList.toggle("scrolled", window.scrollY > 8);
-      ticking = false;
-    }
-    window.addEventListener("scroll", function () {
-      if (!ticking) { window.requestAnimationFrame(update); ticking = true; }
-    }, { passive: true });
-    update();
-  })();
-
-  /* ----------------------------------------------------------------------
-     Header donate button — the attention pulse
-
-     Fires once per page view, 1.4s after load so it does not compete with the
-     page painting, and runs a FIXED three times. The class is removed on
-     animationend, which is what guarantees it can never become an endless loop:
-     even if something re-adds it, each run is finite.
-
-     Skipped entirely under prefers-reduced-motion, and skipped on the donation
-     pages themselves — pulsing a button at someone who is already on their way
-     to donating is noise, not encouragement.
-     ---------------------------------------------------------------------- */
-  (function donatePulse() {
-    var btn = document.querySelector("[data-nav-donate]");
-    if (!btn || reduceMotion) return;
-
-    var here = (location.pathname.split("/").pop() || "index.html").replace(/\.html$/, "");
-    if (here === "donate") return;
-
-    var fired = false;
-    function pulse() {
-      if (fired) return;
-      fired = true;
-      btn.classList.add("pulse");
-      btn.addEventListener("animationend", function () {
-        btn.classList.remove("pulse");
-      }, { once: true });
-    }
-    setTimeout(pulse, 1400);
-  })();
-
-  /* ----------------------------------------------------------------------
-     Homepage slider
-
-     Reveals itself ONLY if the CMS has put a photograph in at least one slide;
-     otherwise the section stays hidden and the page is exactly as it was. That
-     is why this waits for cms:hydrated rather than running at load — at load
-     every slide is still empty.
-
-     Movement is scroll-snap, not a transform: swipe, arrow buttons, dots and
-     the keyboard all end up calling the same scrollTo, so there is one source of
-     truth for "which slide are we on" and no state to drift.
-
-     Auto-advance runs only when the user has not asked for reduced motion, and
-     pauses on hover, on focus, and whenever the tab is in the background.
+     The photographs in the leaf at the top of the home page take turns. Ten can
+     be set in the admin; the ones without a photograph are left out. Their
+     headline, line and link are the boxes under the numbers, and a box without
+     a headline is not shown.
      ---------------------------------------------------------------------- */
   (function slider() {
     var root = document.querySelector("[data-slider]");
     if (!root) return;
-
-    var track = root.querySelector("[data-slider-track]");
-    var dotsBox = root.querySelector("[data-slider-dots]");
-    var prev = root.querySelector("[data-slider-prev]");
-    var next = root.querySelector("[data-slider-next]");
-    var timer = null, index = 0, slides = [];
+    var slides = [], at = 0, over = false;
 
     function build() {
-      var all = [].slice.call(track.querySelectorAll(".slide"));
-      // A slide counts only once its photograph has arrived.
+      var all = [].slice.call(root.querySelectorAll(".slide"));
       slides = all.filter(function (li) {
         var img = li.querySelector("img.cms-photo");
         return img && img.getAttribute("src") && !img.hidden;
       });
       all.forEach(function (li) { li.hidden = slides.indexOf(li) === -1; });
+      show(Math.min(at, Math.max(0, slides.length - 1)));
 
-      if (!slides.length) { root.hidden = true; stop(); return; }
-      root.hidden = false;
-
-      // A button needs both a label and a destination, and those are two
-      // separate CMS fields — so an admin can fill in one and not the other.
-      // cms.js reveals whatever it is given a value for, which would leave
-      // either a button-shaped thing that goes nowhere or a bare arrow with no
-      // words on it. Neither ships: it takes both or it stays hidden.
-      slides.forEach(function (li) {
-        var cta = li.querySelector(".slide-cta");
-        if (!cta) return;
-        var href = (cta.getAttribute("href") || "").trim();
-        cta.hidden = !(cta.textContent.trim() && href && href !== "#");
-      });
-
-      var many = slides.length > 1;
-      prev.hidden = next.hidden = !many;
-      dotsBox.innerHTML = "";
-      // DOTS UP TO SIX, A COUNTER BEYOND IT.
-      //
-      // There are ten slots now, and ten dots is 224px of row: in the hero the
-      // panel is about 455px wide and the arrows take 96 of it, so the dots would
-      // have run under the arrows and then off the edge. Past six the row is
-      // replaced by a "4 / 9" counter, which is a fixed width whatever the count.
-      // The arrows do the moving at that point, so nothing is lost but the
-      // ability to jump straight to slide 7 — which nobody does on a banner.
-      dotsBox.classList.toggle("as-count", slides.length > 6);
-      // role=tablist on a box holding no tabs is a lie to a screen reader, so the
-      // role goes with the dots it describes.
-      if (slides.length > 6) {
-        dotsBox.removeAttribute("role");
-        dotsBox.removeAttribute("aria-label");
-      } else {
-        dotsBox.setAttribute("role", "tablist");
-        dotsBox.setAttribute("aria-label", "Choose a photograph");
-      }
-      if (many && slides.length > 6) {
-        var c = document.createElement("span");
-        c.className = "slider-count";
-        // Announced on change, since the dots' aria-selected is what a screen
-        // reader would otherwise have followed.
-        c.setAttribute("role", "status");
-        c.setAttribute("aria-live", "polite");
-        dotsBox.appendChild(c);
-      } else if (many) {
-        slides.forEach(function (li, i) {
-          var d = document.createElement("button");
-          d.type = "button";
-          d.setAttribute("role", "tab");
-          // Name the dot after the slide's own headline where there is one. "Skill
-          // Development (slide 1 of 3)" tells a screen-reader user where the dot
-          // goes; "Photograph 1 of 3" — what this said while a slide was nothing
-          // but a picture — tells them nothing.
-          var h = li.querySelector(".slide-title");
-          var name = h && !h.hidden ? h.textContent.trim() : "";
-          d.setAttribute("aria-label", name
-            ? name + " (slide " + (i + 1) + " of " + slides.length + ")"
-            : "Slide " + (i + 1) + " of " + slides.length);
-          d.addEventListener("click", function () { go(i); restart(); });
-          dotsBox.appendChild(d);
-        });
-      }
-      index = Math.min(index, slides.length - 1);
-      mark();
-      if (many) start();
-    }
-
-    function go(i) {
-      if (!slides.length) return;
-      index = (i + slides.length) % slides.length;
-      var li = slides[index];
-      track.scrollTo({ left: li.offsetLeft - track.offsetLeft, behavior: reduceMotion ? "auto" : "smooth" });
-      mark();
-    }
-    function mark() {
-      var counter = dotsBox.querySelector(".slider-count");
-      if (counter) counter.textContent = (index + 1) + " / " + slides.length;
-      [].slice.call(dotsBox.querySelectorAll("button")).forEach(function (d, i) {
-        d.setAttribute("aria-selected", i === index ? "true" : "false");
-      });
-      slides.forEach(function (li, i) {
-        var on = i === index;
-        // Hide the off-screen slides from assistive tech, so a screen reader is
-        // not read four headlines for one visible photograph.
-        li.setAttribute("aria-hidden", on ? "false" : "true");
-        // The slides now carry a LINK, and a focusable element inside an
-        // aria-hidden subtree is the classic version of this bug: tab past the
-        // banner and focus lands on an off-screen button, the track scrolls
-        // sideways on its own, and the focus ring is nowhere on screen. Take the
-        // off-screen ones out of the tab order to match what they claim.
-        var cta = li.querySelector(".slide-cta");
-        if (cta) { if (on) cta.removeAttribute("tabindex"); else cta.setAttribute("tabindex", "-1"); }
+      document.querySelectorAll(".trio [data-slide]").forEach(function (box) {
+        box.hidden = !box.querySelector("h3").textContent.trim();
+        var a = box.querySelector("a"), href = (a.getAttribute("href") || "").trim();
+        a.hidden = !(a.textContent.trim() && href && href !== "#");
       });
     }
-
-    function start() {
-      if (reduceMotion || timer || slides.length < 2) return;
-      timer = setInterval(function () { go(index + 1); }, 6000);
+    function show(i) {
+      at = i;
+      slides.forEach(function (li, n) { li.classList.toggle("on", n === i); });
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; } }
-    function restart() { stop(); start(); }
 
-    prev.addEventListener("click", function () { go(index - 1); restart(); });
-    next.addEventListener("click", function () { go(index + 1); restart(); });
-
-    root.addEventListener("mouseenter", stop);
-    root.addEventListener("mouseleave", start);
-    root.addEventListener("focusin", stop);
-    root.addEventListener("focusout", start);
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) stop(); else start();
-    });
-    root.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowLeft") { go(index - 1); restart(); }
-      if (e.key === "ArrowRight") { go(index + 1); restart(); }
-    });
-    // A manual swipe should win over the timer.
-    track.addEventListener("touchstart", stop, { passive: true });
-    track.addEventListener("touchend", restart, { passive: true });
-
-    // Slides arrive with the CMS bundle, so build after it lands. The timeout is
-    // the case where cms.js is absent or its request never resolves.
+    root.addEventListener("mouseenter", function () { over = true; });
+    root.addEventListener("mouseleave", function () { over = false; });
     document.addEventListener("cms:hydrated", build);
-    setTimeout(build, 1200);
+    build();
+    if (!reduceMotion) setInterval(function () {
+      if (!over && !document.hidden && slides.length > 1) show((at + 1) % slides.length);
+    }, 6000);
   })();
 
-  /* ----------------------------------------------------------------------
-     Our Board (About page)
-
-     The board is admin-managed data now (the BoardMember table, edited at
-     /portal/admin/board), because "add another trustee" is not something a
-     fixed set of CMS fields can express.
-
-     Three rules, in this order:
-
-     1. The four cards already in about.html are the fallback and they are NEVER
-        removed speculatively. They are replaced only once we hold at least one
-        real person. A failed request, an empty list, a server that is down — all
-        leave the page exactly as it shipped.
-     2. Everything the admin typed is written with textContent, and every link is
-        re-checked for an http(s) scheme here even though the server already
-        validated it. An admin is trusted, an admin's typo is not.
-     3. Photograph optional: without one the card shows initials in the ring,
-        which is what the placeholder cards do, so a half-filled board still
-        looks deliberate.
-     ---------------------------------------------------------------------- */
   /* Voices: the quotes slide by themselves, one at a time, and go round without
      a jump. They wait while somebody points at, touches or tabs to them, and
      stay still for people who asked for less motion and in the website editor.
@@ -403,6 +215,26 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       }).catch(function () {});
   })();
 
+  /* ----------------------------------------------------------------------
+     Our Board (About page)
+
+     The board is admin-managed data now (the BoardMember table, edited at
+     /portal/admin/board), because "add another trustee" is not something a
+     fixed set of CMS fields can express.
+
+     Three rules, in this order:
+
+     1. The four cards already in about.html are the fallback and they are NEVER
+        removed speculatively. They are replaced only once we hold at least one
+        real person. A failed request, an empty list, a server that is down — all
+        leave the page exactly as it shipped.
+     2. Everything the admin typed is written with textContent, and every link is
+        re-checked for an http(s) scheme here even though the server already
+        validated it. An admin is trusted, an admin's typo is not.
+     3. Photograph optional: without one the card shows initials in the ring,
+        which is what the placeholder cards do, so a half-filled board still
+        looks deliberate.
+     ---------------------------------------------------------------------- */
   (function board() {
     var grid = document.querySelector(".board-grid");
     if (!grid) return;
@@ -717,258 +549,38 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       .catch(function () { /* the note stays */ });
   })();
 
-  /* ----------------------------------------------------------------------
-     Impact dials
-
-     The percentage lives in the visible .ring-num text, not in a data
-     attribute, so it is the single source of truth: the CMS can edit it and the
-     arc follows. Nothing to keep in sync, nothing to get out of step.
-
-     On scroll into view each dial sweeps its arc, travels its head dot to the
-     value, and counts the number up — all on one shared clock so the number
-     and the arc land together. Cards stagger by 110ms so the row reads left to
-     right instead of flashing at once.
-
-     Respects prefers-reduced-motion: final value, drawn instantly.
-     ---------------------------------------------------------------------- */
-  (function dials() {
-    var cards = [].slice.call(document.querySelectorAll(".ring-card"));
-    if (!cards.length) return;
-
-    var R = 56;                          // must match the r in the markup
-    var CIRC = 2 * Math.PI * R;          // 351.86
-
-    /* Read the authored percentage out of the visible text — "82", "82%", " 82 ".
-       Called ONCE per card, at snapshot time, never again while animating. */
-    function readPct(card) {
-      var el = card.querySelector(".ring-num");
-      if (!el) return 0;
-      var v = parseFloat(String(el.textContent).replace(/[^\d.\-]/g, ""));
-      if (!isFinite(v)) return 0;
-      return Math.max(0, Math.min(100, v));
+  /* The Areas box on the volunteer form: a dropdown where more than one answer
+     can be ticked. */
+  (function areas() {
+    var box = document.querySelector(".multi"), said = document.getElementById("v-av");
+    if (!box || !said) return;
+    function show() {
+      var on = box.querySelectorAll(":checked");
+      said.textContent = on.length > 1 ? on.length + " areas selected" : on.length ? on[0].value : "Select areas";
     }
-
-    /* The value every draw uses. It is snapshotted into data-pct rather than
-       re-read from the DOM, because the count-up OWNS that text while it runs —
-       it starts at "0" and climbs. Re-reading mid-count made the first dial draw
-       itself at 0%: the arc froze empty while the number finished at 82. */
-    function pctOf(card) {
-      var v = parseFloat(card.dataset.pct);
-      return isFinite(v) ? v : 0;
-    }
-
-    function prepare(card) {
-      card.dataset.pct = readPct(card);
-      card.style.setProperty("--p", 0);
-      var arc = card.querySelector(".ring-progress");
-      var halo = card.querySelector(".ring-halo");
-      [arc, halo].forEach(function (el) {
-        if (!el) return;
-        el.style.setProperty("--circ", CIRC);
-        el.style.strokeDasharray = CIRC;
-        el.style.strokeDashoffset = CIRC;
-      });
-    }
-
-    /* Land on the final state with no animation. */
-    function settle(card) {
-      var pct = pctOf(card);
-      var arc = card.querySelector(".ring-progress");
-      var halo = card.querySelector(".ring-halo");
-      var head = card.querySelector(".ring-head");
-      var num = card.querySelector(".ring-num");
-      var off = CIRC - (CIRC * pct) / 100;
-      if (arc) arc.style.strokeDashoffset = off;
-      if (halo) halo.style.strokeDashoffset = off;
-      if (head) head.style.transform = "rotate(" + pct * 3.6 + "deg)";
-      if (num) num.textContent = String(Math.round(pct));
-      card.style.setProperty("--p", pct);          // the lit segments, kind.css
-      card.classList.add("is-filled");
-    }
-
-    /* Animate. The CSS transition drives the arc, the halo and the head; this
-       only has to drive the number, on the same duration and the same easing so
-       the digits arrive with the stroke. */
-    function run(card, delay) {
-      var pct = pctOf(card);
-      var num = card.querySelector(".ring-num");
-
-      setTimeout(function () {
-        var arc = card.querySelector(".ring-progress");
-        var halo = card.querySelector(".ring-halo");
-        var head = card.querySelector(".ring-head");
-        var off = CIRC - (CIRC * pct) / 100;
-        if (arc) arc.style.strokeDashoffset = off;
-        if (halo) halo.style.strokeDashoffset = off;
-        if (head) head.style.transform = "rotate(" + pct * 3.6 + "deg)";
-        card.classList.add("is-filled");
-
-        if (!num) return;
-        var DUR = 2000;
-        var t0 = null;
-        // ease-out-cubic. The analytic twin of --ease-dial's
-        // cubic-bezier(0.33, 1, 0.68, 1), so the number and the arc land together.
-        function ease(t) { return 1 - Math.pow(1 - t, 3); }
-        function tick(ts) {
-          if (t0 === null) t0 = ts;
-          var t = Math.min(1, (ts - t0) / DUR);
-          num.textContent = String(Math.round(pct * ease(t)));
-          card.style.setProperty("--p", (pct * ease(t)).toFixed(1));
-          if (t < 1) requestAnimationFrame(tick);
-          else num.textContent = String(Math.round(pct));
-        }
-        num.textContent = "0";
-        requestAnimationFrame(tick);
-      }, delay);
-    }
-
-    /* An aria-label on the card carries the value for screen readers, since the
-       number animates and the svg is aria-hidden. */
-    function label(card) {
-      var h = card.querySelector("h3");
-      card.setAttribute("role", "img");
-      card.setAttribute("aria-label",
-        (h ? h.textContent.trim() + ": " : "") + Math.round(pctOf(card)) + " percent");
-    }
-
-    /* Nothing is snapshotted or animated until the CMS has had its say.
-       cms.js may rewrite .ring-num with an admin-edited percentage, and it does
-       so from an async fetch that can land at any point — including in the
-       middle of a count-up. Rather than trying to reconcile a value that is
-       changing underneath us, we simply wait: read the text once it is final,
-       then the count-up can own it for good.
-
-       cms.js dispatches cms:hydrated whether the request succeeded, failed or
-       returned nothing, so this fires on a broken backend too. The timeout is
-       the belt-and-braces case where cms.js is absent from the page entirely. */
-    var started = false;
-    function start() {
-      if (started) return;
-      started = true;
-
-      cards.forEach(prepare);
-      cards.forEach(label);
-
-      if (!("IntersectionObserver" in window) || reduceMotion) {
-        cards.forEach(settle);
-        return;
-      }
-      var seen = [];
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          var card = entry.target;
-          io.unobserve(card);
-          // Stagger by position among the dials that have fired this pass.
-          run(card, seen.length * 110);
-          seen.push(card);
-        });
-      }, { threshold: 0.35 });
-      cards.forEach(function (c) { io.observe(c); });
-    }
-    document.addEventListener("cms:hydrated", start);
-    setTimeout(start, 1200);
+    box.addEventListener("change", show);
+    box.closest("form").addEventListener("reset", function () { box.open = false; setTimeout(show); });
+    document.addEventListener("click", function (e) { if (!box.contains(e.target)) box.open = false; });
+    box.addEventListener("focusout", function (e) { if (e.relatedTarget && !box.contains(e.relatedTarget)) box.open = false; });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && box.open) { box.open = false; box.querySelector("summary").focus(); }
+    });
+    show();
   })();
 
-  /* ----------------------------------------------------------------------
-     Scroll reveal
-     ---------------------------------------------------------------------- */
-  (function reveal() {
-    if (reduceMotion || !("IntersectionObserver" in window)) return;
-
-    var lift = ".mvv-card, .ring-card, .press-card, .voice-card, .commit-card, " +
-               ".hstat, .form-card, .trust-panel, .contact-info-card, .section-head, " +
-               ".tier-card, .board-card, .story-grid > div, .contact-grid > div, " +
-               ".hero-grid > div, .bank-details, .footprint-wrap > div";
-    var fade = ".work-card";
-
-    var i = 0;
-    function markLift(el) {
-      el.classList.add("reveal");
-      el.style.transitionDelay = Math.min(i % 4, 3) * 0.07 + "s";
-      i++;
-    }
-    document.querySelectorAll(lift).forEach(markLift);
-    document.querySelectorAll(fade).forEach(function (el) {
-      el.classList.add("reveal-fade");
+  /* A Copy button beside every bank detail marked data-copy="what it copies".
+     If the browser refuses, the number is selected instead. */
+  document.querySelectorAll("[data-copy]").forEach(function (row) {
+    var b = document.createElement("button"), dd = row.querySelector("dd");
+    b.type = "button"; b.textContent = "Copy"; b.setAttribute("aria-label", row.getAttribute("data-copy"));
+    function say(word) { b.textContent = word; setTimeout(function () { b.textContent = "Copy"; }, 1600); }
+    function pick() { getSelection().selectAllChildren(dd); say(document.execCommand("copy") ? "Copied" : "Selected"); }
+    b.addEventListener("click", function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(dd.textContent.trim()).then(function () { say("Copied"); }, pick);
+      else pick();
     });
-
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("in");
-          io.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
-
-    document.querySelectorAll(".reveal, .reveal-fade").forEach(function (el) { io.observe(el); });
-
-    /* The board cards are built from the API after this ran, so they have to be
-       enrolled when they arrive or they would be the one section that appears
-       with no animation. Note this only fires when reveal() got this far — under
-       prefers-reduced-motion the function returned at the top and the new cards
-       simply stay visible, which is the correct behaviour, not a missed case. */
-    document.addEventListener("board:rendered", function () {
-      var fresh = document.querySelectorAll(".board-card:not(.reveal)");
-      i = 0;                                   // restart the stagger for the row
-      fresh.forEach(function (el) { markLift(el); io.observe(el); });
-    });
-
-    // Same reasoning: press cards arrive from the API after this ran.
-    document.addEventListener("press:rendered", function () {
-      var fresh = document.querySelectorAll(".press-card:not(.reveal)");
-      i = 0;
-      fresh.forEach(function (el) { markLift(el); io.observe(el); });
-    });
-  })();
-
-  /* ----------------------------------------------------------------------
-     Volunteer login modal (placeholder until a portal exists)
-     ---------------------------------------------------------------------- */
-  (function modal() {
-    var overlay = document.getElementById("loginModal");
-    var open = document.getElementById("openLogin");
-    var close = document.getElementById("closeLogin");
-    if (!overlay || !open) return;
-
-    var lastFocus = null;
-
-    function setOpen(state) {
-      overlay.classList.toggle("open", state);
-      document.body.classList.toggle("nav-open", state);
-      if (state) {
-        lastFocus = document.activeElement;
-        var field = overlay.querySelector("input");
-        if (field) field.focus();
-      } else if (lastFocus) {
-        lastFocus.focus();
-      }
-    }
-
-    open.addEventListener("click", function () { setOpen(true); });
-    if (close) close.addEventListener("click", function () { setOpen(false); });
-    overlay.addEventListener("click", function (e) {
-      if (e.target === overlay) setOpen(false);
-    });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && overlay.classList.contains("open")) setOpen(false);
-    });
-
-    var form = document.getElementById("loginForm");
-    if (form) {
-      form.addEventListener("submit", function (e) {
-        e.preventDefault();
-        var note = overlay.querySelector(".modal-note");
-        if (note) {
-          note.textContent =
-            "The volunteer portal isn't connected yet, so this login can't sign you in. " +
-            "Use the registration form below and our team will be in touch.";
-          note.style.color = "var(--red-dark)";
-        }
-      });
-    }
-  })();
+    row.appendChild(b);
+  });
 
   /* ----------------------------------------------------------------------
      Forms — validation, POST submission, graceful mailto fallback

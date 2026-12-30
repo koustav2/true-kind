@@ -9,35 +9,21 @@
 
 const slots = [];
 
-/* The homepage banner. Each of the ten slides carries a headline, a supporting
-   line and one button, laid over its photograph. Ten because the client wanted
-   room past five; a slide with no photograph never reaches the page, so the
-   unused ones cost nothing but a row in this list.
-
-   The slide used to be a bare photograph with an optional caption, and it did
-   not work: at banner size a picture with a line of small text under it reads as
-   a stray image, not a banner. A banner has something to say and somewhere to
-   send you.
+/* The home page slider. Each of the ten photographs can have a headline, a
+   supporting line and one link. They are the boxes under the numbers; a box
+   without a headline is not shown.
 
    `caption` KEEPS ITS ID rather than being renamed to something tidier like
    `.text`. Anything an admin has already typed into it lives in the database
    under that key, and renaming the slot would orphan it — the field would come
    back empty while the old value sat in the row forever, invisible. It is
    relabelled instead. The id is a database key, not a description. */
-/* Group name: these are the WORDS that sit over each slide's photograph, not
-   the photograph itself — that moved to its own Photographs tab (see
-   image-slots.js / cms/index.js). They used to share the "Photographs" group
-   with the picture they sit on, back when both were edited in the same place;
-   now that the picture lives on a different screen, a group still labelled
-   "Photographs" here would open onto four rows of text and nothing resembling
-   a photograph — confusing in exactly the way this whole simplification pass
-   was meant to fix. */
 [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].forEach(n => {
   slots.push({
     id: `index.slide.${n}.title`,
     page: 'index',
     label: `Homepage banner — slide ${n} headline`,
-    help: 'A few words, not a sentence. Leave empty and the slide shows the photograph alone.',
+    help: 'A few words, not a sentence. It is the title of a box under the numbers. Leave empty for no box.',
     selector: `[data-cms-slide-title="${n}"]`,
     group: 'Homepage banner'
   });
@@ -61,7 +47,7 @@ const slots = [];
     id: `index.slide.${n}.ctaHref`,
     page: 'index',
     label: `Homepage banner — slide ${n} button link`,
-    help: 'Where the button goes: donate.html, work.html, /portal/donate, or a full https:// address.',
+    help: 'Where the button goes: /portal/donate, work.html, or a full https:// address.',
     selector: `[data-cms-slide-cta="${n}"]`,
     attr: 'href',
     group: 'Homepage banner'

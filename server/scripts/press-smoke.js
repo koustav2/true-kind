@@ -89,7 +89,7 @@ const base = 'http://127.0.0.1:3998';
 
   html = await (await get('/press-release.html')).text();
   check('press-release.html keeps its placeholder note when the list is empty',
-    html.includes('Coverage and releases will be listed here'));
+    html.includes('Our news and press releases will appear here soon'));
 
   /* ---- press: admin CRUD ------------------------------------------------- */
 
