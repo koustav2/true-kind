@@ -215,7 +215,7 @@ slots.push({
     group: 'Homepage banner',                    // shared with the slide's text slots
     label: `Homepage slider — slide ${n} photograph`,
     /* Slides 1-3 SHIP WITH A PICTURE — the three generated backgrounds in
-       assets/img/ (see tools/make-demo-banners.py) — so the banner is present and
+       assets/img/ — so the banner is present and
        looks finished on a fresh install instead of the section hiding itself.
        Those defaults live in index.html, not in the database, which is why the
        preview box below is empty until somebody uploads something: the box shows
