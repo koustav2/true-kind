@@ -1,0 +1,53 @@
+<%# Find a screen or a member. On the dashboard, beside the heading. %>
+<%
+  var allowedSections = (typeof managerSections !== 'undefined' && managerSections) || [], screens = [];
+  adminNav({ admin: isAdmin, managerSections: allowedSections, counts: {}, here: '' }).forEach(function (s) { s.items.forEach(function (i) {
+    (i.tabs.length ? i.tabs : [i]).forEach(function (t) {
+      screens.push({ label: i.tabs.length && t.label !== i.label ? i.label + ': ' + t.label : t.label, href: t.href });
+    });
+  }); });
+  var findMembers = isAdmin || allowedSections.indexOf('members') > -1;
+%>
+<div class="bar-find" role="search">
+  <%- include('icon', { name: 'search' }) %>
+  <label class="vh" for="barFind"><%= findMembers ? 'Find a screen or a member' : 'Find a screen' %></label>
+  <input id="barFind" type="search" autocomplete="off" placeholder="<%= findMembers ? 'Find a screen or a member' : 'Find a screen' %>">
+  <div id="barFound" hidden></div>
+</div>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  /* Search: screens straight away, members from the server. */
+  var SCREENS = <%- JSON.stringify(screens).replace(/</g, '\\u003c') %>, MEMBERS = <%= !!findMembers %>;
+  var box = $('barFind'), out = $('barFound'), timer, asked = 0;
+  function row(href, text, note) {
+    var a = document.createElement('a'); a.href = href; a.textContent = text;
+    if (note) { var s = document.createElement('small'); s.textContent = note; a.appendChild(s); }
+    out.appendChild(a);
+  }
+  box.addEventListener('input', function () {
+    var q = box.value.trim().toLowerCase(), mine = ++asked;
+    clearTimeout(timer);
+    out.textContent = ''; out.hidden = !q;
+    if (!q) return;
+    SCREENS.filter(function (s) { return s.label.toLowerCase().indexOf(q) > -1; }).slice(0, 5)
+      .forEach(function (s) { row(s.href, s.label); });
+    function done() { if (!out.children.length) out.textContent = 'Nothing found.'; }
+    if (!MEMBERS || q.length < 2) return done();
+    timer = setTimeout(function () {
+      fetch('/portal/admin/find?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+        .then(function (list) {
+          if (mine !== asked) return;
+          list.forEach(function (m) { row('/portal/admin/members/' + m.id, m.name, m.memberId || 'New, not paid yet'); });
+          done();
+        });
+    }, 200);
+  });
+  box.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && out.querySelector('a')) out.querySelector('a').click();
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.bar-find')) out.hidden = true; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') out.hidden = true; });
+})();
+</script>

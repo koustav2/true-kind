@@ -15,7 +15,10 @@ const config = require('../config');
 const membership = require('../utils/membership');
 const org = require('../utils/org');
 const brand = require('../utils/brand');
-const { donationReport, PERIODS, isoDay } = require('../utils/donation-report');
+const { donationReport, isoDay } = require('../utils/donation-report');
+const seen = require('../utils/seen');
+const reportFilter = require('../utils/report-filter');
+const { adminNav, navNumbers } = require('../utils/admin-nav');
 const { serial } = require('../utils/codes');
 const leads = require('../utils/leads');
 const after = require('../utils/after-payment');
@@ -37,6 +40,7 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 // Uploads moved to utils/media.js, which adds the extension+mimetype allowlist
 // this instance never had (an uploaded .html or .svg executed as first-party
 // script on the portal origin) and splits image/video size limits.
+const tax = require('../utils/tax');
 const { uploadImage, uploadDoc, uploadErrorMessage, UPLOAD_DIR } = require('../utils/media');
 
 router.use(requireAdmin);
@@ -56,8 +60,10 @@ router.use(async (req, res, next) => {
 router.use(async (req, res, next) => {
   res.locals.navCounts = {};
   try {
+    const looked = req.method === 'GET' ? seen.shownBy(req.path, req.query) : [];
+    if (looked.length) await seen.mark(req.session.userId, looked);
     const [active, guests, certs, visitorCerts, donations, receipts,
-           newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents, links, allLeads, leadsDue, mailMissed] = await Promise.all([
+           newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents, links, allLeads, leadsDue, mailMissed, unread] = await Promise.all([
       User.count({ where: { role: 'member', status: 'active' } }),
       User.count({ where: { role: 'member', status: 'guest' } }),
       CertificateIssue.count(),
@@ -74,14 +80,15 @@ router.use(async (req, res, next) => {
       DonationLink.count({ where: { active: true } }),
       Lead.count(),
       Lead.count({ where: leads.dueWhere() }),
-      MailLog.count({ where: { status: ['failed', 'notset'], kind: ['donation', 'welcome'] } })
+      MailLog.count({ where: { status: ['failed', 'notset'], kind: ['donation', 'welcome'] } }),
+      seen.unread(req.session.userId)
     ]);
     res.locals.navCounts = {
       active, guests,
       certificates: certs + visitorCerts,
       donations, fees: receipts, receipts: receipts + donations,
       newVolunteers, newEnquiries, notices, users, blocked, managers, paymentEvents,
-      links, leads: allLeads, leadsDue, mailMissed
+      links, leads: allLeads, leadsDue, mailMissed, unread
     };
   } catch (e) { /* chrome only — leave the counts empty */ }
   next();
@@ -101,8 +108,8 @@ async function waitingFor(res, limit) {
   return [
     { key: 'leads', one: 'donation lead to call', many: 'donation leads to call', href: '/portal/admin/leads', rows: callNow, n: c.leadsDue },
     { key: 'guests', one: 'new membership', many: 'new memberships', href: '/portal/admin/members?status=guest', rows: guests, n: c.guests },
-    { key: 'volunteers', one: 'volunteer sign-up', many: 'volunteer sign-ups', href: '/portal/admin/volunteers', rows: volunteers, n: c.newVolunteers },
-    { key: 'enquiries', one: 'enquiry', many: 'enquiries', href: '/portal/admin/enquiries', rows: enquiries, n: c.newEnquiries }
+    { key: 'volunteers', one: 'volunteer sign-up', many: 'volunteer sign-ups', href: '/portal/admin/volunteers', list: '?status=new', rows: volunteers, n: c.newVolunteers },
+    { key: 'enquiries', one: 'enquiry', many: 'enquiries', href: '/portal/admin/enquiries', list: '?status=new', rows: enquiries, n: c.newEnquiries }
   ].filter(q => q.rows.length).map(q => ({ ...q, n: q.n || q.rows.length }));
 }
 
@@ -199,9 +206,19 @@ async function reportFor(res) {
   return parts.filter(Boolean);
 }
 
-/* Every open request in one list. */
+/* Every open request in one list. Donation leads have a list of their own, so
+   the page only says how many there are: its number is the one on the badge. */
 router.get('/requests', async (req, res) => {
-  res.render('admin/requests', { title: 'Waiting for you', waiting: await waitingFor(res, 100), saved: req.query.saved });
+  const all = await waitingFor(res, 100), calls = all.find(q => q.key === 'leads');
+  res.render('admin/requests', { title: 'Waiting for you', waiting: all.filter(q => q !== calls), calls, saved: req.query.saved });
+});
+
+/* "Mark all as read" on the bell. */
+router.post('/seen', async (req, res) => { await seen.mark(req.session.userId, seen.QUEUES); res.json({ ok: true }); });
+
+/* The menu and the bell of a page that stays open ask for this. */
+router.get('/counts', (req, res) => {
+  res.set('Cache-Control', 'no-store').json(navNumbers(adminNav({ admin: res.locals.isAdmin, managerSections: res.locals.managerSections, counts: res.locals.navCounts, here: '' })));
 });
 
 /* The search box in the top bar: members by name, ID, phone or email. */
@@ -249,6 +266,8 @@ router.use(require('./leads'));
 router.use(require('./mail'));
 router.use(require('./places'));
 router.use(require('./partners'));
+router.use(require('./social'));
+router.use(require('./tax'));
 
 // 1. Member list — Active / Guest
 //
@@ -694,14 +713,16 @@ router.post('/appointments/:id/restore', async (req, res) => {
    Verification scan log — who checked what, and what they were told.
    ========================================================================== */
 router.get('/verification-log', async (req, res) => {
-  const scans = await VerificationScan.findAll({ order: [['createdAt', 'DESC']], limit: 500 });
-  const counts = scans.reduce((acc, s) => {
-    acc[s.result] = (acc[s.result] || 0) + 1;
-    return acc;
-  }, {});
+  const filter = await reportFilter.read('verify', req.query), { result, kind } = filter.v;
+  const where = { ...filter.where('createdAt'), ...(kind && { kind }) };
+  const [{ rows: scans, count }, tally] = await Promise.all([
+    VerificationScan.findAndCountAll({ where: { ...where, ...(result && { result }) }, order: [['createdAt', 'DESC']], limit: 500 }),
+    VerificationScan.count({ where, group: ['result'] })
+  ]);
+  const counts = Object.fromEntries(tally.map(t => [t.result, Number(t.count)]));
   const revocations = await Revocation.findAll({ order: [['revokedAt', 'DESC']] });
   res.render('admin/verification-log', {
-    title: 'Verification log', scans, counts, revocations
+    title: 'Verification log', scans, count, counts, revocations, filter
   });
 });
 
@@ -717,17 +738,19 @@ router.get('/members/:id/certificate/:issueId.pdf', async (req, res) => {
 });
 
 /* 1b. Membership receipts — every fee received, in one list. */
-router.get('/membership-receipts', async (req, res) => {
-  const payments = await MembershipPayment.findAll({
+async function membershipFees(query) {
+  const filter = await reportFilter.read('membership-receipts', query), { plan, mode } = filter.v;
+  const payments = (await MembershipPayment.findAll({
+    where: plan ? { plan } : {},
     include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'memberId'] }],
     order: [['paidAt', 'DESC']]
-  });
-  const total = payments.reduce((n, p) => n + p.amount, 0);
-  res.render('admin/membership-receipts', {
-    title: 'Membership receipts', payments, total,
-    modeLabel: MODE_LABEL, plans: config.plans
-  });
+  })).filter(p => filter.inside(p.paidAt || p.createdAt) && reportFilter.paidBy(mode, p.mode || 'online'));
+  return { filter, payments, total: payments.reduce((n, p) => n + p.amount, 0) };
+}
+const showFees = async (req, res) => res.render('admin/membership-receipts', {
+  title: 'Membership receipts', ...await membershipFees(req.query), modeLabel: MODE_LABEL, plans: config.plans
 });
+router.get('/membership-receipts', showFees);
 
 router.get('/membership-receipts/:id/pdf', async (req, res) => {
   const payment = await MembershipPayment.findByPk(req.params.id);
@@ -737,25 +760,18 @@ router.get('/membership-receipts/:id/pdf', async (req, res) => {
 });
 
 router.get('/membership-receipts.csv', async (req, res) => {
-  const payments = await MembershipPayment.findAll({
-    include: [{ model: User, as: 'user', attributes: ['name', 'email', 'memberId'] }],
-    order: [['paidAt', 'DESC']]
-  });
-  res.setHeader('Content-Type', 'text/csv');
-  res.setHeader('Content-Disposition', 'attachment; filename="membership-receipts.csv"');
-  const rows = [['Receipt', 'Date', 'MemberId', 'Name', 'Email', 'Plan', 'Amount(INR)', 'Mode', 'Reference', 'ValidTill', 'RecordedOffline'].join(',')];
-  payments.forEach(p => {
+  const { payments } = await membershipFees(req.query);
+  sendCsv(res, 'membership-receipts.csv', ['Receipt', 'Date', 'MemberId', 'Name', 'Email', 'Plan', 'Amount(INR)', 'Mode', 'Reference', 'ValidTill', 'RecordedOffline'], payments.map(p => {
     const u = p.user || {};
-    rows.push([
+    return [
       p.receiptNo, (p.paidAt || p.createdAt).toISOString().slice(0, 10),
-      u.memberId || '', JSON.stringify(u.name || ''), u.email || '',
+      u.memberId || '', u.name || '', u.email || '',
       p.plan || '', (p.amount / 100).toFixed(2), p.mode || '',
-      JSON.stringify(p.reference || ''),
+      p.reference || '',
       p.validTill ? p.validTill.toISOString().slice(0, 10) : '',
       p.recordedBy ? 'yes' : 'no'
-    ].join(','));
-  });
-  res.send(rows.join('\n'));
+    ];
+  }));
 });
 
 // 2. Certificates
@@ -895,7 +911,8 @@ router.post('/certificates/issued/:id(\\d+)/send', async (req, res) => {
 
 /* Every certificate ever issued — members and visitors together, because
    "which certificates exist" is one question, not two. */
-router.get('/certificates/issued', async (req, res) => {
+async function issuedCertificates(query) {
+  const filter = await reportFilter.read('certificates', query), { kind, title, status } = filter.v;
   const [issues, visitors] = await Promise.all([
     CertificateIssue.findAll({
       include: [
@@ -917,20 +934,24 @@ router.get('/certificates/issued', async (req, res) => {
      care which table it came from. */
   const rows = issues.map(i => ({
     serial: i.serial, title: i.certificate ? i.certificate.title : '—',
-    holder: i.user ? i.user.name : '—', extra: i.user ? (i.user.memberId || i.user.email) : '',
+    holder: i.user ? i.user.name : '—', email: i.user ? i.user.email : '', code: i.user ? i.user.memberId : '', extra: i.user ? (i.user.memberId || i.user.email) : '',
     issuedAt: i.issuedAt, kind: 'member',
     pdf: i.user ? `/portal/admin/members/${i.user.id}/certificate/${i.id}.pdf` : null,
     memberId: i.user ? i.user.id : null, issueId: i.id
   })).concat(visitors.map(v => ({
     serial: v.serial, title: v.programme || 'Certificate',
-    holder: v.name, extra: v.mobile || v.email || '',
+    holder: v.name, email: v.email, extra: v.mobile || v.email || '',
     issuedAt: v.issuedOn ? new Date(v.issuedOn) : v.createdAt, kind: 'visitor',
     pdf: `/portal/admin/visitor-certificates/${v.id}.pdf`,
     visitorId: v.id
-  }))).sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt));
-
+  }))).filter(r => filter.inside(new Date(r.issuedAt)) && (!kind || r.kind === kind) && (!title || r.title === title) && (!status || (status === 'withdrawn') === !!revoked[r.serial]))
+    .sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt));
+  return { rows, revoked, filter };
+}
+router.get('/certificates/issued', async (req, res) => {
+  const { rows, revoked, filter } = await issuedCertificates(req.query);
   res.render('admin/cert-issued', {
-    title: 'Issued certificates', rows, revoked,
+    title: 'Issued certificates', rows, revoked, filter,
     liveCount: rows.filter(r => !revoked[r.serial]).length,
     saved: req.query.saved
   });
@@ -997,18 +1018,22 @@ router.get('/donations', async (req, res) => {
     saved: req.query.saved, error: req.query.error
   });
 });
+async function donationsFor(query, start) {
+  const filter = await reportFilter.read('donations', query, start);
+  return { filter, ...await donationReport({ period: filter.period, from: filter.period === 'custom' && filter.from, to: filter.period === 'custom' && filter.to, ...filter.v }) };
+}
 /* The same figures as the page: ?period= or ?from=&to=, everything by default. */
 router.get('/donations.csv', async (req, res) => {
-  const q = req.query, asked = q.period || q.from || q.to;
-  const { rows } = await donationReport(asked ? q : { period: 'all' });
+  const { rows } = await donationsFor(req.query, 'all');
   sendCsv(res, 'donations.csv', ['Receipt', 'Date', 'Kind', 'Name', 'Email', 'Category', 'Amount(INR)', 'Txn', 'Paid by'],
     rows.map(r => [r.receiptNo, isoDay(r.at), r.kind, r.name, r.email, r.category,
       (r.amount / 100).toFixed(2), r.ref, MODE_LABEL[r.mode] || r.mode]));
 });
 
 router.get('/donation-report', async (req, res) => {
-  res.render('admin/donation-report', { title: 'Donation report', r: await donationReport(req.query),
-    periods: PERIODS, modeLabel: MODE_LABEL,
+  const { filter, ...r } = await donationsFor(req.query, 'year');
+  res.render('admin/donation-report', { title: 'Donation report', r, filter,
+    modeLabel: MODE_LABEL,
     canCsv: res.locals.isAdmin || (res.locals.managerSections || []).includes('reports') });
 });
 
@@ -1020,14 +1045,12 @@ router.get('/donation-report', async (req, res) => {
    on live failed payments, not something the donations-manager role needs to
    reconcile receipts. */
 router.get('/payment-events', adminOnly, async (req, res) => {
-  const status = ['captured', 'failed', 'other'].includes(req.query.status) ? req.query.status : '';
-  const mode = ['test', 'live', 'mock'].includes(req.query.mode) ? req.query.mode : '';
-  const where = {};
-  if (status) where.status = status;
-  if (mode) where.mode = mode;
-  const events = await PaymentEvent.findAll({ where, order: [['receivedAt', 'DESC']], limit: 500 });
-  res.render('admin/payment-events', { title: 'Payment log', events, status, mode,
-    tally: (await PaymentEvent.findAll({ attributes: ['status', 'amount'] })).reduce((t, e) => {
+  const filter = await reportFilter.read('payevents', req.query), { status, mode } = filter.v;
+  const where = { ...filter.where('receivedAt'), ...(mode && { mode }) };
+  const other = { [Op.or]: [{ [Op.notIn]: ['captured', 'failed'] }, { [Op.is]: null }] };
+  const { rows: events, count } = await PaymentEvent.findAndCountAll({ where: { ...where, ...(status && { status: status === 'other' ? other : status }) }, order: [['receivedAt', 'DESC']], limit: 500 });
+  res.render('admin/payment-events', { title: 'Payment log', events, count, filter,
+    tally: (await PaymentEvent.findAll({ where, attributes: ['status', 'amount'] })).reduce((t, e) => {
       const k = ['captured', 'failed'].includes(e.status) ? e.status : 'other'; t[k].n++; t[k].sum += e.amount || 0; return t;
     }, { captured: { n: 0, sum: 0 }, failed: { n: 0, sum: 0 }, other: { n: 0, sum: 0 } }) });
 });
@@ -1079,7 +1102,8 @@ router.post('/volunteers/:id/status', async (req, res) => {
   res.redirect('/portal/admin/volunteers' + (req.body.back ? '?status=' + req.body.back : ''));
 });
 router.get('/volunteers.csv', async (req, res) => {
-  const volunteers = await Volunteer.findAll({ order: [['createdAt', 'DESC']] });
+  const { where, v: { status, type } } = await reportFilter.read('volunteers', req.query);
+  const volunteers = await Volunteer.findAll({ where: { ...where('createdAt'), ...(status && { status }), ...(type && { type }) }, order: [['createdAt', 'DESC']] });
   sendCsv(res, 'volunteers.csv', ['Date', 'Name', 'Email', 'Phone', 'City', 'Type', 'Availability', 'Interests', 'Message', 'Status'],
     volunteers.map(v => [v.createdAt.toISOString().slice(0, 10), v.name, v.email, v.phone, v.city, v.type, v.availability, v.interests, v.message, v.status]));
 });
@@ -1099,7 +1123,8 @@ router.post('/enquiries/:id/status', async (req, res) => {
   res.redirect('/portal/admin/enquiries' + (req.body.back ? '?status=' + req.body.back : ''));
 });
 router.get('/enquiries.csv', async (req, res) => {
-  const enquiries = await Enquiry.findAll({ order: [['createdAt', 'DESC']] });
+  const { where, v: { status } } = await reportFilter.read('enquiries', req.query);
+  const enquiries = await Enquiry.findAll({ where: { ...where('createdAt'), ...(status && { status }) }, order: [['createdAt', 'DESC']] });
   sendCsv(res, 'enquiries.csv', ['Date', 'Name', 'Email', 'Subject', 'Message', 'Status'],
     enquiries.map(e => [e.createdAt.toISOString().slice(0, 10), e.name, e.email, e.subject, e.message, e.status]));
 });
@@ -1706,6 +1731,7 @@ router.post('/donations/offline', async (req, res) => {
       email: s(req.body.email, 160),
       phone: s(req.body.phone, 30),
       city:  s(req.body.city, 80),
+      address: s(req.body.address, 300),
       pan:   s(req.body.pan, 20)
     },
     userId: linkedMember ? linkedMember.id : null,
@@ -1739,18 +1765,18 @@ const RECEIPT_TABS = [
 ];
 
 router.get('/receipts', async (req, res) => {
-  const [memberships, memberDon, visitorDon, offline] = await Promise.all([
-    MembershipPayment.count(),
-    Donation.count({ where: { kind: 'member', status: 'paid' } }),
-    Donation.count({ where: { kind: 'guest', status: 'paid' } }),
-    OfflineDonation.count()
-  ]);
-  const [mTotal, dTotal] = await Promise.all([
-    MembershipPayment.sum('amount'),
-    Donation.sum('amount', { where: { status: 'paid' } })
+  const filter = await reportFilter.read('allreceipts', req.query), when = filter.where('paidAt');
+  const hand = (await OfflineDonation.findAll({ attributes: ['donationId'] })).map(o => o.donationId);
+  const [memberships, memberDon, visitorDon, offline, mTotal, dTotal] = await Promise.all([
+    MembershipPayment.count({ where: when }),
+    Donation.count({ where: { ...when, kind: 'member', status: 'paid' } }),
+    Donation.count({ where: { ...when, kind: 'guest', status: 'paid' } }),
+    Donation.count({ where: { ...when, id: hand.length ? hand : [-1], status: 'paid' } }),
+    MembershipPayment.sum('amount', { where: when }),
+    Donation.sum('amount', { where: { ...when, status: 'paid' } })
   ]);
   res.render('admin/receipts', {
-    title: 'All receipts', tabs: RECEIPT_TABS,
+    title: 'All receipts', tabs: RECEIPT_TABS, filter,
     counts: { membership: memberships, member: memberDon, visitor: visitorDon, offline },
     totals: { membership: mTotal || 0, donations: dTotal || 0 }
   });
@@ -1759,22 +1785,13 @@ router.get('/receipts', async (req, res) => {
 router.get('/receipts/:kind', async (req, res) => {
   const kind = RECEIPT_TABS.some(t => t.key === req.params.kind) ? req.params.kind : 'membership';
 
-  if (kind === 'membership') {
-    const payments = await MembershipPayment.findAll({
-      include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'memberId'] }],
-      order: [['paidAt', 'DESC']]
-    });
-    return res.render('admin/membership-receipts', {
-      title: 'Membership receipts', payments,
-      total: payments.reduce((n, p) => n + p.amount, 0),
-      modeLabel: MODE_LABEL, plans: config.plans
-    });
-  }
+  if (kind === 'membership') return showFees(req, res);
+  const filter = await reportFilter.read('receipts', req.query), { category, mode } = filter.v;
 
   /* The three donation lists. `offline` cuts across the other two — it is the
      ones an admin keyed in rather than a kind of donor — so it is selected by
      the presence of an OfflineDonation row, not by Donation.kind. */
-  let where = { status: 'paid' };
+  let where = { status: 'paid', ...(category && { category }) };
   let offlineIds = null;
   if (kind === 'member') where.kind = 'member';
   if (kind === 'visitor') where.kind = 'guest';
@@ -1783,7 +1800,7 @@ router.get('/receipts/:kind', async (req, res) => {
     offlineIds = rows.map(r => r.donationId);
     where.id = offlineIds.length ? offlineIds : [-1];
   }
-  const donations = await Donation.findAll({
+  let donations = await Donation.findAll({
     where, include: [{ model: User, as: 'user', attributes: ['id', 'name', 'email', 'memberId'] }],
     order: [['paidAt', 'DESC']]
   });
@@ -1791,9 +1808,11 @@ router.get('/receipts/:kind', async (req, res) => {
     where: donations.length ? { donationId: donations.map(d => d.id) } : { donationId: -1 }
   })).reduce((m, r) => { m[r.donationId] = r; return m; }, {});
 
+  donations = donations.filter(d => filter.inside(d.paidAt || d.createdAt) && reportFilter.paidBy(mode, (offlineBy[d.id] || { mode: 'online' }).mode));
+
   res.render('admin/donation-receipts', {
     title: RECEIPT_TABS.find(t => t.key === kind).label,
-    kind, tabs: RECEIPT_TABS, donations, offlineBy, modeLabel: MODE_LABEL,
+    kind, tabs: RECEIPT_TABS, filter, donations, offlineBy, modeLabel: MODE_LABEL,
     total: donations.reduce((n, d) => n + d.amount, 0)
   });
 });
@@ -1945,7 +1964,7 @@ router.post('/managers/:id/delete', adminOnly, async (req, res) => {
    ========================================================================== */
 
 const REPORTS = [
-  { key: 'donations',           label: 'All donations',        href: '/portal/admin/donations.csv',
+  { key: 'donations', yearly: true,           label: 'All donations',        href: '/portal/admin/donations.csv',
     note: 'Every paid donation, member and visitor, with receipt number and transaction.' },
   { key: 'membership-receipts', label: 'Membership fees',      href: '/portal/admin/membership-receipts.csv',
     note: 'Every membership fee received, online and written down by the office.' },
@@ -1962,8 +1981,40 @@ const REPORTS = [
 ];
 
 router.get('/reports', async (req, res) => {
-  const numbers = await require('../utils/report-boxes').boxes();
-  res.render('admin/reports', { title: 'Report downloads', reports: REPORTS.map(r => ({ ...r, ...numbers[r.key] })) });
+  const numbers = await require('../utils/report-boxes').boxes(), years = await tax.years();
+  const year = years.find(y => y.key === req.query.fy) || null;
+  /* Each box starts with the year chosen at the top. */
+  const keys = REPORTS.map(r => r.key), read = k => reportFilter.read(k, { period: year ? year.key : '' });
+  const filters = Object.fromEntries(await Promise.all(keys.map(async k => [k, await read(k)])));
+  res.render('admin/reports', { title: 'Reports and documents', years, year, filters, reports: Object.fromEntries(REPORTS.map(r => [r.key, { ...r, ...numbers[r.key] }])) });
+});
+
+/* ---- for the accountant: ?fy=2026-27, or everything ------------------------ */
+const asYear = q => { const y = tax.yearOf(q.fy); return y ? { from: `${y.y}-04-01`, to: `${y.y + 1}-03-31` } : { period: 'all' }; };
+const asFile = (res, name, text) => res.req.query.count ? res.json({ n: text.trim().split('\n').length - 1 }) : res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"` }).send(text);
+const inr = p => (p / 100).toFixed(2);
+
+router.get('/donors.csv', async (req, res) => {
+  const { rows } = await donationsFor(tax.yearOf(req.query.fy) ? { ...req.query, period: tax.yearOf(req.query.fy).key } : req.query, 'all'), all = new Map();
+  for (const r of rows) {                                   // newest first
+    const k = (r.email || r.name).toLowerCase() + '|' + r.name.toLowerCase(), d = all.get(k) || { ...r, n: 0, sum: 0 };
+    d.n++; d.sum += r.amount; d.first = r.at; all.set(k, d);
+  }
+  asFile(res, 'donors.csv', tax.csv(['Donor', 'Email', 'Member or visitor', 'Donations', 'Total (INR)', 'First donation', 'Latest donation'],
+    [...all.values()].sort((a, b) => b.sum - a.sum).map(d => [d.name || 'Name not given', d.email, d.kind === 'member' ? 'Member' : 'Visitor', d.n, inr(d.sum), isoDay(d.first), isoDay(d.at)])));
+});
+router.get('/year-summary.csv', async (req, res) => {
+  const q = asYear(req.query), { rows, total } = await donationReport(q), modes = Object.keys(MODE_LABEL);
+  const month = d => isoDay(d).slice(0, 7), add = (o, k, n) => { o[k] = (o[k] || 0) + n; };
+  const fees = (await MembershipPayment.findAll()).map(p => ({ at: p.paidAt || p.createdAt, amount: p.amount })).filter(p => !q.from || (isoDay(p.at) >= q.from && isoDay(p.at) <= q.to));
+  const at = {}, fee = {}, cause = {}, by = {};
+  rows.forEach(r => { const m = at[month(r.at)] = at[month(r.at)] || {}; add(m, r.mode, r.amount); add(m, 'all', r.amount); add(by, r.mode, r.amount); add(cause, r.category, r.amount); });
+  fees.forEach(f => add(fee, month(f.at), f.amount));
+  const sum = fees.reduce((n, f) => n + f.amount, 0), line = (name, d, f) => [name, ...modes.map(k => inr(d[k] || 0)), inr(d.all || 0), inr(f), inr((d.all || 0) + f)];
+  const months = [...new Set([...Object.keys(at), ...Object.keys(fee)])].sort();
+  asFile(res, 'year-summary.csv', tax.csv(['Month', ...modes.map(k => 'Donations: ' + MODE_LABEL[k]), 'All donations', 'Membership fees', 'Total received'],
+    [...months.map(k => line(k, at[k] || {}, fee[k] || 0)), line('Total', { ...by, all: total }, sum), [], ['Programme', 'Donations (INR)'],
+      ...Object.entries(cause).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, inr(n)])]));
 });
 
 const csvCell = v => {
@@ -1973,20 +2024,23 @@ const csvCell = v => {
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 function sendCsv(res, filename, header, rows) {
+  if (res.req.query.count) return res.json({ n: rows.length });      // "how many lines will this file have?"
   res.setHeader('Content-Type', 'text/csv');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.send([header.join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\n'));
 }
 
 router.get('/leads.csv', async (req, res) => {
-  const rows = await Lead.findAll({ order: [['createdAt', 'DESC']] });
+  const { where, v: { source, status } } = await reportFilter.read('leads', req.query);
+  const rows = await Lead.findAll({ where: { ...where('createdAt'), ...(source && { source }), ...(status && { status }) }, order: [['createdAt', 'DESC']] });
   sendCsv(res, 'leads.csv', ['Added', 'Name', 'Phone', 'Email', 'City', 'From', 'Campaign', 'Status', 'Calls', 'Next call', 'Promised(INR)'],
     rows.map(l => [l.createdAt.toISOString().slice(0, 10), l.name, l.phone, l.email, l.city, leads.SOURCES[l.source], l.campaign,
       leads.STATUSES[l.status], l.calls, l.nextCallOn, l.promised ? l.promised / 100 : '']));
 });
 
 router.get('/members.csv', async (req, res) => {
-  const members = await User.findAll({ where: { role: 'member' }, order: [['createdAt', 'DESC']] });
+  const { where, v: { status, plan } } = await reportFilter.read('members', req.query);
+  const members = await User.findAll({ where: { role: 'member', ...where('createdAt'), ...(status && { status }), ...(plan && { membershipPlan: plan }) }, order: [['createdAt', 'DESC']] });
   const paid = new Set((await MembershipPayment.findAll({ attributes: ['userId'] })).map(p => p.userId));
   sendCsv(res, 'members.csv',
     ['MemberId', 'Name', 'Email', 'Phone', 'City', 'State', 'Plan', 'PaidOn', 'ValidTill', 'FeeReceived', 'Registered'],
@@ -2001,28 +2055,9 @@ router.get('/members.csv', async (req, res) => {
 });
 
 router.get('/certificates.csv', async (req, res) => {
-  const [issues, visitors] = await Promise.all([
-    CertificateIssue.findAll({
-      include: [
-        { model: Certificate, as: 'certificate', attributes: ['title'] },
-        { model: User, as: 'user', attributes: ['name', 'email', 'memberId'] }
-      ], order: [['issuedAt', 'DESC']]
-    }),
-    VisitorCertificate.findAll({ order: [['createdAt', 'DESC']] })
-  ]);
-  const revoked = new Set((await Revocation.findAll({ attributes: ['code'] })).map(r => r.code));
-  const rows = issues.map(i => [
-    i.serial, 'member', i.certificate ? i.certificate.title : '',
-    i.user ? i.user.name : '', i.user ? (i.user.memberId || '') : '',
-    i.user ? i.user.email : '', i.issuedAt.toISOString().slice(0, 10),
-    revoked.has(i.serial) ? 'withdrawn' : 'valid'
-  ]).concat(visitors.map(v => [
-    v.serial, 'visitor', v.programme || '', v.name, '', v.email || '',
-    v.issuedOn || v.createdAt.toISOString().slice(0, 10),
-    revoked.has(v.serial) ? 'withdrawn' : 'valid'
-  ]));
-  sendCsv(res, 'certificates.csv',
-    ['Serial', 'Type', 'Title', 'Holder', 'MemberId', 'Email', 'Issued', 'Status'], rows);
+  const { rows, revoked } = await issuedCertificates(req.query);
+  sendCsv(res, 'certificates.csv', ['Serial', 'Type', 'Title', 'Holder', 'MemberId', 'Email', 'Issued', 'Status'],
+    rows.map(r => [r.serial, r.kind, r.title, r.holder, r.code || '', r.email || '', isoDay(new Date(r.issuedAt)), revoked[r.serial] ? 'withdrawn' : 'valid']));
 });
 
 module.exports = router;

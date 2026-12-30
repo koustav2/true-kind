@@ -10,6 +10,8 @@ const PORT = process.env.PORT || 3000;
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.locals.onDay = require('./utils/pdf-kit').fmtDate;            // "26 Dec 2026", the same on screen as on paper
+app.locals.howTo = require('./utils/how-to');                 // the help on each admin page
+app.locals.navNumbers = require('./utils/admin-nav').navNumbers;
 app.locals.adminNav = require('./utils/admin-nav').adminNav;   // sidebar + dashboard cards
 app.set('trust proxy', 1); // behind nginx
 // The Razorpay webhook needs the UNTOUCHED request body to verify its HMAC
@@ -475,6 +477,12 @@ app.get('/api/partners', async (req, res) => {
     res.set('Cache-Control', 'no-cache');
     res.json({ ok: true, partners: rows.map(p => ({ name: p.name, kind: p.kind, url: p.url || '', logo: p.photoUrl || '' })) });
   } catch (e) { res.status(500).json({ ok: false, partners: [] }); }
+});
+
+/* The social logos in the footer. An error keeps the ones in the page. */
+app.get('/api/social', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  res.json({ ok: true, links: require('./utils/social').shown() });
 });
 
 /* The pins on the map of India, for the Impact page. An error keeps the ones in the page. */

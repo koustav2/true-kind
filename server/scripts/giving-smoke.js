@@ -279,6 +279,25 @@ net.createServer(s => {
   await call('POST', '/portal/admin/mail/photo', { do: 'reset' }); check('...and can be taken off again', !own.own('donorphoto')); if (ph) require('fs').unlinkSync(ph);
   check('a manager cannot change it', (await call('POST', '/portal/admin/mail/photo', { do: 'reset' }, 'mgr')).status === 403);
 
+  /* Form 10AC: uploaded once, then with every donation email */
+  const f10 = require('../utils/form10ac'), F10 = '/portal/admin/form-10ac', pdfsIn = x => (x.match(/Content-Type: application\/pdf/g) || []).length;
+  const send10 = async (b, n, w = 'admin') => { const fd = new FormData(); fd.append('file', new Blob([b]), n); const t = await token(w); return fetch(base + F10 + '?_csrf=' + t, { method: 'POST', body: fd, headers: { cookie: jars[w] }, redirect: 'manual' }); };
+  const gift = async (name, email) => { inbox.length = 0; await call('POST', '/portal/admin/donations/offline', { name, amount: '75', mode: 'cash', email }); return until(() => inbox.find(x => x.includes(email))); };
+  r = await call('GET', F10); check('Form 10AC opens with a sample page', r.status === 200 && r.html.includes('Not uploaded yet') && (await call('GET', F10 + '/file.pdf')).html.startsWith('%PDF'));
+  let gm = await gift('Before Form', 'before10@example.org'); check('before the upload it is not promised or sent', pdfsIn(gm) === 2 && !/10AC/.test(gm), String(pdfsIn(gm)));
+  await send10(Buffer.from('<html>not a form</html>'), 'form.pdf'); check('a file that is no PDF or picture is refused', !f10.own());
+  await send10(Buffer.alloc(5.5 * 1024 * 1024, 1), 'big.pdf'); check('...and one that is too large', !f10.own() && (await call('GET', F10)).html.includes('larger than 5 MB'));
+  await send10(jpg, 'scan.jpg'); const first10 = f10.own(); check('a photo is kept as a PDF', !!first10 && (await f10.read()).subarray(0, 5).toString() === '%PDF-');
+  const real10 = await f10.samplePdf(); await send10(real10, 'Form 10AC.pdf'); check('a new file takes the place of the old one', f10.own() !== first10 && !require('fs').existsSync(first10) && (await f10.read()).equals(real10));
+  gm = await gift('After Form', 'after10@example.org');
+  const sent10 = [...gm.matchAll(/Content-Type: application\/pdf[\s\S]*?\n\n([A-Za-z0-9+/=\n]+)/g)].map(x => Buffer.from(x[1], 'base64'));
+  check('the donor gets receipt, certificate and Form 10AC', pdfsIn(gm) === 3 && /Form 10AC\.pdf/.test(gm) && sent10.some(b => b.equals(real10)), String(pdfsIn(gm)));
+  inbox.length = 0; await call('POST', F10 + '/send', { title: 'Our Form 10AC', body: 'Attached.' }); const run10 = await until(() => m.MailRun.findOne({ where: { subject: 'Our Form 10AC', status: 'done' } }), 25000);
+  check('earlier donors get it too, one email each', !!run10 && run10.sent === run10.total && inbox.length === run10.total && inbox.every(x => pdfsIn(x) === 1), JSON.stringify(run10 && [run10.sent, run10.total, inbox.length]));
+  check('the list of sent emails says so', (await call('GET', '/portal/admin/notices')).html.includes('Donors, with Form 10AC'));
+  check('a manager cannot open or change it', (await call('GET', F10, null, 'mgr')).status === 403 && (await send10(real10, 'x.pdf', 'mgr')).status === 403);
+  await call('POST', F10 + '/remove', {}); check('it can be removed again', !f10.own()); gm = await gift('No Form', 'no10@example.org'); check('...and is not sent any more', pdfsIn(gm) === 2);
+
   /* partners */
   const team = async () => JSON.parse((await call('GET', '/api/partners', null, 'don')).html).partners;
   const add = async b => { const fd = new FormData(); for (const k in b) k === 'photo' ? fd.append('photo', new Blob([b[k]], { type: 'image/png' }), 'logo.png') : fd.append(k, b[k]); const t = await token('admin'); return fetch(base + '/portal/admin/partners?_csrf=' + t, { method: 'POST', body: fd, headers: { cookie: jars.admin }, redirect: 'manual' }); };
@@ -290,6 +309,16 @@ net.createServer(s => {
   check('the logo opens', (await seen()) === 200);
   await call('POST', `/portal/admin/partners/${alpha.id}/down`, {}); tm = await team(); check('the order can be changed', tm[0].name === 'Beta');
   await call('POST', `/portal/admin/partners/${alpha.id}/delete`, {}); await wait(150); check('removing one removes its logo file too', (await team()).length === 1 && (await seen()) === 404);
+  /* social links in the footer */
+  const soc = async () => JSON.parse((await call('GET', '/api/social', null, 'don')).html).links, SOC = '/portal/admin/social';
+  let so = await soc(); check('the four links of the website are there before anything is saved', so.length === 4 && so.map(x => x.name).join() === 'WhatsApp channel,Facebook,Instagram,LinkedIn', JSON.stringify(so));
+  await call('POST', SOC, { url_whatsapp: '98765 43210', show_whatsapp: 'on', url_facebook: 'facebook.com/abc', url_youtube: 'www.youtube.com/@tk', show_youtube: 'on', show_x: 'on' });
+  so = await soc(); check('a new link shows; hidden and empty ones do not', JSON.stringify(so) === JSON.stringify([{ name: 'WhatsApp channel', url: 'https://wa.me/919876543210' }, { name: 'YouTube', url: 'https://www.youtube.com/@tk' }]), JSON.stringify(so));
+  check('a hidden link is kept in the admin', (await call('GET', SOC)).html.includes('https://facebook.com/abc'));
+  for (const u of ['javascript:alert(1)', 'https://evil.example/facebook.com', 'https://notfacebook.com/a', 'hello']) await call('POST', SOC, { url_facebook: u, show_facebook: 'on' });
+  check('wrong links are refused and nothing changes', JSON.stringify(await soc()) === JSON.stringify(so));
+  const sw = await call('POST', SOC, { url_facebook: 'https://notfacebook.com/a', show_facebook: 'on' }); check('...with a message, and what was typed is still there', sw.status === 422 && sw.html.includes('not a Facebook link') && sw.html.includes('https://notfacebook.com/a'));
+  check('a manager cannot open or change social links', (await call('GET', SOC, null, 'mgr')).status === 403 && (await call('POST', SOC, {}, 'mgr')).status === 403 && (await soc()).length === 2);
   check('a manager cannot open partners', (await call('GET', '/portal/admin/partners', null, 'mgr')).status === 403);
   check('a manager cannot open it', (await call('GET', '/portal/admin/places', null, 'mgr')).status === 403);
   console.log(bad ? `${bad} FAILURES` : 'ALL PASS'); process.exit(bad ? 1 : 0);

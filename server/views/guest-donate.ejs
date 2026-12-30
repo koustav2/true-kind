@@ -111,9 +111,9 @@
     <details class="don-tax">
       <summary>Claim 80G tax deduction (optional)</summary>
       <div class="don-tax-body">
-        <p class="muted">Give us your PAN and the receipt will carry the details your accountant needs.</p>
+        <p class="muted">We need your PAN, your name as on the PAN card and your address (above) to give you the tax certificate after the year ends.</p>
         <div class="grid g3">
-          <div><label for="d-pan">PAN</label><input id="d-pan" name="pan" autocomplete="off" spellcheck="false"></div>
+          <div><label for="d-pan">PAN</label><input id="d-pan" name="pan" autocomplete="off" spellcheck="false" maxlength="20" style="text-transform:uppercase" aria-describedby="d-pan-say"><small id="d-pan-say" role="status"></small></div>
           <div><label for="d-bank">Bank name</label><input id="d-bank" name="bankName"></div>
           <div><label for="d-branch">Branch</label><input id="d-branch" name="branchName"></div>
         </div>

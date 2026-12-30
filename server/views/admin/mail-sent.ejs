@@ -4,8 +4,8 @@
 <h1>Sent emails</h1>
 <% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
 <% if (!ready) { %><div class="alert err">The mail account is not set up, so nothing is sent yet. <a href="/portal/admin/mail/setup">Open Mail setup</a></div><% } %>
-<div class="filters"><span class="filters-lbl">Show</span><a href="/portal/admin/mail/sent" class="<%= status ? '' : 'on' %>">All</a><% Object.keys(names).forEach(function (k) { %><a href="?status=<%= k %>" class="<%= status === k ? 'on' : '' %>"><%= names[k] %></a><% }) %></div>
-<% if (!rows.length) { %><p>No emails here yet. One is added for every donation and every new member.</p><% } else { %>
+<%- include('../partials/report-filter', { found: count + (count === 1 ? ' email' : ' emails') + (count > rows.length ? ', the latest ' + rows.length + ' are shown' : '') }) %>
+<% if (!rows.length) { %><p><%= filter.on ? 'No email fits this choice.' : 'No emails here yet. One is added for every donation and every new member.' %></p><% } else { %>
 <div class="card" style="padding:0;overflow-x:auto"><table data-face="1">
 <tr><th>When</th><th>To</th><th>Email</th><th>Result</th><th></th></tr>
 <% rows.forEach(function (r) { %><tr><td><%= r.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) %></td>

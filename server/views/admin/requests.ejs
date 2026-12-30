@@ -5,9 +5,10 @@
 %>
 <div class="wrap">
 <h1>Waiting for you</h1>
-<p class="muted">Everything that needs an answer, in one list.</p>
+<p class="muted">Everybody who needs an answer, in one list.</p>
 <% if (saved) { %><div class="alert ok">Saved.</div><% } %>
-<% if (!waiting.length) { %><p>Nothing is waiting for you.</p><% } %>
+<% if (calls) { %><p><a href="/portal/admin/leads"><strong><%= calls.n %> <%= calls.n === 1 ? calls.one : calls.many %></strong></a>, in Calls to make.</p><% } %>
+<% if (!waiting.length) { %><p>Nobody is waiting for an answer.</p><% } %>
 <% waiting.forEach(q => { %>
 <h2 class="dash-h"><%= q.n %> <%= q.n === 1 ? q.one : q.many %></h2>
 <ul class="todo">

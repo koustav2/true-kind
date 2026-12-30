@@ -6,6 +6,7 @@ const router = require('express').Router();
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const L = require('../utils/leads');
+const reportFilter = require('../utils/report-filter');
 const meta = require('../utils/meta');
 const whatsapp = require('../utils/whatsapp');
 const settings = require('../utils/settings');
@@ -64,19 +65,20 @@ router.get('/leads/all', run(async (req, res) => {
 
 /* Which ad brings donors, not only leads. */
 router.get('/leads/results', run(async (req, res) => {
+  const filter = await reportFilter.read('leadresults', req.query), { source, campaign } = filter.v;
   const [leads, metas] = await Promise.all([
-    Lead.findAll({ attributes: ['id', 'source', 'campaign', 'status', 'calls'] }),
+    Lead.findAll({ where: { ...filter.where('createdAt'), ...(source && { source }), ...(campaign && { campaign }) }, attributes: ['id', 'source', 'campaign', 'status', 'calls'] }),
     DonationMeta.findAll({ where: { leadId: { [Op.ne]: null } } })
   ]);
   const paid = metas.length ? await Donation.findAll({ where: { id: metas.map(m => m.donationId), status: 'paid' }, attributes: ['id', 'amount'] }) : [];
-  const amount = {};
-  metas.forEach(m => { const d = paid.find(x => x.id === m.donationId); if (d) amount[m.leadId] = (amount[m.leadId] || 0) + d.amount; });
+  const amount = {}, asked = new Set(leads.map(l => l.id));
+  metas.filter(m => asked.has(m.leadId)).forEach(m => { const d = paid.find(x => x.id === m.donationId); if (d) amount[m.leadId] = (amount[m.leadId] || 0) + d.amount; });
   const groups = new Map();
   leads.forEach(l => {
     const k = l.source + '|' + (l.campaign || ''), g = groups.get(k) || { source: l.source, campaign: l.campaign, n: 0, called: 0, donated: 0, sum: 0 };
     g.n++; if (l.calls) g.called++; if (l.status === 'donated') g.donated++; g.sum += amount[l.id] || 0; groups.set(k, g);
   });
-  res.render('admin/leads-results', { title: 'Lead results', L, total: leads.length, called: leads.filter(l => l.calls).length,
+  res.render('admin/leads-results', { title: 'Lead results', L, filter, any: await Lead.count(), total: leads.length, called: leads.filter(l => l.calls).length,
     byStatus: Object.keys(L.STATUSES).map(k => [k, leads.filter(l => l.status === k).length]),
     sum: Object.values(amount).reduce((a, b) => a + b, 0), groups: [...groups.values()].sort((a, b) => b.sum - a.sum || b.n - a.n) });
 }));

@@ -77,10 +77,12 @@ const SECTION_KEYS = SECTIONS.map(s => s.key);
 const ALLOW = [
   // The dashboard is visible to any manager — it is counts, nothing more.
   [null,           'GET',  /^\/$/],
+  // The numbers in the menu and the bell, for the sections they hold.
+  [null,           'GET',  /^\/counts$/],
+  [null,           'POST', /^\/seen$/],
   // One list of open requests; the route shows only the queues they hold.
   ['memberships',  'GET',  /^\/requests$/],
   ['volunteers',   'GET',  /^\/requests$/],
-  ['leads',        'GET',  /^\/requests$/],
   ['enquiries',    'GET',  /^\/requests$/],
   ['members',      'GET',  /^\/find$/],
 

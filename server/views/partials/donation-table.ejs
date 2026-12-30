@@ -1,7 +1,7 @@
 <%# One list of donations, used by Donations and by the receipt lists.
     Needs: donations, offlineBy, modeLabel. A donation with an OfflineDonation
     row was typed in by a person; the others were confirmed by the gateway. %>
-<% if (!donations.length) { %><div class="ld-empty">No donations here yet.</div><% } else { %>
+<% if (!donations.length) { %><div class="ld-empty"><%= typeof filter !== 'undefined' && filter.on ? 'No donation fits this choice.' : 'No donations here yet.' %></div><% } else { %>
 <div class="card list"><table data-face="0">
 <tr><th>Donor</th><th>Programme</th><th class="num">Amount</th><th>Paid by</th><th>Date</th><th>Receipt</th></tr>
 <% donations.forEach(function (d) { var who = d.user || d.guest || {}, off = offlineBy[d.id]; %>

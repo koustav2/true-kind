@@ -1,0 +1,31 @@
+<%# Every "Sign out" button asks first. Without JavaScript it signs out at once. %>
+<style>
+.so{width:min(420px,92vw);margin:auto;padding:0;border:0;border-radius:24px;background:#fff;color:var(--ink);text-align:center;box-shadow:0 30px 80px rgba(20,8,48,.45);overflow:hidden}
+.so::backdrop{background:rgba(20,10,44,.62)}
+.so-top{padding:28px 24px 22px;background:linear-gradient(120deg,rgba(125,74,177,.18),rgba(3,146,212,.14) 55%,rgba(89,179,6,.16))}
+.so-top img{display:block;width:196px;height:auto;margin:auto}
+.so-in{padding:24px 28px 28px}.so-in h2{margin:0 0 8px;font-size:1.5rem;line-height:1.25}.so-in p{margin:0;color:var(--text-soft);line-height:1.55}
+.so-do{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}.so-do .btn{width:100%;padding-inline:8px;white-space:nowrap;min-height:50px;justify-content:center;font-size:1rem}
+@media(max-width:400px){.so-in{padding:22px 18px 24px}.so-do{gap:10px}.so-do .btn{font-size:.95rem}}
+@media(prefers-reduced-motion:no-preference){.so[open]{animation:soIn .2s ease-out}@keyframes soIn{from{opacity:0;transform:translateY(10px) scale(.98)}}}
+</style>
+<dialog class="so" id="soPop" aria-labelledby="soT" aria-describedby="soP">
+  <div class="so-top"><img src="/assets/img/logo-lockup.png" width="196" height="54" alt="True Kind Foundation"></div>
+  <div class="so-in"><h2 id="soT">Do you want to sign out?</h2>
+    <p id="soP">Thank you for being part of True Kind Foundation. If you were filling in something, please save it first.</p>
+    <div class="so-do"><button type="button" class="btn btn-ghost" id="soNo">No, stay here</button><button type="button" class="btn btn-purple" id="soYes">Yes, sign out</button></div></div>
+</dialog>
+<script>
+(function () {
+  var pop = document.getElementById('soPop'), yes = document.getElementById('soYes'), form = null;
+  if (!pop.showModal) return;
+  document.addEventListener('submit', function (e) {
+    if (e.target.getAttribute('action') !== '/portal/signout') return;
+    e.preventDefault(); form = e.target; pop.showModal(); document.getElementById('soNo').focus();
+  });
+  document.getElementById('soNo').onclick = function () { pop.close(); };
+  pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });
+  yes.onclick = function () { yes.disabled = true; yes.textContent = 'Signing out…'; form.submit(); };
+  addEventListener('pageshow', function () { yes.disabled = false; yes.textContent = 'Yes, sign out'; });
+})();
+</script>

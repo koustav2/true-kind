@@ -24,32 +24,23 @@
     counts: (typeof navCounts !== 'undefined') ? navCounts : {},
     here: here
   });
-  var openItem = null, screens = [];
-  sections.forEach(function (s) { s.items.forEach(function (i) {
-    if (i.on) openItem = i;
-    (i.tabs.length ? i.tabs : [i]).forEach(function (t) {
-      screens.push({ label: i.tabs.length && t.label !== i.label ? i.label + ': ' + t.label : t.label, href: t.href });
-    });
-  }); });
-  var findMembers = admin || ((typeof managerSections !== 'undefined') && managerSections.indexOf('members') > -1);
+  var bell = navNumbers(sections).bell, calls = bell.reduce(function (n, b) { return n + b.n; }, 0);
+  var openItem = null;
+  sections.forEach(function (s) { s.items.forEach(function (i) { if (i.on) openItem = i; }); });
 %>
 <%# Before the menu is drawn, so a hidden side bar never flashes up. %>
 <script>try { if (localStorage.getItem('sideHidden') === '1') document.documentElement.classList.add('noside'); } catch (e) {}</script>
 <header class="bar">
   <button type="button" id="sideOpen" aria-controls="side" aria-expanded="false" aria-label="Open menu"><%- include('icon', { name: 'menu' }) %></button>
   <a class="bar-brand" href="/portal/admin"><picture><source media="(max-width:640px)" srcset="/assets/img/logo-icon.png"><img src="/assets/img/logo-lockup.png" alt="True Kind Foundation dashboard"></picture></a>
-  <div class="bar-find">
-    <%- include('icon', { name: 'search' }) %>
-    <label class="vh" for="barFind"><%= findMembers ? 'Find a screen or a member' : 'Find a screen' %></label>
-    <input id="barFind" type="search" autocomplete="off" placeholder="<%= findMembers ? 'Find a screen or a member' : 'Find a screen' %>">
-    <div id="barFound" hidden></div>
-  </div>
   <div class="bar-end">
+    <% if (bell.length) { %><div class="bell"><button type="button" id="bellBtn" aria-expanded="false" aria-controls="bellBox" aria-label="Notifications"><%- include('icon', { name: 'bell' }) %><span class="bell-n" id="bellN"<%- calls ? '' : ' hidden' %>><%= calls %></span></button>
+      <div class="bell-box" id="bellBox" hidden><strong id="bellHead"><%= calls ? 'New for you' : 'Nothing new' %></strong><ul id="bellList"><% bell.forEach(function (b) { %><li><a href="<%= b.href %>"><%= b.label %><b class="<%= b.n ? '' : 'none' %>"><%= b.n %></b></a></li><% }) %></ul><button type="button" id="bellRead"<%- calls ? '' : ' hidden' %>>Mark all as read</button></div></div><% } %>
     <% if (manager) { %><span class="nav-role">Manager</span><% } %>
-    <a class="bar-site" href="/" target="_blank" rel="noopener">View website</a>
     <form method="post" action="/portal/signout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Sign out</button></form>
   </div>
 </header>
+<div class="bell-new" id="bellNew" role="status"></div>
 <div class="side-shade" id="sideShade" hidden></div>
 <aside class="side" id="side">
   <nav class="side-nav" aria-label="Admin">
@@ -60,21 +51,25 @@
         <div class="side-top"><a class="side-sec<%= i.on ? ' on' : '' %>" href="<%= i.href %>"<%- i.on ? ' aria-current="page"' : '' %>><span class="tile"><%- include('icon', { name: i.icon }) %></span><span><%= i.label %></span></a><% if (!n && !k) { %><button type="button" id="sideHide" aria-label="Hide side bar" title="Hide side bar"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 7-5 5 5 5M18 7l-5 5 5 5"/></svg></button><% } %></div>
       <% }); } else { %>
         <details class="side-group<%= s.mine ? ' mine' : '' %>"<%= s.mine ? ' open' : '' %>>
-          <summary class="side-sec"><span class="tile"><%- include('icon', { name: s.icon }) %></span><span><%= s.label %></span><% if (s.alertCount) { %><span class="n"><%= s.alertCount %><span class="sr-only"> needing attention</span></span><% } %></summary>
-          <ul>
+          <summary class="side-sec" data-nav="s:<%= s.key %>"><span class="tile"><%- include('icon', { name: s.icon }) %></span><span><%= s.label %></span><% if (s.alertCount) { %><span class="n"><%= s.alertCount %><span class="sr-only"> needing attention</span></span><% } %></summary>
+          <ul data-h="<%= s.label %>">
             <% s.items.forEach(function (i) { %>
-              <li><a href="<%= i.href %>" class="<%= i.on ? 'on' : '' %>"<%- i.on ? ' aria-current="page"' : '' %>><%- include('icon', { name: i.icon }) %><span><%= i.label %></span><% if (i.alertCount) { %><span class="n"><%= i.alertCount %><span class="sr-only"> needing attention</span></span><% } else if (i.totalCount) { %><span class="t"><%= i.totalCount %><span class="sr-only"> in total</span></span><% } %></a></li>
+              <li><a data-nav="i:<%= i.key %>" href="<%= i.href %>" class="<%= i.on ? 'on' : '' %>"<%- i.on ? ' aria-current="page"' : '' %>><%- include('icon', { name: i.icon }) %><span><%= i.label %></span><% if (i.alertCount) { %><span class="n"><%= i.alertCount %><span class="sr-only"> needing attention</span></span><% } else if (i.totalCount) { %><span class="t"><%= i.totalCount %><span class="sr-only"> in total</span></span><% } %></a></li>
             <% }) %>
           </ul>
         </details>
       <% } %>
     <% }) %>
+    <form class="side-out" method="post" action="/portal/signout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn" type="submit">Sign out</button></form>
   </nav>
 </aside>
 <% if (openItem && openItem.tabs.length > 1) { %>
 <nav class="page-tabs" aria-label="<%= openItem.label %>">
-  <% openItem.tabs.forEach(function (t) { %><a href="<%= t.href %>" class="<%= t.on ? 'on' : '' %>"<%- t.on ? ' aria-current="true"' : '' %>><%= t.label %><% if (t.alertCount) { %> <span class="n"><%= t.alertCount %><span class="sr-only"> needing attention</span></span><% } %></a><% }) %>
+  <% openItem.tabs.forEach(function (t) { %><a data-nav="t:<%= t.key %>" href="<%= t.href %>" class="<%= t.on ? 'on' : '' %>"<%- t.on ? ' aria-current="true"' : '' %>><%= t.label %><% if (t.alertCount) { %> <span class="n"><%= t.alertCount %><span class="sr-only"> needing attention</span></span><% } %></a><% }) %>
 </nav>
+<% } %>
+<% var help = typeof howTo !== 'undefined' && howTo[here]; if (help) { %>
+<details class="howto"><summary><%- include('icon', { name: 'help' }) %>How to use this page</summary><ol><% help.forEach(function (h) { %><li><%= h %></li><% }) %></ol></details>
 <% } %>
 <script>
 (function () {
@@ -87,10 +82,10 @@
     if (open) { side.querySelector('a').focus({ preventScroll: true }); groups.forEach(function (d) { if (d.open) reveal(d); }); } else btn.focus();
   }
   /* Wide screen: the side bar is hidden until it is asked for again, on every
-     page. Small screen: it is a drawer, so "hide" just closes it. */
+     page, and its icons stay. Small screen: it is a drawer, so "hide" just closes it. */
   var root = document.documentElement, wide = matchMedia('(min-width:1000px)');
   function hide(on) {
-    root.classList.toggle('noside', on);
+    root.classList.toggle('noside', on); strip();
     btn.setAttribute('aria-expanded', String(!on));
     try { localStorage.setItem('sideHidden', on ? '1' : '0'); } catch (e) {}
     (on ? btn : $('sideHide') || btn).focus({ preventScroll: true });
@@ -110,52 +105,90 @@
     if (g.top < s.top + 8) side.scrollTop -= s.top + 8 - g.top;
     else if (g.bottom > s.bottom - 12) side.scrollTop += Math.min(g.bottom - s.bottom + 12, g.top - s.top - 8);
   }
+  /* With the side bar hidden its icons stay: names on hover, and a list opens
+     beside its icon instead of below it. */
+  function rail() { return wide.matches && root.classList.contains('noside'); }
+  function strip() {
+    var on = rail();
+    groups.forEach(function (d) { d.classList.remove('fly'); d.open = !on && d.classList.contains('mine'); });
+    side.querySelectorAll('.side-sec').forEach(function (a) { if (on) a.title = a.children[1].textContent; else a.removeAttribute('title'); });
+  }
+  function shut() { groups.forEach(function (d) { if (d.classList.contains('fly')) { d.classList.remove('fly'); d.open = false; } }); }
+  if (rail()) strip();
+  wide.addEventListener('change', strip);
+  document.addEventListener('click', function (e) { if (!e.target.closest('.side-group.fly')) shut(); });
+  document.addEventListener('keydown', function (e) {
+    var d = e.key === 'Escape' && side.querySelector('.fly'); if (d) { shut(); d.firstElementChild.focus(); }
+  });
+  side.addEventListener('scroll', shut);
   groups.forEach(function (d) {
     if (d.open) reveal(d);
     d.firstElementChild.addEventListener('click', function (e) {
       e.preventDefault();
       var open = !d.open;
       groups.forEach(function (o) { o.open = o === d && open; });
-      if (open) reveal(d);
+      if (!rail()) { if (open) reveal(d); return; }
+      groups.forEach(function (o) { o.classList.toggle('fly', o.open); });
+      if (open) { var ul = d.querySelector('ul'), top = d.getBoundingClientRect().top; d.style.setProperty('--fly', Math.max(80, Math.min(top, innerHeight - ul.offsetHeight - 12)) + 'px'); }
     });
   });
 
-  /* Search: screens straight away, members from the server. */
-  var SCREENS = <%- JSON.stringify(screens).replace(/</g, '\\u003c') %>, MEMBERS = <%= !!findMembers %>;
-  var box = $('barFind'), out = $('barFound'), timer, asked = 0;
-  function row(href, text, note) {
-    var a = document.createElement('a'); a.href = href; a.textContent = text;
-    if (note) { var s = document.createElement('small'); s.textContent = note; a.appendChild(s); }
-    out.appendChild(a);
+  /* The numbers in the menu, on the tabs and on the bell: asked for again every
+     30 seconds, and as soon as somebody comes back to this page. */
+  var bell = $('bellBtn'), box2 = $('bellBox'), known = null, stopped = false, lastAsked = Date.now();
+  function badge(el, pair) {
+    var now = el.querySelector('.n, .t'), n = pair[0] || pair[1], cls = pair[0] ? 'n' : 't';
+    if (!n) { if (now) now.remove(); return; }
+    if (now && now.className === cls && parseInt(now.textContent, 10) === n) return;
+    var s = now || document.createElement('span'), sr = document.createElement('span');
+    s.className = cls; s.textContent = n; sr.className = 'sr-only'; sr.textContent = pair[0] ? ' needing attention' : ' in total'; s.appendChild(sr);
+    if (!now) { var after = el.matches('summary') ? el.lastElementChild : null; if (after) after.after(s); else el.appendChild(s); }
   }
-  box.addEventListener('input', function () {
-    var q = box.value.trim().toLowerCase(), mine = ++asked;
-    clearTimeout(timer);
-    out.textContent = ''; out.hidden = !q;
-    if (!q) return;
-    SCREENS.filter(function (s) { return s.label.toLowerCase().indexOf(q) > -1; }).slice(0, 5)
-      .forEach(function (s) { row(s.href, s.label); });
-    function done() { if (!out.children.length) out.textContent = 'Nothing found.'; }
-    if (!MEMBERS || q.length < 2) return done();
-    timer = setTimeout(function () {
-      fetch('/portal/admin/find?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } })
-        .then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
-        .then(function (list) {
-          if (mine !== asked) return;
-          list.forEach(function (m) { row('/portal/admin/members/' + m.id, m.name, m.memberId || 'New, not paid yet'); });
-          done();
+  /* What came in since the last look, also when that was on the page before. */
+  function news(list) {
+    var now = {}; list.forEach(function (b) { now[b.key] = b.n; });
+    try { known = known || JSON.parse(sessionStorage.getItem('bellSeen')); sessionStorage.setItem('bellSeen', JSON.stringify(now)); } catch (e) {}
+    var more = known ? list.filter(function (b) { return b.key in known && b.n > known[b.key]; }) : [], was = known; known = now;
+    if (!more.length) return;
+    var out = $('bellNew'); out.textContent = '';
+    more.forEach(function (b) { var a = document.createElement('a'); a.href = b.href; a.textContent = (b.n - was[b.key]) + ' new in ' + b.label; out.appendChild(a); });
+    clearTimeout(news.t); news.t = setTimeout(function () { out.textContent = ''; }, 12000);
+  }
+  function numbers() {
+    if (stopped) return; lastAsked = Date.now();
+    fetch('/portal/admin/counts', { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) {
+      if (r.redirected || r.status === 403) { stopped = true; return null; }           // signed out
+      return r.ok ? r.json() : null;
+    }).then(function (d) {
+      if (!d) return;
+      document.querySelectorAll('[data-nav]').forEach(function (el) { if (d.badges[el.dataset.nav]) badge(el, d.badges[el.dataset.nav]); });
+      var sum = 0;
+      if (bell) {
+        $('bellList').textContent = '';
+        d.bell.forEach(function (b) {
+          var li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('b'); sum += b.n;
+          a.href = b.href; a.textContent = b.label; n.textContent = b.n; n.className = b.n ? '' : 'none'; a.appendChild(n); li.appendChild(a); $('bellList').appendChild(li);
         });
-    }, 200);
-  });
-  box.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && out.querySelector('a')) out.querySelector('a').click();
-  });
-  document.addEventListener('click', function (e) { if (!e.target.closest('.bar-find')) out.hidden = true; });
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    out.hidden = true;
-    if (side.classList.contains('open')) set(false);
-  });
+        $('bellN').textContent = sum; $('bellN').hidden = !sum; $('bellRead').hidden = !sum; $('bellHead').textContent = sum ? 'New for you' : 'Nothing new';
+      }
+      news(d.bell);
+    }).catch(function () {});
+  }
+  if (bell) {
+    var showBell = function (on) { box2.hidden = !on; bell.setAttribute('aria-expanded', String(on)); };
+    bell.addEventListener('click', function () { showBell(box2.hidden); });
+    $('bellRead').addEventListener('click', function () {
+      fetch('/portal/admin/seen', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: '_csrf=<%= encodeURIComponent(csrfToken) %>' }).then(function () { bell.focus(); numbers(); }).catch(function () {});
+    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.bell')) showBell(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box2.hidden) { showBell(false); bell.focus(); } });
+  }
+  news(<%- JSON.stringify(bell).replace(/</g, '\\u003c') %>);
+  setInterval(function () { if (!document.hidden && !(box2 && !box2.hidden)) numbers(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastAsked > 5000) numbers(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) numbers(); });
+
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && side.classList.contains('open')) set(false); });
 
   /* On a phone each table row becomes a small card; its labels come from the
      table's own headings. */
@@ -226,3 +259,4 @@
 <% } %>
 
 <%- include('doc-popup') %>
+<% if (typeof session !== 'undefined' && session && session.userId) { %><%- include('signout-popup') %><% } %>

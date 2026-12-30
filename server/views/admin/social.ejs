@@ -1,0 +1,33 @@
+<%- include('../partials/head') %><%- include('../partials/nav', { active: 'social' }) %><%- include('../partials/office-style') %><%- include('../partials/social-logos') %>
+<style>
+.so-form{max-width:860px}
+.so-row{display:grid;grid-template-columns:48px 110px minmax(0,1fr) auto;gap:8px 18px;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule)}
+.so-row>label:first-of-type{margin:0;font-weight:600}
+.so-row input[type=url],.so-row input[type=text]{margin:0;min-width:0;width:100%}
+.so-show{display:flex;align-items:center;gap:9px;margin:0;font-weight:500;white-space:nowrap}.so-show input{width:20px;height:20px;margin:0}
+.so-row.idle .sl{filter:grayscale(1);opacity:.4}
+.so-bad{grid-column:3/-1;margin:0;color:#A81B2B;font-size:.92rem}.so-row.bad input[type=text]{border-color:#CE2438}
+@media(max-width:700px){.so-row{grid-template-columns:48px minmax(0,1fr) auto}.so-row input[type=text]{grid-column:1/-1;grid-row:2}.so-bad{grid-column:1/-1}}
+</style>
+<div class="wrap">
+<h1 style="margin-bottom:6px">Social links</h1>
+<p class="of-lead">The round logos at the bottom of every page of the <a href="/#contact" target="_blank" rel="noopener">website</a>. Paste a link and its logo appears. Leave a box empty, or untick Show, and the logo is not there.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="<%= notice.ok ? 'status' : 'alert' %>"><%= notice.text %></div><% } %>
+<form method="post" action="/portal/admin/social" class="so-form" id="soForm" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% sites.forEach(function (s) { var bad = wrong.includes(s.key); %><div class="so-row<%= bad ? ' bad' : '' %>">
+    <span class="sl" data-s="<%= s.name %>" aria-hidden="true"></span>
+    <label for="so_<%= s.key %>"><%= s.name %></label>
+    <input id="so_<%= s.key %>" name="url_<%= s.key %>" type="text" inputmode="url" autocomplete="off" maxlength="500" value="<%= s.url %>" placeholder="<%= s.hint %>"<% if (bad) { %> aria-invalid="true" aria-describedby="bad_<%= s.key %>"<% } %>>
+    <label class="so-show"><input type="checkbox" name="show_<%= s.key %>"<%= s.show ? ' checked' : '' %> aria-label="Show <%= s.name %>"> Show</label>
+    <% if (bad) { %><p class="so-bad" id="bad_<%= s.key %>">This is not a <%= s.name %> link. It should look like <%= s.hosts[0] %>/…</p><% } %>
+  </div><% }) %>
+  <div class="of-acts"><button class="btn btn-purple" type="submit">Save links</button></div>
+</form>
+</div>
+<script>
+(function () {
+  function paint() { document.querySelectorAll('.so-row').forEach(function (r) { r.classList.toggle('idle', !r.querySelector('[type=text]').value.trim() || !r.querySelector('[type=checkbox]').checked); }); }
+  document.getElementById('soForm').addEventListener('input', paint); paint();
+})();
+</script></body></html>

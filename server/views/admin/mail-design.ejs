@@ -46,7 +46,7 @@
   <div class="row"><div><label for="m-btn">Button</label><input id="m-btn" name="button" maxlength="40" value="<%= t.button %>"></div><div><label for="m-link">Button opens</label><input id="m-link" name="link" maxlength="300" value="<%= t.link %>"></div></div>
   <label for="m-sign">Sign-off</label><textarea id="m-sign" name="sign" rows="2" maxlength="200"><%= t.sign %></textarea>
   <p class="of-label" style="margin:22px 0 4px">Attached PDFs</p>
-  <% Object.keys(k.files).forEach(function (f) { %><div class="md-chk"><input type="checkbox" id="m-<%= f %>" name="<%= f %>"<%= t[f] ? ' checked' : '' %>><label for="m-<%= f %>"><%= k.files[f] %></label><a href="/portal/admin/mail/sample/<%= kind %>/<%= f %>.pdf" target="_blank" data-doc="<%= k.files[f] %> (sample)" data-sample="<%= f %>">See it</a></div><% }) %>
+  <% Object.keys(k.files).forEach(function (f) { %><div class="md-chk"><input type="checkbox" id="m-<%= f %>" name="<%= f %>"<%= t[f] ? ' checked' : '' %>><label for="m-<%= f %>"><%= k.files[f] %><% if (f === 'form10ac' && !has10ac) { %> <small>(not uploaded, so not sent. <a href="/portal/admin/form-10ac">Upload it</a>)</small><% } %></label><a href="/portal/admin/mail/sample/<%= kind %>/<%= f %>.pdf" target="_blank" data-doc="<%= k.files[f] %> (sample)" data-sample="<%= f %>">See it</a></div><% }) %>
   </div></details>
   <div class="of-acts"><button class="btn btn-purple" name="do" value="save">Save design</button><button class="btn btn-ghost" name="do" value="reset" onclick="return confirm('Go back to the starting words and colour for this email?')">Start again</button></div>
   <label for="m-to" style="margin-top:28px">Send a test to</label>

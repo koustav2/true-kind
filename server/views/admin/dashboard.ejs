@@ -21,8 +21,9 @@
     'Website': ['globe', BLUE], 'Emails': ['letter', PURPLE], 'Notices': ['bell', RED], 'Document checks': ['check', GREEN], 'Accounts': ['key', PURPLE] };
 %>
 <style>
-.db-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin-bottom:20px}
+.db-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;margin-bottom:20px}
 .db-head h1{margin:0}.db-head p{margin:0;color:var(--text-soft)}
+.db-side{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px 18px}.db-side .bar-find{flex-basis:250px}@media(max-width:640px){.db-side{width:100%;justify-content:flex-start}.db-side .bar-find{flex-basis:100%}}
 .wrap>h2,.db-two h2{margin:40px 0 16px}
 .db-tile{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--c);color:#fff}
 .db-tile .ico{width:23px;height:23px}
@@ -97,7 +98,7 @@
 @media(max-width:420px){.db-last li{padding:10px 14px;gap:11px}}
 </style>
 <div class="wrap">
-<header class="db-head"><h1>Dashboard</h1><p><%= today %></p></header>
+<header class="db-head"><h1>Dashboard</h1><div class="db-side"><p><%= today %></p><%- include('../partials/finder') %></div></header>
 
 <% if (months) { const m = months[5], was = months[4];
   // One colour per kind of money, the same in the tiles and both graphs.
@@ -135,7 +136,7 @@
 <h2>Waiting for you</h2>
 <% if (waiting.length) { %><ul class="db-wait">
   <% waiting.forEach(q => { const k = queue[q.key]; %>
-  <li><a href="<%= q.href %>" style="--c:<%= k[1] %>"><span class="db-tile"><%- include('../partials/icon', { name: k[0] }) %></span><strong><%= q.n %></strong>
+  <li><a href="<%= q.href + (q.list || '') %>" style="--c:<%= k[1] %>"><span class="db-tile"><%- include('../partials/icon', { name: k[0] }) %></span><strong><%= q.n %></strong>
     <b><% const t = q.n === 1 ? q.one : q.many; %><%= t[0].toUpperCase() + t.slice(1) %></b><small><%= q.rows.map(r => r.name).join(', ') %><%= q.n > q.rows.length ? ' and ' + (q.n - q.rows.length) + ' more' : '' %></small></a></li>
   <% }) %>
 </ul><% } else { %><p>Nothing is waiting for you.</p><% } %>

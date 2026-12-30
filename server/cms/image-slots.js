@@ -237,4 +237,17 @@ slots.push({
   });
 });
 
+/* The small round photograph that overlaps the homepage banner. */
+slots.push({
+  id: 'index.photo.round',
+  page: 'index',
+  group: 'Homepage banner',
+  label: 'Small round photograph beside the banner',
+  help: 'Overlaps the lower right corner of the banner. A square photograph of people, '
+      + '600x600 or larger, works best. Leave it empty and nothing is shown there.',
+  container: '.hero-dot',
+  fit: 'cover',
+  preset: true
+});
+
 module.exports = slots;

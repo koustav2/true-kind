@@ -320,7 +320,7 @@ const base = 'http://127.0.0.1:3993';
   /* ---- reports --------------------------------------------------------- */
 
   html = await (await get('/portal/admin/reports')).text();
-  check('the reports page renders', html.includes('Report downloads'));
+  check('the reports page renders', html.includes('Reports and documents'));
   for (const f of ['members.csv', 'certificates.csv', 'membership-receipts.csv',
                    'donations.csv', 'volunteers.csv', 'enquiries.csv']) {
     r = await get('/portal/admin/' + f);
@@ -330,6 +330,16 @@ const base = 'http://127.0.0.1:3993';
   const certCsv = await (await get('/portal/admin/certificates.csv')).text();
   check('the certificate CSV covers members and visitors, with status',
     certCsv.includes(issue.serial) && certCsv.includes(vc.serial) && certCsv.includes('withdrawn'));
+  /* The dropdowns: the page and its file agree, and a value that is not offered is ignored. */
+  const lines = async q => (await (await get('/portal/admin/' + q)).json()).n;
+  const every = await lines('certificates.csv?count=1'), good = await lines('certificates.csv?count=1&status=valid'), gone = await lines('certificates.csv?count=1&status=withdrawn');
+  check('a status dropdown splits the file in two', gone > 0 && good > 0 && good + gone === every, [every, good, gone].join());
+  check('a made-up choice changes nothing', await lines('certificates.csv?count=1&status=nonsense&period=nonsense&kind[]=x') === every);
+  check('another period leaves the rows out', await lines('certificates.csv?count=1&period=2001-02') === 0);
+  for (const p of ['donation-report', 'payment-events', 'verification-log', 'mail/sent', 'membership-receipts', 'receipts', 'receipts/offline', 'certificates/issued']) {
+    r = await get('/portal/admin/' + p + '?period=lastmonth'); html = await r.text();
+    check(p + ' has its dropdowns and keeps the choice', r.status === 200 && html.includes('id="rf"') && html.includes('value="lastmonth" selected'));
+  }
   /* Escaping: a name with a comma must not split into two columns. */
   await grabToken('admin', '/portal/admin/visitor-certificates');
   await post('/portal/admin/visitor-certificates', { name: 'Nayak, Priya "PN"', programme: 'Camp' });
@@ -472,6 +482,24 @@ const base = 'http://127.0.0.1:3993';
     (html.split('class="dash-rep"')[1].match(/<h3>[^<]+<\/h3>/g) || []).join() === '<h3>Enquiries</h3>');
   html = await (await get('/portal/admin/requests', 'mgr')).text();
   check('...and only that queue in the waiting list', !/new membership|volunteer sign-up/.test(html));
+  /* Looking at a list clears its number for that person, and only for them. */
+  const bellOf = async who => Object.fromEntries((await (await get('/portal/admin/counts', who)).json()).bell.map(b => [b.key, b.n]));
+  await get('/portal/admin/enquiries', 'mgr');
+  const adminHad = (await bellOf()).enq;
+  check('opening the list clears the number', (await bellOf('mgr')).enq === 0);
+  await new Promise(r => setTimeout(r, 20));
+  const fresh = await require('../models').Enquiry.create({ name: 'Fresh Person', email: 'fresh@example.org', subject: 'Hello', message: 'A new message.' });
+  check('...a new one counts again, as one', (await bellOf('mgr')).enq === 1);
+  await get('/portal/admin/enquiries?status=closed', 'mgr');
+  check('...another list does not clear it', (await bellOf('mgr')).enq === 1);
+  check('...and nobody else’s number changed', (await bellOf()).enq === adminHad + 1);
+  await get('/portal/admin/enquiries', 'mgr');
+  check('...while the person stays in the list', (await (await get('/portal/admin/enquiries', 'mgr')).text()).includes('Fresh Person') && (await bellOf('mgr')).enq === 0);
+  await fresh.destroy();
+  const nums = await (await get('/portal/admin/counts', 'mgr')).json();
+  check('...and only that number on their bell', nums.bell.map(b => b.key).join() === 'enq' && !nums.badges['i:members'], JSON.stringify(nums.bell));
+  const all = (await (await get('/portal/admin/counts')).json()).badges;
+  check('“Everything” is its neighbours added up', all['t:waiting'][0] === all['t:newmem'][0] + all['t:vols'][0] + all['t:enq'][0] && all['i:waiting'][0] === all['t:waiting'][0]);
   r = await get('/portal/admin/donations', 'mgr');
   check('...and no other', r.status === 403, String(r.status));
   r = await get('/portal/admin/users', 'mgr');

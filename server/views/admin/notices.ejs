@@ -16,10 +16,8 @@
 .nt-pin{display:flex;gap:10px;align-items:center;margin-top:14px}.nt-pin input{width:auto;margin:0}
 .nm-bar{height:8px;margin:10px 0 6px;border-radius:8px;background:#e4e6f2;overflow:hidden}.nm-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--flow));transition:width .5s}
 #runs small{display:block}.nm-note{color:#A81B2B!important;margin-top:4px}
-.nt-item{padding:18px 0;border-bottom:1px solid var(--rule)}.nt-item:last-child{border:0;padding-bottom:0}.nt-item.off{opacity:.66}
-.nt-item h4{margin:0 0 4px;font-size:1.08rem}
-.nt-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 8px}
-.nt-text{white-space:pre-wrap;color:var(--text-soft);margin:0 0 12px}
+.nt-what{min-width:240px}.nt-text{white-space:pre-line}.nt-off .nt-what{opacity:.7}
+.nt-pills{display:flex;flex-wrap:wrap;gap:6px}#posted h3{margin:0;padding:20px 20px 14px}#posted>p{margin:0;padding:0 20px 20px}#posted .acts{flex-wrap:nowrap}#posted .acts form{margin:0}#posted .acts .btn{white-space:nowrap}
 .nm{width:min(860px,95vw);height:94vh;margin:auto;padding:0;border:0;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(20,8,48,.45)}
 .nm[open]{display:flex;flex-direction:column}.nm::backdrop{background:rgba(20,10,44,.68)}
 .nm-top{display:flex;align-items:center;gap:16px;padding:15px 16px 15px 24px;background:linear-gradient(100deg,var(--flow));color:#fff}
@@ -126,31 +124,25 @@
 </script>
 <% } %>
 
-<div class="card">
-<h3 style="margin-top:0">Posted notices</h3>
-<% if (!notices.length) { %><p class="muted">Nothing posted yet.</p><% } %>
+<div class="card list" id="posted">
+<h3>Posted notices</h3>
+<% if (!notices.length) { %><p class="muted">Nothing posted yet.</p><% } else { %>
+<table>
+<tr><th>Notice</th><th>Who sees it</th><th>Posted</th><th>Last day</th><th>Status</th><th>Action</th></tr>
 <% notices.forEach(n => { %>
-  <div class="nt-item <%= n.active ? '' : 'off' %>">
-    <h4><%= n.title %></h4>
-    <div class="nt-meta">
-      <% if (n.pinned) { %><span class="pill info">pinned</span><% } %>
-      <% if (n.active) { %><span class="pill ok">showing</span><% } else { %><span class="pill warn">switched off</span><% } %>
-      <span class="muted" style="font-size:.9rem">For <%= n.audience === 'members' ? 'paid members' : n.audience === 'guests' ? 'unpaid registrations' : 'everyone' %>, posted <%= onDay(n.createdAt) %><% if (n.expiresOn) { %>, until <%= onDay(n.expiresOn) %><% } %></span>
-    </div>
-    <p class="nt-text"><%= n.body %></p>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <form method="post" action="/portal/admin/notices/<%= n.id %>/toggle">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button class="btn btn-ghost btn-sm" type="submit"><%= n.active ? 'Switch off' : 'Switch on' %></button>
-      </form>
-      <% if (typeof isAdmin === 'undefined' || isAdmin) { %>
-        <form method="post" action="/portal/admin/notices/<%= n.id %>/delete" onsubmit="return confirm('Delete this notice permanently?')">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-ghost btn-sm" type="submit">Delete</button>
-        </form>
-      <% } %>
-    </div>
-  </div>
+<tr<%- n.active ? '' : ' class="nt-off"' %>>
+  <td class="nt-what"><b><%= n.title %></b><small class="nt-text"><%= n.body %></small></td>
+  <td><%= n.audience === 'members' ? 'Paid members' : n.audience === 'guests' ? 'Unpaid registrations' : 'Everyone' %></td>
+  <td class="nw"><%= onDay(n.createdAt) %></td>
+  <td class="nw"><%= n.expiresOn ? onDay(n.expiresOn) : 'No last day' %></td>
+  <td><span class="nt-pills"><% if (n.active) { %><span class="pill ok">showing</span><% } else { %><span class="pill warn">switched off</span><% } %><% if (n.pinned) { %><span class="pill info">pinned</span><% } %></span></td>
+  <td><span class="acts">
+    <form method="post" action="/portal/admin/notices/<%= n.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= n.active ? 'Switch off' : 'Switch on' %></button></form>
+    <% if (typeof isAdmin === 'undefined' || isAdmin) { %><form method="post" action="/portal/admin/notices/<%= n.id %>/delete" onsubmit="return confirm('Delete this notice permanently?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Delete</button></form><% } %>
+  </span></td>
+</tr>
 <% }) %>
+</table>
+<% } %>
 </div>
 </div></body></html>

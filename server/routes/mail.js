@@ -3,6 +3,8 @@
 'use strict';
 
 const router = require('express').Router();
+const multer = require('multer');
+const form10ac = require('../utils/form10ac');
 const mailer = require('../utils/mailer');
 const settings = require('../utils/settings');
 const brand = require('../utils/brand');
@@ -26,7 +28,7 @@ router.get('/mail/design/:kind', run(async (req, res) => {
   const kind = req.params.kind;
   if (!Object.prototype.hasOwnProperty.call(mailer.KINDS, kind)) return res.redirect(A);
   const t = mailer.template(kind);
-  res.render('admin/mail-design', { title: 'Mail design', kinds: mailer.KINDS, kind, k: mailer.KINDS[kind], t, designs: DONOR_TEMPLATES, photo: !!brand.own('donorphoto'), version: Date.now(), colours: mailer.COLOURS, ready: mailer.ready(),
+  res.render('admin/mail-design', { title: 'Mail design', kinds: mailer.KINDS, kind, k: mailer.KINDS[kind], t, designs: DONOR_TEMPLATES, photo: !!brand.own('donorphoto'), has10ac: !!form10ac.own(), version: Date.now(), colours: mailer.COLOURS, ready: mailer.ready(),
     preview: mailer.render(kind, t, mailer.SAMPLE[kind](), { logo: '/assets/img/logo.png', see: true }), me: res.locals.user.email, notice: heard(req) });
 }));
 router.post('/mail/design/:kind', run(async (req, res) => {
@@ -100,9 +102,10 @@ router.post('/mail/setup', run(async (req, res) => {
 }));
 
 router.get('/mail/sent', run(async (req, res) => {
-  const status = ['sent', 'failed', 'notset'].includes(req.query.status) ? req.query.status : '';
-  res.render('admin/mail-sent', { title: 'Sent emails', rows: await MailLog.findAll({ where: status ? { status } : {}, order: [['createdAt', 'DESC'], ['id', 'DESC']], limit: 300 }),
-    status, kinds: mailer.KINDS, ready: mailer.ready(), notice: heard(req) });
+  const filter = await require('../utils/report-filter').read('mails', req.query), { status, kind } = filter.v;
+  const { rows, count } = await MailLog.findAndCountAll({ where: { ...filter.where('createdAt'), ...(status && { status }), ...(kind && { kind }) }, order: [['createdAt', 'DESC'], ['id', 'DESC']], limit: 300 });
+  res.render('admin/mail-sent', { title: 'Sent emails', rows, count, filter,
+    kinds: mailer.KINDS, ready: mailer.ready(), notice: heard(req) });
 }));
 router.post('/mail/sent/:id/again', run(async (req, res) => {
   const row = await MailLog.findByPk(/^\d{1,9}$/.test(req.params.id) ? req.params.id : 0);
@@ -144,6 +147,39 @@ router.post('/mail/bulk/:id(\\d{1,9})/:do(again|stop)', run(async (req, res) => 
   const r = req.params.do === 'stop' ? await bulk.stop(req.params.id) : await bulk.again(req.params.id);
   if (r && r.error) req.session.mailNotice = { ok: false, text: r.error };
   res.redirect('/portal/admin/notices#emails');
+}));
+
+/* ---- Form 10AC: uploaded once, then sent with every donation email -------- */
+const F = '/portal/admin/form-10ac';
+const PAST = { title: 'Form No. 10AC of True Kind Foundation',
+  body: 'Thank you for your donation to True Kind Foundation.\n\nWe are sending you a copy of our Form No. 10AC, the order the Income Tax Department has issued to our Foundation. It is attached to this email as a PDF.\n\nPlease keep it with your donation receipt. If you have a question, reply to this email and our office will answer you.' };
+router.use('/form-10ac', adminOnly);
+router.get('/form-10ac', run(async (req, res) => {
+  const t = mailer.template('donation'), form = form10ac.info();
+  res.render('admin/form-10ac', { title: 'Form 10AC', form, t, ready: mailer.ready(), version: form ? form.file.slice(0, 8) : 'sample', words: PAST,
+    donors: form ? (await bulk.counts()).n.donors : 0, notice: heard(req),
+    preview: mailer.render('donation', { ...t, form10ac: true }, mailer.SAMPLE.donation(), { logo: '/assets/img/logo.png', all: true }) });
+}));
+router.get('/form-10ac/file.pdf', run(async (req, res) => {
+  res.set('Cache-Control', 'no-store').type('application/pdf').send(form10ac.own() ? await form10ac.read() : await form10ac.samplePdf());
+}));
+const take = multer({ storage: multer.memoryStorage(), limits: { fileSize: form10ac.MAX, files: 1, fields: 5, parts: 8 } }).single('file');
+router.post('/form-10ac', (req, res, next) => take(req, res, err => {
+  if (!err) return next();
+  say(req, false, (err.code === 'LIMIT_FILE_SIZE' ? 'That file is larger than 5 MB. Scan it again at a lower quality.' : 'The file did not arrive. Please try again.') + ' Nothing was changed.');
+  res.redirect(F);
+}), run(async (req, res) => {
+  const bad = await form10ac.save(req.file && req.file.buffer, req.file && req.file.originalname);
+  say(req, !bad, bad ? bad + ' Nothing was changed.' : 'Saved. Check below that every page is there.');
+  res.redirect(F);
+}));
+router.post('/form-10ac/remove', run(async (req, res) => {
+  await form10ac.remove(); say(req, true, 'Removed. Donation emails go out without Form 10AC now.'); res.redirect(F);
+}));
+router.post('/form-10ac/send', run(async (req, res) => {
+  const r = form10ac.own() ? await bulk.start({ title: req.body.title, body: req.body.body, groups: 'donors' }, req.session.userId, { withForm: true }) : { error: 'Upload Form 10AC first.' };
+  say(req, !r.error, r.error || `Sending to ${r.run.total} donor${r.run.total === 1 ? '' : 's'} has started. You can follow it under Notices, “Emails sent to many”.`);
+  res.redirect(F);
 }));
 
 module.exports = router;

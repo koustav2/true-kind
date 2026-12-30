@@ -5,6 +5,7 @@
   <a class="au-go" href="<%= current.href %>"><%= current.role === 'Member' ? 'Open my member page' : 'Open the dashboard' %></a>
   <form method="post" action="/portal/signout" style="margin-top:14px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <button class="btn btn-ghost" type="submit" style="width:100%">Sign out and use another account</button></form>
+  <%- include('../partials/signout-popup') %>
 <% } else { %>
   <p class="au-safe"><%- include('../partials/icon', { name: 'lock' }) %>Secure sign-in</p>
   <h1>Login to your account</h1>

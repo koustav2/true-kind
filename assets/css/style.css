@@ -9,6 +9,13 @@
    1. TOKENS
    -------------------------------------------------------------------------- */
 :root{
+  /* ---- GRADIENT BACKDROPS -------------------------------------------------
+     The logo's purple, blue and green as see-through tints over the white page,
+     so all text on them stays dark. Only the footer is a solid dark band. */
+  --flow:      linear-gradient(115deg, rgba(125,74,177,.17), rgba(3,146,212,.13) 48%, rgba(89,179,6,.13));
+  --flow-pale: linear-gradient(120deg, rgba(125,74,177,.08), rgba(3,146,212,.07) 50%, rgba(89,179,6,.07));
+  --flow-mist: linear-gradient(120deg, rgba(125,74,177,0) 20%, rgba(125,74,177,.035) 60%, rgba(3,146,212,.05));
+
   /* ---- BRAND PALETTE -----------------------------------------------------
      THREE tiers, and the reason is measured, not stylistic. Against the light
      surfaces the pure logo colours give: green 2.48:1, blue 3.23:1, red 4.13:1,
@@ -611,12 +618,7 @@ header.site::after{
 .hero{
   position:relative; overflow:hidden;
   padding-block:clamp(64px, 6vw + 30px, 128px) clamp(56px, 5vw + 26px, 104px);
-  background:
-    radial-gradient(ellipse 55% 52% at 88% 4%,  rgba(3,146,212,0.24),  transparent 62%),
-    radial-gradient(ellipse 46% 46% at 4% 96%,  rgba(125,74,177,0.18), transparent 60%),
-    radial-gradient(ellipse 42% 40% at 60% 112%, rgba(89,179,6,0.16),  transparent 60%),
-    radial-gradient(ellipse 30% 30% at 30% -6%,  rgba(223,53,72,0.11), transparent 60%),
-    var(--paper);
+  background:var(--flow);
 }
 .hero-grid{
   display:grid; grid-template-columns:1.12fr 0.88fr;
@@ -672,11 +674,7 @@ header.site::after{
 .inner-hero{
   position:relative;
   padding-block:clamp(44px, 4vw + 22px, 80px) clamp(48px, 4vw + 24px, 84px);
-  background:
-    radial-gradient(ellipse 50% 60% at 90% 0%, rgba(3,146,212,0.12),  transparent 62%),
-    radial-gradient(ellipse 40% 50% at 2% 100%, rgba(125,74,177,0.09), transparent 60%),
-    var(--paper);
-  border-bottom:1px solid var(--rule);
+  background:var(--flow);
 }
 .inner-hero h1{ margin-top:var(--sp-5); max-width:19ch; }
 .inner-hero .lede{ margin-top:var(--sp-5); }
@@ -736,16 +734,11 @@ header.site::after{
    7. SURFACES
    -------------------------------------------------------------------------- */
 .surface-paper2{
-  background:
-    linear-gradient(165deg, rgba(3,146,212,0.06) 0%, rgba(125,74,177,0.045) 45%,
-                    rgba(89,179,6,0.055) 100%),
-    var(--paper-2);
+  background:var(--flow-pale);
 }
 .surface-ink,
 .surface-purple{
-  background:
-    radial-gradient(ellipse 60% 70% at 90% 0%, rgba(3,146,212,0.22), transparent 60%),
-    linear-gradient(140deg, var(--deep-1) 0%, var(--deep-2) 55%, var(--deep-4) 100%);
+  background:var(--flow);
   color:rgba(255,255,255,0.82);
 }
 
@@ -1386,7 +1379,7 @@ header.site::after{
 .trust-panel{
   border-radius:var(--radius);
   padding:var(--sp-6);
-  background:linear-gradient(150deg, var(--deep-1) 0%, var(--deep-3) 100%);
+  background:var(--flow);
   color:rgba(255,255,255,0.85);
 }
 /* These were four rules in two duplicate pairs, and the duplication was a real
@@ -1473,34 +1466,34 @@ header.site::after{
    11b. PARTNERS: a running row of logos. main.js adds .on when there is
    somebody to show, and .runs when the row is wider than the screen.
    -------------------------------------------------------------------------- */
-.partners{ display:none; background:linear-gradient(180deg, var(--paper) 0%, #F3EFFA 100%); }
+.partners{ display:none; background:var(--flow-pale); }
 .partners.on{ display:block; }
 .partners .section-head{ margin-bottom:var(--sp-7); gap:var(--sp-4); }
 .partners .section-head > div{ flex:none; }
 .partners .section-head > p{ flex:none; max-width:36rem; font-size:1rem; }
-.pn-window{ position:relative; max-width:1440px; margin-inline:auto; overflow-x:auto; }
+.pn-window{ position:relative; max-width:min(1100px, 100%); margin-inline:auto; overflow-x:auto; }
 .pn-window.runs{ overflow:hidden; -webkit-mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); mask:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent); }
 .pn-row{ display:flex; width:max-content; margin-inline:auto; padding-block:8px 20px; }
 .pn-set{ display:flex; flex:none; margin:0; padding:0; list-style:none; }
-.pn-card{ flex:none; width:clamp(180px,20vw,270px); margin-right:22px; }
+.pn-card{ flex:none; width:clamp(146px,13vw,184px); margin-right:16px; }
 .pn-card > *{
-  box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; height:158px; padding:18px 22px;
+  box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; height:96px; padding:12px 16px;
   border-radius:var(--radius); background:#fff; box-shadow:0 6px 22px rgba(58,26,134,.09); color:var(--ink); text-decoration:none; text-align:center;
 }
 .pn-card a:hover{ box-shadow:0 10px 30px rgba(58,26,134,.18); }
-.pn-card img{ display:block; max-width:100%; height:84px; object-fit:contain; }
-.pn-card strong{ font-size:1.15rem; line-height:1.25; font-weight:600; overflow-wrap:anywhere; }
-.pn-card small{ font-size:.88rem; line-height:1.2; color:var(--text-soft); }
+.pn-card img{ display:block; max-width:100%; height:52px; object-fit:contain; }
+.pn-card strong{ font-size:.98rem; line-height:1.25; font-weight:600; overflow-wrap:anywhere; }
+.pn-card small{ font-size:.82rem; line-height:1.2; color:var(--text-soft); }
 .pn-window.runs .pn-row{ margin:0; animation:pnRun var(--pn-time,40s) linear infinite; }
 .pn-window.runs:hover .pn-row, .pn-window.runs:focus-within .pn-row{ animation-play-state:paused; }
 @keyframes pnRun{ to{ transform:translateX(calc(-1 * var(--pn-far))); } }
-@media (max-width:600px){ .pn-card{ margin-right:14px; } .pn-card > *{ height:132px; padding:14px; } .pn-card img{ height:66px; } }
+@media (max-width:600px){ .pn-card{ margin-right:12px; } .pn-card > *{ height:84px; padding:10px 12px; } .pn-card img{ height:44px; } }
 
 /* --------------------------------------------------------------------------
    12. CTA BAND + BANK DETAILS
    -------------------------------------------------------------------------- */
 .ctaband{
-  background:linear-gradient(120deg, var(--blue-deep) 0%, var(--blue-btn) 38%, var(--purple-deep) 100%);
+  background:var(--flow);
   padding-block:var(--section-y-s);
 }
 .ctaband h2{ color:var(--paper); }
@@ -1915,7 +1908,7 @@ fieldset.field{ border:none; padding:0; margin:0; }
   gap:clamp(32px, 4vw, 64px); align-items:start;
 }
 .contact-info-card{
-  background:linear-gradient(150deg, var(--deep-1) 0%, var(--deep-3) 100%);
+  background:var(--flow);
   color:rgba(255,255,255,0.85);
   border-radius:var(--radius); padding:var(--sp-6);
 }
@@ -2137,3 +2130,36 @@ footer.site{
 @media (max-width:820px) and (hover:none){
   .field > input, .field > select, .field > textarea{ font-size:16px; }
 }
+
+/* --------------------------------------------------------------------------
+   GRADIENT BACKDROPS: dark text on the see-through sections, including the ones
+   that were dark bands before. The tints are the --flow tokens at the top.
+   -------------------------------------------------------------------------- */
+main > section, body > section{ background-color:var(--paper); }
+main > section:not([class]), body > section:not([class]), section.tight-top{ background-image:var(--flow-mist); }
+.inner-hero ~ section.tight-top{ padding-top:var(--section-y-s); }
+.hero-split-media{ background:rgba(255,255,255,.75); }
+.inner-hero .login-trigger{ text-decoration:none; }
+
+/* The Chairperson's letter on its own sheet. */
+.cp-page{ padding:clamp(24px,4vw,56px); border:0; border-radius:var(--radius); background:#fff; color:var(--text); }
+
+.surface-ink, .surface-purple, .ctaband, .trust-panel, .contact-info-card{ color:var(--text); }
+.surface-ink h1, .surface-ink h2, .surface-ink h3, .surface-purple h2, .surface-purple h3,
+.ctaband h2, .ctaband.surface-ink h2, .trust-panel h3, .contact-info-card h3,
+.surface-ink .statement, .surface-ink .bank-details dd, .trust-panel dd,
+.body-invert a, .contact-info-card a{ color:var(--ink); }
+.surface-ink .eyebrow, .surface-purple .eyebrow{ color:var(--purple-deep); }
+.surface-ink .section-head > p, .surface-purple .section-head > p, .surface-ink .muted, .surface-ink .mvv-card p,
+.surface-ink .commit-card p, .surface-ink .bank-details dt, .body-invert, .fact-list li, .trust-panel dt,
+.contact-info-card .contact-row b, .contact-info-card .contact-row div,
+.surface-ink .pending-inline, .contact-info-card .pending-inline, .trust-panel .pending-inline{ color:var(--text-soft); }
+.fact-list b{ color:var(--purple-deep); }
+.contact-info-card .contact-row a{ color:var(--ink); }
+.surface-ink .section-head, .surface-purple .section-head{ border-bottom-color:var(--rule-strong); }
+.fact-list li, .surface-ink .mvv-card, .surface-ink .commit-card, .contact-info-card .contact-row{ border-color:var(--rule-strong); }
+.surface-ink .bank-details{ background:rgba(255,255,255,.75); border-color:var(--rule); }
+.surface-ink .btn-on-dark, .ctaband .btn-ghost, .contact-info-card .btn-on-dark, .trust-panel .btn-on-dark{ color:var(--ink); border-color:var(--rule-strong); background:rgba(255,255,255,.6); }
+.surface-ink .btn-on-dark:hover, .ctaband .btn-ghost:hover, .contact-info-card .btn-on-dark:hover, .trust-panel .btn-on-dark:hover{ background:#fff; color:var(--purple); border-color:var(--brand-purple); }
+.ctaband .btn-primary{ background:var(--clay); color:#fff; }
+.ctaband .btn-primary:hover{ background:var(--clay-deep); }

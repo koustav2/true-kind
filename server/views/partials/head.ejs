@@ -79,48 +79,59 @@ a{color:inherit}
 .rec-designs h3{margin:12px 0 2px;font-size:1.02rem}.rec-designs p{margin:0;font-size:.88rem}
 
 /* ---------- admin frame ---------------------------------------------------
-   A colour bar across the top and a colour sidebar below it, both in the purple,
-   blue, teal and green of the Foundation's welcome screen. White text keeps at
+   A bar across the top and a sidebar below it, both in the purple gradient of the
+   website strip and footer, edged with the logo colours. White text keeps at
    least 5:1 against every point of them. The page is pushed
    over with padding on <body>, because every view supplies its own content
    straight after the nav partial and there is no shared wrapper. */
-:root{--side:228px;--flow:#5a1fbd,#2230c4 34%,#0a5fae 66%,#08784a}
+:root{--side:228px;--flow:#2c1a48,#4a2a78 60%,#6C3FA3;--logo-line:#0392D4,#7D4AB1 33%,#59B306 66%,#DF3548}
 .bar{position:fixed;inset:0 0 auto;height:68px;z-index:31;display:flex;align-items:center;gap:18px;
   padding-right:24px;background:linear-gradient(100deg,var(--flow))}
+/* The same line in the logo colours as under the website header. */
+.bar::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:linear-gradient(90deg,var(--logo-line));pointer-events:none}
 /* The logo has blue, green and red in it, so it stands on white. */
 .bar-brand{flex:none;width:var(--side);height:68px;display:grid;place-items:center;background:#fff;border-radius:0 0 34px 0}
 .bar-brand img{height:46px;width:auto;display:block}
 #sideOpen{display:none;flex:none;width:44px;height:44px;place-items:center;border:0;
   border-radius:12px;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
-#sideOpen:hover{background:#fff;color:#2b2a9c}
-.bar-find{position:relative;flex:0 1 430px}
-.bar-find>.ico{position:absolute;left:14px;top:12px;color:var(--text-mute)}
-.bar-find input{padding:10px 14px 10px 42px;min-height:44px;border-color:#fff;border-radius:22px;background:#fff}
-#barFound{position:absolute;inset:50px 0 auto;padding:8px;background:var(--paper);border:1px solid var(--rule);
+#sideOpen:hover{background:#fff;color:#4a2a78}
+.bar-find{position:relative;flex:0 1 250px;min-width:0}
+.bar-find>.ico{position:absolute;left:13px;top:11px;width:18px;height:18px;color:var(--text-mute)}
+.bar-find input{width:100%;min-height:40px;padding:7px 12px 7px 38px;border-radius:20px;background:#fff;font-size:.9rem}
+#barFound{position:absolute;inset:46px 0 auto auto;z-index:25;width:min(330px,86vw);padding:8px;background:var(--paper);border:1px solid var(--rule);
   border-radius:var(--radius-sm);box-shadow:0 14px 36px rgba(40,20,70,.2)}
 #barFound a{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:7px;text-decoration:none}
 #barFound a:hover,#barFound a:focus{background:var(--tint)}#barFound small{color:var(--text-soft)}
 .bar-end{margin-left:auto;display:flex;align-items:center;gap:16px;white-space:nowrap}
+.bell{position:relative}#bellBtn{position:relative;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff2b;color:#fff;cursor:pointer}#bellBtn:hover{background:#ffffff47}#bellBtn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bell-n{position:absolute;top:-4px;right:-6px;min-width:22px;padding:1px 6px;border:2px solid #fff;border-radius:100px;background:#c22437;color:#fff;font:600 .78rem/1.35 'Work Sans',sans-serif;text-align:center}.bell-n[hidden]{display:none}
+.bell-box{position:absolute;right:0;top:54px;z-index:60;width:290px;padding:14px;border:1px solid var(--rule);border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 14px 40px rgba(30,15,60,.24);white-space:normal}.bell-box[hidden]{display:none}
+.bell-box strong{display:block;padding:0 10px 8px}.bell-box ul{list-style:none;margin:0;padding:0}.bar-end .bell-box a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:6px 10px;border-radius:9px;color:var(--ink);text-decoration:none}.bell-box a:hover,.bell-box a:focus{background:var(--tint)}
+.bell-box b{min-width:26px;padding:2px 7px;border-radius:100px;background:#c22437;color:#fff;font-size:.88rem;text-align:center}.bell-box b.none{background:var(--tint);color:var(--text-soft)}
+.bell-box button{width:100%;min-height:44px;margin-top:8px;border:1.5px solid var(--rule-strong);border-radius:10px;background:#fff;color:#4a2a78;font:600 .95rem 'Work Sans',sans-serif;cursor:pointer}.bell-box button:hover{background:var(--tint)}.bell-box button:focus-visible{outline:3px solid var(--brand-blue)}.bell-box button[hidden]{display:none}
+.bell-new{position:fixed;right:20px;bottom:20px;z-index:80;display:grid;gap:8px}.bell-new a{padding:14px 20px;border-radius:12px;background:#4a2a78;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 10px 30px rgba(30,15,60,.35)}.bell-new a:hover{background:#3a1f61}
+body:has(>.side) .side-out{display:none}
+@media(max-width:640px){.bar-end>form{display:none}body:has(>.side) .side-out{display:block;margin:18px 14px 26px}.side-out .btn{width:100%;border-color:#fff;background:#fff;color:#4a2a78}.bar-end{gap:8px}.bell-box{position:fixed;inset:64px 12px auto;width:auto}.bell-new{left:12px;right:12px;bottom:12px}}
 .bar-end a{color:#fff;font-weight:500}.nav-role{color:#fff}
-.bar-end .btn{border-color:#fff;background:#fff;color:#2b2a9c}.bar-end .btn:hover{background:#e8ecff;color:#2b2a9c}
+.bar-end .btn{border-color:#fff;background:#fff;color:#4a2a78}.bar-end .btn:hover{background:#f1eaf9;color:#4a2a78}
 
 .side{scrollbar-width:none}.side::-webkit-scrollbar{display:none}
 .side{position:fixed;inset:68px auto 0 0;width:var(--side);z-index:30;overflow-y:auto;color:#fff;
-  background:linear-gradient(172deg,var(--flow))}
+  background:linear-gradient(180deg,var(--logo-line)) right/3px 100% no-repeat,linear-gradient(172deg,var(--flow))}
 .side-nav{padding:12px 10px 26px}
 .side-sec{display:flex;align-items:center;gap:9px;min-height:44px;padding:5px 6px;margin-bottom:4px;border-radius:12px;
   font-size:.88rem;font-weight:600;line-height:1.25;color:#fff;text-decoration:none;cursor:pointer;list-style:none}
 .side-top{position:relative}
 #sideHide{position:absolute;right:3px;top:3px;width:40px;height:38px;display:grid;place-items:center;border:0;border-radius:12px;
   background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
-#sideHide:hover{background:#fff;color:#2b2a9c}
+#sideHide:hover{background:#fff;color:#4a2a78}
 #sideHide:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .side-sec::-webkit-details-marker{display:none}
 .side-sec:hover{background:rgba(255,255,255,.1)}
 .side-group[open]>.side-sec{background:rgba(255,255,255,.16)}
 .tile{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(255,255,255,.16)}
 .tile .ico{width:19px;height:19px}
-.side-group[open]>.side-sec .tile,.side-sec.on .tile{background:#fff;color:#2b2a9c}
+.side-group[open]>.side-sec .tile,.side-sec.on .tile{background:#fff;color:#4a2a78}
 .ico{flex:none}
 summary.side-sec::after{content:"";flex:none;width:7px;height:7px;margin:0 5px 0 auto;
   border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .18s}
@@ -135,7 +146,7 @@ summary.side-sec::after{content:"";flex:none;width:7px;height:7px;margin:0 5px 0
 .side-group li a .ico{width:17px;height:17px}
 .side-group li a:hover{background:rgba(255,255,255,.12);color:#fff}
 /* The page you are on is the only white row in the sidebar. */
-.side-group li a.on,.side-group li a.on:hover{background:#fff;color:#2b2a9c;font-weight:600}
+.side-group li a.on,.side-group li a.on:hover{background:#fff;color:#4a2a78;font-weight:600}
 .side-sec.on,.side-sec.on:hover{background:rgba(255,255,255,.2)}
 
 /* Alert badge: "somebody has to do something". Scoped, because .n is also the
@@ -147,12 +158,17 @@ summary.side-sec::after{content:"";flex:none;width:7px;height:7px;margin:0 5px 0
 .side .t{font-size:.8rem;color:#fff}.side .on .t{color:#4b4a78}
 .side .n{background:#fff;color:#b3202f}.side .on .n{background:#b3202f;color:#fff}
 .side :where(a,summary):focus-visible{outline:3px solid #fff;outline-offset:-3px}
-.bar :where(a,button):focus-visible{outline:3px solid #fff;outline-offset:2px}.bar-brand:focus-visible{outline-color:#2b2a9c!important;outline-offset:-4px!important}
+.bar :where(a,button):focus-visible{outline:3px solid #fff;outline-offset:2px}.bar-brand:focus-visible{outline-color:#4a2a78!important;outline-offset:-4px!important}
 .page-tabs a:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}
 
 .page-tabs{position:relative;display:flex;gap:4px;max-width:1200px;margin:0 auto;padding:26px 32px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .page-tabs a{flex:none;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:500;color:var(--text-soft)}
 .page-tabs a:hover{background:var(--tint)}
+.howto{max-width:1200px;margin:0 auto;padding:24px 32px 0}.howto+script+.wrap{padding-top:18px!important}
+.howto summary{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border-radius:20px;background:var(--tint);color:var(--purple-deep);font-weight:600;font-size:.94rem;cursor:pointer;list-style:none}
+.howto summary::-webkit-details-marker{display:none}.howto summary:hover{background:#e6daf5}.howto summary:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}
+.howto ol{margin:12px 0 0;padding:18px 24px 18px 44px;display:grid;gap:8px;border-radius:14px;background:var(--tint);color:var(--ink)}.howto li::marker{font-weight:700;color:var(--purple-deep)}
+@media(max-width:640px){.howto{padding:16px 16px 0}}@media print{.howto{display:none}}
 .page-tabs a.on{background:var(--purple-deep);color:#fff}
 
 .side-shade{position:fixed;inset:68px 0 0;z-index:29;background:rgba(27,15,46,.6)}
@@ -160,10 +176,18 @@ body:has(>.side){padding-top:68px;background:var(--paper);font-size:16px}
 @media(min-width:1000px){
   body:has(>.side){padding-left:var(--side)}
   .side-shade{display:none}
-  .noside .side{display:none}
-  .noside body:has(>.side){padding-left:0}
-  .noside #sideOpen{display:grid;margin-left:20px}
+  /* Hidden = a slim strip with the icons. An icon opens its list beside it. */
+  .noside{--side:68px}
+  .noside #sideOpen{display:grid;order:-1;margin:0 -6px 0 12px}
   .noside .bar-brand{width:auto;padding:0 26px;border-radius:0 0 34px 34px}
+  .noside #sideHide,.noside summary.side-sec::after{display:none}
+  .noside .side-sec{position:relative;justify-content:center;gap:0;padding:5px 0}
+  .noside .side-sec>span:not(.tile):not(.n){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .noside .side-sec>.n{position:absolute;right:-3px;top:-1px;min-width:18px;padding:0 4px;font-size:.72rem;line-height:1.5}
+  .noside .side-group.mine>.side-sec .tile{background:#fff;color:#4a2a78}
+  .noside .side-group>ul{display:none}
+  .noside .side-group.fly[open]>ul{display:block;position:fixed;left:76px;top:var(--fly,80px);width:244px;max-height:calc(100vh - 92px);overflow-y:auto;margin:0;padding:12px 10px;border:0;border-radius:16px;background:linear-gradient(160deg,var(--flow));box-shadow:0 18px 44px rgba(30,15,60,.4)}
+  .noside .side-group>ul::before{content:attr(data-h);display:block;padding:2px 9px 8px;font-size:.92rem;font-weight:600}
 }
 @media(max-width:999px){
   .bar{gap:10px;padding:0 16px}
@@ -175,8 +199,8 @@ body:has(>.side){padding-top:68px;background:var(--paper);font-size:16px}
   .side{width:min(280px,86vw);transform:translateX(-100%);visibility:hidden}
   .side.open{transform:none;visibility:visible}
 }
-@media(max-width:640px){.bar-site,.nav-role{display:none}.page-tabs{padding:18px 16px 0}
-  .bar-find{flex:1 1 0}.bar-find>.ico{display:none}.bar-find input{padding-left:12px}#barFound{position:fixed;inset:64px 12px auto}}
+@media(max-width:640px){.nav-role{display:none}.page-tabs{padding:18px 16px 0}
+  .bar-find{flex:1 1 100%}.bar-find input{min-height:44px;font-size:1rem}.bar-find>.ico{top:13px}#barFound{left:0;right:0;width:auto}}
 
 
 /* ---------- admin pages: the mockup's look over the shared parts ---------- */
@@ -517,5 +541,6 @@ img{max-width:100%;height:auto}
 .media-preview img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--rule)}
 </style>
 <link rel="stylesheet" href="/assets/css/select.css">
+<script src="/assets/js/suggest.js" defer></script>
 </head>
 <body>

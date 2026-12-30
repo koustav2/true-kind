@@ -1,15 +1,18 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'receipts'}) %><%- include('../partials/lead-style') %>
+<%# The period goes along to the other lists; a programme or a way to pay may not exist there. %>
+<% var when = filter.url({ category: '', mode: '' }); when = when && '?' + when; %>
 <div class="wrap">
 <div class="ld-head"><div><h1><%= title %></h1><p><strong><%= '₹' + (total / 100).toLocaleString('en-IN') %></strong> on <%= donations.length %> receipt<%= donations.length === 1 ? '' : 's' %>.<% if (kind === 'offline') { %> Entered by hand, so compare these with the cash book or the bank statement.<% } %></p></div>
-  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/donations.csv">Download list</a></div></div>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/donations.csv?<%= filter.file({ kind: { member: 'member', visitor: 'guest' }[kind] || '', mode: filter.v.mode || (kind === 'offline' ? 'offline' : '') }) %>">Download list</a></div></div>
 <%# One list of receipts, narrowed five ways. Filters, not pages. %>
 <div class="filters">
   <span class="filters-lbl">Show</span>
-  <a href="/portal/admin/receipts" class="<%= !kind?'on':'' %>">All</a>
-  <a href="/portal/admin/receipts/membership" class="<%= kind==='membership'?'on':'' %>">Membership</a>
-  <a href="/portal/admin/receipts/member" class="<%= kind==='member'?'on':'' %>">Member donations</a>
-  <a href="/portal/admin/receipts/visitor" class="<%= kind==='visitor'?'on':'' %>">Visitor donations</a>
-  <a href="/portal/admin/receipts/offline" class="<%= kind==='offline'?'on':'' %>">Cash &amp; offline</a>
+  <a href="/portal/admin/receipts<%= when %>" class="<%= !kind?'on':'' %>">All</a>
+  <a href="/portal/admin/receipts/membership<%= when %>" class="<%= kind==='membership'?'on':'' %>">Membership</a>
+  <a href="/portal/admin/receipts/member<%= when %>" class="<%= kind==='member'?'on':'' %>">Member donations</a>
+  <a href="/portal/admin/receipts/visitor<%= when %>" class="<%= kind==='visitor'?'on':'' %>">Visitor donations</a>
+  <a href="/portal/admin/receipts/offline<%= when %>" class="<%= kind==='offline'?'on':'' %>">Cash &amp; offline</a>
 </div>
+<%- include('../partials/report-filter', { found: donations.length + (donations.length === 1 ? ' receipt' : ' receipts') }) %>
 <%- include('../partials/donation-table') %>
 </div></body></html>

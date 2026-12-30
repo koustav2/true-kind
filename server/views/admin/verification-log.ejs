@@ -30,6 +30,7 @@
   looks like — everything else is ordinary use.
 </p>
 
+<%- include('../partials/report-filter', { found: count + (count === 1 ? ' check' : ' checks') }) %>
 <div class="vl-counts">
   <div class="card"><b><%= counts.valid || 0 %></b><span>valid</span></div>
   <div class="card"><b><%= counts.expired || 0 %></b><span>expired</span></div>
@@ -64,8 +65,8 @@
 <tr><th>When</th><th>Serial</th><th>Type</th><th>Answer</th><th>Link signature</th><th>From</th><th>Device</th></tr>
 <% if (!scans.length) { %>
   <tr><td colspan="7" class="muted" style="padding:18px">
-    Nothing scanned yet. Print a card or a certificate and scan its QR with a phone — it will
-    appear here.
+    <% if (filter.on) { %>Nothing fits this choice.<% } else { %>Nothing scanned yet. Print a card or a certificate and scan its QR with a phone — it will
+    appear here.<% } %>
   </td></tr>
 <% } %>
 <% scans.forEach(s => { %>
@@ -92,5 +93,5 @@
 <% }) %>
 </table>
 </div>
-<p class="muted" style="font-size:.8rem">Showing the most recent 500 scans. <strong>From</strong> is a salted hash of the connection, not an address — the same visitor shows the same value, but the value cannot be turned back into an address.</p>
+<p class="muted" style="font-size:.8rem"><% if (count > scans.length) { %>Showing the latest <%= scans.length %> of <%= count %>. <% } %><strong>From</strong> is a salted hash of the connection, not an address — the same visitor shows the same value, but the value cannot be turned back into an address.</p>
 </div></body></html>

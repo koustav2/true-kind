@@ -44,6 +44,13 @@
   /* Take over validation now that we are certainly running, so an invalid field
      is scrolled to and focused rather than reported in a bubble beside a button
      that may be pinned off-screen. */
+  /* A slip in the PAN is pointed out, but never stops a donation. */
+  var pan = document.getElementById('d-pan'), panSay = document.getElementById('d-pan-say');
+  if (pan && panSay) pan.addEventListener('change', function () {
+    var v = pan.value = pan.value.toUpperCase().replace(/[\s-]/g, '');
+    panSay.textContent = !v || /^[A-Z]{5}\d{4}[A-Z]$/.test(v) ? '' : 'Please check your PAN. It has 5 letters, 4 numbers and 1 letter.';
+  });
+
   form.setAttribute('novalidate', '');
   form.addEventListener('submit', function (e) {
     var bad = null;

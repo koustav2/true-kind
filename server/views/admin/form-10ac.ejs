@@ -1,0 +1,62 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'form10ac'}) %><%- include('../partials/office-style') %>
+<style>
+.fx{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.fx .card{margin:0}.fx h2,.fx-past h2{margin:0 0 6px;font-size:1.3rem}
+.fx-drop{position:relative;display:grid;place-items:center;gap:4px;min-height:150px;margin:16px 0 0;padding:20px;border:2px dashed #a996d6;border-radius:14px;background:linear-gradient(120deg,#f3ecff,#eaf1ff 55%,#e8f7ee);text-align:center;overflow-wrap:anywhere}
+.fx-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.fx-drop b{font-size:1.08rem;color:var(--purple-deep)}
+.fx-drop:hover,.fx-drop.over{border-color:var(--purple-deep)}.fx-drop:focus-within{outline:3px solid var(--brand-blue);outline-offset:2px}
+.fx button:disabled,.fx-past button:disabled{background:#e9e5ee;color:#5c5468;cursor:not-allowed}
+.fx-steps{margin:22px 0 0}.fx-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.fx-frame{padding:12px;border-radius:14px;background:#e2d5ef}.fx-frame iframe{display:block;width:100%;height:620px;border:0;border-radius:6px;background:#fff}
+.fx-past{margin-top:28px}.fx-past form{max-width:720px}
+@media(max-width:1000px){.fx{grid-template-columns:1fr}}@media(max-width:640px){.fx-frame iframe{height:460px}}
+</style>
+<div class="wrap">
+<h1>Form 10AC</h1>
+<p class="of-lead">Upload your Form No. 10AC once. It then goes to every donor by email, together with the donation receipt and the certificate.</p>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="status"><%= notice.text %></div><% } %>
+<% if (!ready) { %><div class="alert err">The mail account is not set up, so nothing is sent yet. <a href="/portal/admin/mail/setup">Open Mail setup</a></div><% } %>
+<% if (form && !(t.on && t.form10ac)) { %><div class="alert err"><%= t.on ? 'Form 10AC is unticked in the donation email, so it is not sent.' : 'The donation email is switched off, so Form 10AC is not sent.' %> <a href="/portal/admin/mail/design/donation">Open Mail design</a></div><% } %>
+<div class="of-state"><div><strong><%= !form ? 'Not uploaded yet' : (ready && t.on && t.form10ac) ? 'Goes with every donation email' : 'Uploaded, but not being sent' %></strong>
+  <span class="muted"><%= form ? form.name + ', uploaded ' + new Date(form.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : 'Donation emails go out without it until you upload it.' %></span></div>
+  <span class="st <%= form ? 'sent' : 'callback' %>"><%= form ? 'Uploaded' : 'Waiting for the file' %></span></div>
+<div class="fx">
+  <section class="card"><h2><%= form ? 'Replace the form' : 'Upload the form' %></h2>
+    <form method="post" action="/portal/admin/form-10ac?_csrf=<%= csrfToken %>" enctype="multipart/form-data" id="fxForm">
+      <div class="fx-drop" id="fxDrop"><b id="fxName">Choose the file or drop it here</b><span class="muted">PDF, JPG or PNG, up to 5 MB</span><input type="file" name="file" id="fxFile" accept="application/pdf,image/jpeg,image/png" aria-label="Form 10AC file" required></div>
+      <p class="of-hint" id="fxSay" role="status">Upload every page as one PDF. A photo becomes a one-page PDF.</p>
+      <div class="of-acts"><button class="btn btn-purple" id="fxGo" disabled><%= form ? 'Replace it' : 'Upload' %></button></div>
+    </form>
+    <% if (form) { %><form method="post" action="/portal/admin/form-10ac/remove" onsubmit="return confirm('Remove Form 10AC? Donation emails will go out without it.')" style="margin-top:10px"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm">Remove it</button></form><% } %>
+    <ol class="of-steps fx-steps"><li>You upload the form here once.</li><li>A donation is received, online or entered by hand.</li><li>The donor gets one email with the receipt, the certificate and Form 10AC.</li></ol>
+  </section>
+  <section class="card"><div class="fx-bar"><h2 style="margin:0"><%= form ? 'Your Form 10AC' : 'The document (sample page)' %></h2><a class="btn btn-ghost btn-sm" href="/portal/admin/form-10ac/file.pdf?v=<%= version %>" target="_blank" rel="noopener" data-doc="Form 10AC<%= form ? '' : ' (sample page)' %>">Open large</a></div>
+    <div class="fx-frame"><iframe src="/portal/admin/form-10ac/file.pdf?v=<%= version %>#toolbar=0&navpanes=0&view=Fit" title="Form 10AC" id="fxPdf"></iframe></div></section>
+</div>
+<section class="card" style="margin-top:28px"><div class="fx-bar"><div><h2 style="margin:0;font-size:1.3rem">The email the donor gets</h2><span class="muted">With a made-up name. Form 10AC is in the list “Attached to this email”.</span></div><a class="btn btn-ghost btn-sm" href="/portal/admin/mail/design/donation">Change the design</a></div>
+  <div class="fx-frame"><iframe title="Preview of the donation email" sandbox="allow-same-origin" srcdoc="<%= preview.html %>"></iframe></div></section>
+<% if (form) { %><section class="card fx-past" id="past"><h2>Send it to earlier donors</h2>
+  <p class="of-hint" style="margin:0 0 14px;max-width:70ch">New donors get it by themselves. For people who gave before today, send it once from here. Each donor gets their own email with their own name.</p>
+  <form method="post" action="/portal/admin/form-10ac/send" class="of-form" onsubmit="return confirm('Send Form 10AC to <%= donors %> donor<%= donors === 1 ? '' : 's' %> now?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="fx-t">Subject</label><input id="fx-t" name="title" maxlength="160" required value="<%= words.title %>">
+    <label for="fx-b">Message</label><textarea id="fx-b" name="body" rows="7" maxlength="4000" required><%= words.body %></textarea>
+    <div class="of-acts"><button class="btn btn-purple"<%= ready && donors ? '' : ' disabled' %>>Send to <%= donors %> donor<%= donors === 1 ? '' : 's' %></button><a href="/portal/admin/notices#emails">See emails sent to many</a></div>
+    <% if (!donors) { %><p class="of-hint">No donor with an email address yet.</p><% } %>
+  </form></section><% } %>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('fxFile'), go = document.getElementById('fxGo'), say = document.getElementById('fxSay'), drop = document.getElementById('fxDrop');
+  f.addEventListener('change', function () {
+    var x = f.files[0], big = x && x.size > 5 * 1024 * 1024, odd = x && !/\.(pdf|jpe?g|png)$/i.test(x.name);
+    document.getElementById('fxName').textContent = x ? x.name : 'Choose the file or drop it here';
+    say.textContent = !x ? '' : odd ? 'Choose a PDF, JPG or PNG file.' : big ? 'This file is larger than 5 MB. Scan it again at a lower quality.' : 'Ready. Press the button to upload it.';
+    go.disabled = !x || big || odd;
+  });
+  /* Most phones cannot show a PDF inside a page: the button opens it there. */
+  if (navigator.pdfViewerEnabled === false) { var p = document.createElement('p'); p.className = 'muted'; p.style.margin = '8px'; p.textContent = 'Press “Open large” to see the document on this device.'; document.getElementById('fxPdf').replaceWith(p); }
+  ['dragenter', 'dragover'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (e) { drop.addEventListener(e, function () { drop.classList.remove('over'); }); });
+})();
+</script>
+</body></html>

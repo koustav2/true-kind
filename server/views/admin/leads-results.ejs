@@ -7,8 +7,9 @@
 .ld-fun span.trk{grid-column:1/-1;height:18px;border-radius:5px;background:var(--tint)}.ld-fun i{display:block;height:100%;min-width:3px;border-radius:5px;background:var(--purple)}</style>
 <div class="wrap">
 <div class="ld-head"><div><h1>Lead results</h1><p>Which ads bring people who give. The money counted here is what came in through a lead’s own donation link.</p></div>
-  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/leads.csv">Download list</a></div></div>
-<% if (!total) { %><div class="ld-empty">There are no leads yet. <a href="/portal/admin/leads/add">Add leads</a></div><% } else { %>
+  <div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/leads.csv?<%= filter.file({ campaign: '' }) %>">Download list</a></div></div>
+<% if (any) { %><%- include('../partials/report-filter', { found: total + (total === 1 ? ' lead' : ' leads') }) %><% } %>
+<% if (any && !total) { %><div class="ld-empty">No lead fits this choice. Choose something else above.</div><% } else if (!total) { %><div class="ld-empty">There are no leads yet. <a href="/portal/admin/leads/add">Add leads</a></div><% } else { %>
 <div class="ld-tiles">
 <% [['Leads', total, '#0276AC', 'people'], ['Called at least once', called, '#6a3a9e', 'phone'], ['Donated', st.donated, '#c22437', 'heart'], ['Received', rs(sum), '#3b7a00', 'chart']].forEach(function (t) { %>
   <div class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></div><% }) %>
@@ -18,7 +19,7 @@
   <div class="ld-fun"><% funnel.forEach(function (f) { %><div title="<%= f[0] %>: <%= f[1] %>, <%= pc(f[1]) %>% of all leads"><span><%= f[0] %></span><b><%= f[1] %> <span class="muted">(<%= pc(f[1]) %>%)</span></b><span class="trk"><i style="width:<%= pc(f[1]) %>%"></i></span></div><% }) %></div>
   <p style="margin:18px 0 0"><strong><%= rs(sum) %> from <%= total %> lead<%= total === 1 ? '' : 's' %></strong>. <%= total - called %> not called yet.</p></section>
 <section class="ld-card"><div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'people' }) %></span><h2>Where they stand now</h2></div>
-  <div class="dash-bars"><% byStatus.forEach(function (s) { %><div><a href="/portal/admin/leads/all?status=<%= s[0] %>"><%= L.STATUSES[s[0]] %></a><b><%= s[1] %></b><i style="--c:#0276AC;height:10px;width:<%= s[1] / top * 100 %>%"></i></div><% }) %></div></section>
+  <div class="dash-bars"><% byStatus.forEach(function (s) { %><div><% if (filter.on) { %><span><%= L.STATUSES[s[0]] %></span><% } else { %><a href="/portal/admin/leads/all?status=<%= s[0] %>"><%= L.STATUSES[s[0]] %></a><% } %><b><%= s[1] %></b><i style="--c:#0276AC;height:10px;width:<%= s[1] / top * 100 %>%"></i></div><% }) %></div></section>
 </div>
 <h2 class="of-h">By advertisement</h2>
 <div class="card" style="padding:0;overflow-x:auto"><table>

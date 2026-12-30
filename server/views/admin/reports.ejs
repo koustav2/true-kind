@@ -1,32 +1,119 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'reports'}) %><%- include('../partials/lead-style') %>
-<%# Each box shows its own numbers, with the last 12 months as bars behind them. %>
+<%# Every file and report in one place, by subject. A box with numbers has the last
+    12 months as bars behind it. The year at the top is where every box starts;
+    its own dropdowns (utils/report-filter.js) then decide what is in its file. %>
+<%
+  var admin = (typeof isAdmin !== 'undefined') && isAdmin, held = (typeof managerSections !== 'undefined' && managerSections) || [], A = '/portal/admin/';
+  var fy = year ? '?fy=' + year.key : '', page = '?period=' + (year ? year.key : 'all');
+  var list = year || years[0], R = reports;
+  var groups = [
+    { id: 'donations', label: 'Donations', icon: 'heart', how: ['Choose what you need in the dropdowns of a box, then press Download.', 'All donations has one line for each receipt. Donor list has one line for each person.'], items: [
+      R.donations,
+      { label: 'Donor list', icon: 'people', colour: '#0276AC', note: 'Each donor once, with the number of gifts, the total, and the first and latest date. The largest is at the top.', href: A + 'donors.csv', filter: filters.donations },
+      (admin || held.indexOf('donations') > -1) && { label: 'Donation report', icon: 'chart', colour: '#6a3a9e', note: 'Graph and totals by programme and by payment, ready to print or save as PDF.', href: A + 'donation-report' + page, open: true }] },
+    admin && { id: 'tax', label: 'Tax forms', icon: 'check', how: ['Prepare the yearly statement after 31 March and file it before 31 May.', 'Call the donors in “Donors without PAN” early. It is the slowest part.', 'Upload Form 10AC once, and donors get it by email.'], items: [
+      { label: 'Form 10BD / 113', icon: 'check', colour: '#2f49c4', note: 'The yearly statement of donations, prepared in four steps.', href: A + 'tax-statement' + fy, open: true },
+      { label: 'Donors without PAN', icon: 'user', colour: '#c22437', note: 'Who to call, with phone and amount, for ' + list.key + '.', href: A + 'tax-statement/' + list.key + '/missing.csv', years: '', year: list },
+      { label: 'Form 10AC', icon: 'doc', colour: '#6a3a9e', note: 'Your own approval order, sent to every donor by email.', href: A + 'form-10ac', open: true }] },
+    { id: 'accounts', label: 'For your accountant', icon: 'chart', how: ['Choose the financial year at the top first.', 'Send these files to your accountant. The totals can be compared with the bank statement and the cash book.'], items: [
+      { label: 'Year summary', icon: 'chart', colour: '#3b7a00', note: 'Money received month by month: online, cash, bank, UPI, cheque and membership fees, and the total of each programme.', href: A + 'year-summary.csv', years: 'All years', year: year },
+      R['membership-receipts'],
+      admin && { label: 'All receipts in one ZIP', icon: 'receipt', colour: '#a8501a', note: 'Every donation receipt of ' + list.key + ' as a PDF. A full year can take a few minutes.', href: A + 'tax-statement/' + list.key + '/receipts.zip', years: '', year: list }] },
+    { id: 'people', label: 'People and documents', icon: 'people', how: ['Choose a period or a status in the box, or leave it as it is for the complete list.', 'They hold names and phone numbers. Share them only with people who need them.'], items: [R.members, R.certificates, R.volunteers, R.leads, R.enquiries] }
+  ].filter(Boolean);
+  Object.keys(R).forEach(function (k) { R[k].filter = filters[k]; });
+%>
 <style>
-.rp{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
-.rp-box{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:262px;padding:22px 22px 20px;border:1px solid var(--rule);border-top:5px solid var(--c);border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(40,20,70,.06)}
-.rp-bg{position:absolute;inset:auto 0 0;height:62%;display:flex;align-items:flex-end;gap:2px;padding:0 10px}
+.rp-hero{padding:24px 26px;border:1px solid #d9cdf0;border-radius:20px;background:linear-gradient(110deg,#efe6ff,#e6eeff 55%,#e4f6ea)}
+.rp-hero h1{margin:0 0 4px}.rp-hero p{margin:0;max-width:66ch}
+.rp-find{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.rp-find>div{flex:1 1 230px;max-width:380px}.rp-find label{margin:0 0 5px}.rp-find input,.rp-find select{margin:0;background-color:#fff;min-height:48px}
+.rp-body{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
+.rp-side{position:sticky;top:88px;display:grid;gap:4px;padding:12px;border:1px solid var(--rule);border-radius:16px;background:#fff}
+.rp-side a{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border-radius:10px;color:var(--ink);font-weight:500;text-decoration:none}.rp-side a:hover{background:var(--tint)}.rp-side a:focus-visible{outline:3px solid var(--brand-blue)}
+.rp-side .ico{flex:none;color:var(--purple)}
+.rp-sec{scroll-margin-top:90px}.rp-sec+.rp-sec{margin-top:38px}.rp-sec>h2{margin:0 0 10px;font-size:1.4rem}
+.rp-how{margin:0 0 16px;padding:14px 18px 14px 38px;border-radius:12px;background:var(--tint);display:grid;gap:5px;font-size:.96rem}
+.rp-how li::marker{font-weight:700;color:var(--purple-deep)}
+.rp{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+.rp-box{position:relative;overflow:hidden;display:flex;flex-direction:column;min-height:200px;padding:20px;border:1px solid var(--rule);border-top:5px solid var(--c);border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(40,20,70,.06)}
+.rp-box[hidden],.rp-sec[hidden]{display:none}
+.rp-bg{position:absolute;inset:auto 0 0;height:55%;display:flex;align-items:flex-end;gap:2px;padding:0 10px}
 .rp-bg i{flex:1;height:100%;display:flex;align-items:flex-end}
 .rp-bg i::after{content:"";width:100%;height:var(--h);min-height:2px;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--c) 17%,#fff)}
 .rp-bg i:hover::after{background:color-mix(in srgb,var(--c) 42%,#fff)}
-.rp-box>:not(.rp-bg){position:relative;pointer-events:none}.rp-box .btn{pointer-events:auto}
-.rp-top{display:flex;align-items:center;gap:12px}.rp-top h2{margin:0;font-size:1.15rem}
+.rp-box>:not(.rp-bg){position:relative;pointer-events:none}.rp-box .btn,.rp-pick{pointer-events:auto}
+.rp-form{display:flex;flex-direction:column;flex:1;margin:0}.rp-pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}.rp-pick>div:only-of-type,.rp-pick .rp-dates{grid-column:1/-1}.rp-pick>div:last-child:nth-child(even):not(.rp-dates){grid-column:auto}
+.rp-pick label{display:block;margin:0 0 3px;font-size:.86rem;font-weight:500}.rp-pick select,.rp-pick input{margin:0;min-height:42px;padding:7px 10px;font-size:.93rem;background-color:#fff}.rp-pick select{padding-right:34px}
+.rp-dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rp-dates[hidden]{display:none}.rp-end small:empty{display:none}.rp-end small.none{color:#a81b2b;font-weight:600}
+.rp-top{display:flex;align-items:center;gap:12px}.rp-top h3{margin:0;font-size:1.12rem}
 .rp-top .sq{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--c);color:#fff}
-.rp-num{display:block;margin:16px 0 0;font:600 2.3rem/1.05 'Fraunces',serif;color:var(--ink)}
-.rp-box p{margin:4px 0 0;color:var(--ink)}.rp-box .rp-note{color:#4b4459;font-size:.93rem}
+.rp-num{display:block;margin:14px 0 0;font:600 2rem/1.05 'Fraunces',serif;color:var(--ink)}
+.rp-box p{margin:4px 0 0;color:var(--ink)}.rp-box .rp-note{margin-top:10px;color:#4b4459;font-size:.94rem}
 .rp-end{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:16px}
 .rp-end .btn{background:#fff}.rp-end small{padding:2px 8px;border-radius:7px;background:#ffffffd9;font-size:.86rem;color:#4b4459}
+@media(max-width:1100px){.rp-body{grid-template-columns:minmax(0,1fr)}.rp-side{position:static;display:flex;flex-wrap:wrap}}
 </style>
 <div class="wrap">
-<div class="ld-head"><div><h1>Report downloads</h1><p>The numbers now, the last 12 months behind them, and the full list to download. The files open in Excel and Google Sheets.</p></div></div>
+<section class="rp-hero"><h1>Reports and documents</h1><p>Every list and tax form in one place. The files open in Excel and Google Sheets.</p>
+  <form class="rp-find" action="/portal/admin/reports"><div><label for="rp-q">Find a report</label><input id="rp-q" type="search" placeholder="Type a name, like donor" autocomplete="off"></div>
+    <div><label for="rp-fy">Financial year for all reports</label><select id="rp-fy" name="fy" onchange="this.form.submit()"><option value="">All years</option><% years.forEach(function (y) { %><option value="<%= y.key %>"<%= year && year.key === y.key ? ' selected' : '' %>><%= y.key %></option><% }) %></select></div></form></section>
+<div class="rp-body">
+<nav class="rp-side" aria-label="Kinds of report"><% groups.forEach(function (g) { %><a href="#<%= g.id %>"><%- include('../partials/icon', { name: g.icon }) %><%= g.label %></a><% }) %></nav>
+<div>
+<p class="ld-empty" id="rpNone" role="status" hidden>No report has this name.</p>
+<% var n = 0; groups.forEach(function (g) { %>
+<section class="rp-sec" id="<%= g.id %>"><h2><%= g.label %></h2>
+<ol class="rp-how" aria-label="How to use"><% g.how.forEach(function (h) { %><li><%= h %></li><% }) %></ol>
 <div class="rp">
-<% reports.forEach(function (r) { var top = Math.max.apply(null, r.months.map(function (m) { return m.n; }).concat(1)); %>
-  <section class="rp-box" style="--c:<%= r.colour %>" aria-label="<%= r.label %>">
-    <div class="rp-bg" aria-hidden="true"><% r.months.forEach(function (m) { %><i style="--h:<%= (m.n / top * 100).toFixed(1) %>%" title="<%= m.label %>: <%= m.text %>"></i><% }) %></div>
-    <div class="rp-top"><span class="sq"><%- include('../partials/icon', { name: r.icon }) %></span><h2><%= r.label %></h2></div>
-    <b class="rp-num"><%= r.big %></b>
-    <p><%= r.more %></p>
+<% g.items.filter(Boolean).forEach(function (r) { var top = r.months && Math.max.apply(null, r.months.map(function (m) { return m.n; }).concat(1)); %>
+  <article class="rp-box" style="--c:<%= r.colour %>">
+    <% if (r.months) { %><div class="rp-bg" aria-hidden="true"><% r.months.forEach(function (m) { %><i style="--h:<%= (m.n / top * 100).toFixed(1) %>%" title="<%= m.label %>: <%= m.text %>"></i><% }) %></div><% } %>
+    <div class="rp-top"><span class="sq"><%- include('../partials/icon', { name: r.icon }) %></span><h3><%= r.label %></h3></div>
+    <% if (r.big) { %><b class="rp-num"><%= r.big %></b><p><%= r.more %><%= year ? ', all years' : '' %></p><% } %>
     <p class="rp-note"><%= r.note %></p>
-    <div class="rp-end"><a class="btn btn-ghost btn-sm" href="<%= r.href %>">Download<span class="sr-only"> <%= r.label %></span></a><small><%= r.months[11].label %>: <strong><%= r.months[11].text %></strong></small></div>
-  </section>
+    <% if (r.open) { %><div class="rp-end"><a class="btn btn-ghost btn-sm" href="<%= r.href %>">Open<span class="sr-only"> <%= r.label %></span></a></div><% } else { n++; %>
+    <form class="rp-form" action="<%= r.href %>">
+      <div class="rp-pick">
+      <% if (r.filter) { %><div><label for="p<%= n %>">Period</label><select id="p<%= n %>" name="period"><% r.filter.periods.forEach(function (p) { %><option value="<%= p[0] %>"<%= r.filter.period === p[0] ? ' selected' : '' %>><%= p[1] %></option><% }) %></select></div>
+        <div class="rp-dates" hidden><div><label for="a<%= n %>">From</label><input id="a<%= n %>" type="date" name="from" required disabled></div><div><label for="b<%= n %>">To</label><input id="b<%= n %>" type="date" name="to" required disabled></div></div>
+        <% r.filter.fields.forEach(function (f) { %><div><label for="<%= f.name + n %>"><%= f.label %></label><select id="<%= f.name + n %>" name="<%= f.name %>"><option value=""><%= f.all %></option><% f.options.forEach(function (o) { %><option value="<%= o[0] %>"><%= o[1] %></option><% }) %></select></div><% }) %>
+      <% } else { %><div><label for="y<%= n %>">Financial year</label><select id="y<%= n %>" <%- r.years ? 'name="fy"' : 'data-year="' + r.year.key + '"' %>><% if (r.years) { %><option value=""><%= r.years %></option><% } %><% years.forEach(function (y) { %><option value="<%= y.key %>"<%= r.year && r.year.key === y.key ? ' selected' : '' %>><%= y.key %></option><% }) %></select></div><% } %>
+      </div>
+      <div class="rp-end"><button class="btn btn-ghost btn-sm">Download<span class="sr-only"> <%= r.label %></span></button><small role="status"><% if (r.months) { %><%= r.months[11].label %>: <strong><%= r.months[11].text %></strong><% } %></small></div>
+    </form><% } %>
+  </article>
 <% }) %>
+</div></section>
+<% }) %>
+</div></div>
 </div>
-</div></body></html>
+<script>
+document.getElementById('rp-q').addEventListener('input', function () {
+  var q = this.value.trim().toLowerCase(), any = false;
+  document.querySelectorAll('.rp-sec').forEach(function (s) {
+    var n = 0, whole = s.querySelector('h2').textContent.toLowerCase().indexOf(q) > -1;
+    s.querySelectorAll('.rp-box').forEach(function (b) { var hit = !q || whole || (b.querySelector('h3').textContent + b.querySelector('.rp-note').textContent).toLowerCase().indexOf(q) > -1; b.hidden = !hit; if (hit) n++; });
+    s.hidden = !n; any = any || !!n;
+  });
+  document.getElementById('rpNone').hidden = any;
+});
+/* Each box: its dropdowns say how many lines the file will have. */
+document.querySelectorAll('.rp-form').forEach(function (f) {
+  var say = f.querySelector('small'), dates = f.querySelector('.rp-dates'), period = f.elements.period, year = f.querySelector('[data-year]'), asked = 0;
+  if (year) { var was = year.dataset.year; year.addEventListener('change', function () { f.action = f.action.replace('/' + was + '/', '/' + year.value + '/'); was = year.value; }); return; }
+  function look(e) {
+    if (dates) { var own = period.value === 'custom'; dates.hidden = !own; dates.querySelectorAll('input').forEach(function (i) { i.disabled = !own; }); if (own && e && e.target === period) f.elements.from.focus(); }
+    var mine = ++asked; say.className = '';
+    if (!period || !f.checkValidity()) { say.textContent = ''; return; }
+    var q = new URLSearchParams(new FormData(f)); q.set('count', '1');
+    fetch(f.action + '?' + q).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      if (mine !== asked) return;
+      say.textContent = d.n ? d.n.toLocaleString('en-IN') + (d.n === 1 ? ' line' : ' lines') + ' in this file' : 'Nothing fits this choice'; say.className = d.n ? '' : 'none';
+    }).catch(function () { if (mine === asked) say.textContent = ''; });
+  }
+  f.addEventListener('change', look);
+  if (<%- year ? 'true' : 'false' %>) look();
+});
+document.getElementById('rp-q').form.addEventListener('submit', function (e) { if (document.activeElement.id === 'rp-q') e.preventDefault(); });
+</script>
+</body></html>

@@ -5,8 +5,9 @@
 %>
 <div class="wrap">
 <div class="ld-head"><div><h1>All receipts</h1><p><strong><%= '₹' + (totals.membership / 100).toLocaleString('en-IN') %></strong> in membership fees and <strong><%= '₹' + (totals.donations / 100).toLocaleString('en-IN') %></strong> in donations. Choose a kind to see its receipts.</p></div></div>
+<%- include('../partials/report-filter', { found: '' }) %>
 <div class="ld-tiles"><% var look = { membership: ['#6a3a9e', 'card'], member: ['#0276AC', 'people'], visitor: ['#3b7a00', 'visitor'], offline: ['#c22437', 'receipt'] }; tabs.forEach(function (t) { %>
-  <a class="ld-tile" style="--c:<%= look[t.key][0] %>" href="/portal/admin/receipts/<%= t.key %>"><span class="sq"><%- include('../partials/icon', { name: look[t.key][1] }) %></span><span><b><%= counts[t.key] %></b><small><%= t.label %></small></span></a><% }) %></div>
+  <a class="ld-tile" style="--c:<%= look[t.key][0] %>" href="/portal/admin/receipts/<%= t.key %><%= filter.on ? '?' + filter.url() : '' %>"><span class="sq"><%- include('../partials/icon', { name: look[t.key][1] }) %></span><span><b><%= counts[t.key] %></b><small><%= t.label %></small></span></a><% }) %></div>
 <p class="muted" style="margin:-8px 0 22px">Cash and offline receipts are also counted under member or visitor donations.</p>
 <section class="ld-card"><div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'receipt' }) %></span><h2>Receipt designs</h2></div><p class="muted" style="margin:0">The right one is used for you, depending on who paid and why. Open one to see a sample.</p>
 <div class="rec-designs">
@@ -17,5 +18,5 @@
 </div>
 </section>
 <section class="ld-card"><div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'inbox' }) %></span><h2>Download for Excel</h2></div>
-  <div class="of-acts" style="margin:0"><a class="btn btn-ghost" href="/portal/admin/membership-receipts.csv">Membership fees</a><a class="btn btn-ghost" href="/portal/admin/donations.csv">Donations</a><a class="btn btn-ghost" href="/portal/admin/reports">All report downloads</a></div></section>
+  <div class="of-acts" style="margin:0"><a class="btn btn-ghost" href="/portal/admin/membership-receipts.csv?<%= filter.file() %>">Membership fees</a><a class="btn btn-ghost" href="/portal/admin/donations.csv?<%= filter.file() %>">Donations</a><a class="btn btn-ghost" href="/portal/admin/reports">All report downloads</a></div></section>
 </div></body></html>

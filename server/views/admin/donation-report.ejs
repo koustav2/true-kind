@@ -3,7 +3,7 @@
   var rs = function (p) { return '₹' + (p / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 }); };
   var date = function (d) { return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   var url = '/portal/admin/donation-report', key = r.period.key;
-  var query = r.from ? 'from=' + r.from + '&to=' + r.to : 'period=all';
+  
   var top = r.bars.reduce(function (m, b) { return Math.max(m, b.amount); }, 0);
   /* A round number for the top line of the chart. */
   var unit = Math.pow(10, Math.max(0, String(Math.round(top / 100)).length - 1)) * 100;
@@ -11,10 +11,6 @@
   var every = Math.ceil(r.bars.length / 12);
 %>
 <style>
-.dr-when{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin:0 0 22px;padding:16px 20px}
-.dr-when .filters{margin:0}
-.dr-dates{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
-.dr-dates label{margin:0 0 4px;font-size:.88rem}.dr-dates input{width:auto;padding:8px 10px;min-height:44px}.dr-dates .btn{min-height:44px}
 .dr-chart{position:relative;height:250px;margin:28px 0 34px 64px;border-bottom:1px solid var(--rule-strong)}
 .dr-line{position:absolute;left:0;right:0;border-top:1px solid var(--rule)}
 .dr-line span{position:absolute;right:100%;margin-right:10px;transform:translateY(-50%);font-size:.82rem;color:var(--text-soft);white-space:nowrap}
@@ -35,33 +31,24 @@
 .dr-split i{grid-column:1/-1;height:10px;min-width:3px;border-radius:0 4px 4px 0;background:var(--purple)}
 .dr-split small{color:var(--text-soft);font-size:.86rem}.dr-split b{font-variant-numeric:tabular-nums}
 @media(max-width:600px){.dr-bars{gap:1px}.dr-chart{margin-left:54px}.dr-bars small.thin{display:none}}
-@media print{.bar,.side,.side-shade,.dr-when,.dr-acts,#tk-loader{display:none!important}body:has(>.side){padding:0!important;font-size:12px!important}
+@media print{.bar,.side,.side-shade,.howto,.dr-acts,#tk-loader{display:none!important}body:has(>.side){padding:0!important;font-size:12px!important}
   .wrap{padding:0!important;max-width:none!important;margin:0!important}
   .dr-bars i,.dr-split i,.ld-tile,.ld-cap .sq{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr,.dr-chart,.dr-split>div{break-inside:avoid}}
 </style>
 <div class="wrap">
 <div class="ld-head">
   <div><h1>Donation report</h1>
-  <p><%= r.from ? date(r.period.from) + ' to ' + date(new Date(r.period.to - 1)) : 'Every donation since the beginning' %>. Membership fees are not counted here.</p></div>
+  <p><%= r.from ? date(r.period.from) + ' to ' + date(new Date(r.period.to - 1)) : 'Every donation since the beginning' %><%= filter.fields.filter(function (f) { return f.value; }).map(function (f) { return ', ' + f.options.find(function (o) { return o[0] === f.value; })[1]; }).join('') %>. Membership fees are not counted here.</p></div>
   <div class="of-acts dr-acts">
-    <% if (canCsv) { %><a class="btn btn-ghost" href="/portal/admin/donations.csv?<%= query %>">Download for Excel</a><% } %>
+    <% if (canCsv) { %><a class="btn btn-ghost" href="/portal/admin/donations.csv?<%= filter.file() %>">Download for Excel</a><% } %>
     <button type="button" class="btn btn-purple" onclick="print()">Print or save PDF</button>
   </div>
 </div>
 
-<div class="dr-when ld-card">
-  <div class="filters">
-    <% Object.keys(periods).forEach(function (k) { %><a href="<%= url %>?period=<%= k %>" class="<%= key === k ? 'on' : '' %>"<%- key === k ? ' aria-current="true"' : '' %>><%= periods[k] %></a><% }) %>
-  </div>
-  <form class="dr-dates" action="<%= url %>">
-    <div><label for="dr-from">From</label><input id="dr-from" type="date" name="from" required value="<%= r.from || '' %>"></div>
-    <div><label for="dr-to">To</label><input id="dr-to" type="date" name="to" required value="<%= r.to || '' %>"></div>
-    <button class="btn btn-ghost btn-sm" type="submit">Show these dates</button>
-  </form>
-</div>
+<%- include('../partials/report-filter', { found: r.rows.length ? r.rows.length + (r.rows.length === 1 ? ' donation, ' : ' donations, ') + rs(r.total) : '' }) %>
 
 <% if (!r.rows.length) { %>
-  <p>No donations were received in this period. Choose another one above.</p>
+  <div class="ld-empty">No donation fits this choice. Choose something else above.</div>
 <% } else { %>
 <div class="ld-tiles">
 <% [['Total received', rs(r.total), '#3b7a00', 'chart'], ['Donations', r.rows.length, '#6a3a9e', 'heart'], ['Average', rs(r.average), '#0276AC', 'receipt'], ['Largest', rs(r.largest), '#c22437', 'award']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>

@@ -15,8 +15,12 @@
           answers "no access" teaches people to distrust the menu. Hiding a
           link is a courtesy, not the lock. The lock is middleware/staff.js.
 
-   alert: a count that means SOMEBODY HAS TO DO SOMETHING. Only four qualify:
+   alert: a count that means SOMEBODY HAS TO DO SOMETHING, and only of what this
+          person has not looked at yet (utils/seen.js). Only four qualify:
           unpaid registrations, new volunteers, new enquiries, leads due a call.
+   sum:   true on a tab that lists what its neighbours hold: its number is theirs
+          added up, and it is not counted a second time.
+   quiet: where the link goes while nothing is waiting.
    total: a plain "how many are there", shown as a quiet number.
    ========================================================================== */
 'use strict';
@@ -30,10 +34,10 @@ const NAV = [
 
   { key: 'people', label: 'People', icon: 'people', items: [
     { key: 'waiting', label: 'Waiting for you', icon: 'inbox', tabs: [
-      { key: 'waiting', label: 'Everything', href: A + '/requests', gate: ['memberships', 'volunteers', 'enquiries', 'leads'] },
+      { key: 'waiting', label: 'Everything', href: A + '/requests', gate: ['memberships', 'volunteers', 'enquiries'], sum: true },
       { key: 'newmem', label: 'New memberships', href: A + '/members?status=guest', gate: 'memberships', alert: 'guests' },
-      { key: 'vols', label: 'Volunteers', href: A + '/volunteers', gate: 'volunteers', alert: 'newVolunteers' },
-      { key: 'enq', label: 'Enquiries', href: A + '/enquiries', gate: 'enquiries', alert: 'newEnquiries' }
+      { key: 'vols', label: 'Volunteers', href: A + '/volunteers?status=new', quiet: A + '/volunteers', gate: 'volunteers', alert: 'newVolunteers' },
+      { key: 'enq', label: 'Enquiries', href: A + '/enquiries?status=new', quiet: A + '/enquiries', gate: 'enquiries', alert: 'newEnquiries' }
     ]},
     { key: 'members', label: 'Members', icon: 'people', href: A + '/members', gate: ['members', 'memberships'], total: 'active' },
     { key: 'notices', label: 'Notices', icon: 'bell', href: A + '/notices', gate: 'notices', total: 'notices' }
@@ -55,6 +59,8 @@ const NAV = [
       { key: 'receipts', label: 'All receipts', href: A + '/receipts', gate: 'donations', total: 'donations' },
       { key: 'memreceipts', label: 'Membership receipts', href: A + '/membership-receipts', gate: 'memberships', total: 'fees' }
     ]},
+    { key: 'tax10bd', label: 'Form 10BD / 113', icon: 'check', href: A + '/tax-statement', gate: 'admin' },
+    { key: 'form10ac', label: 'Form 10AC', icon: 'doc', href: A + '/form-10ac', gate: 'admin' },
     { key: 'payevents', label: 'Payment log', icon: 'list', href: A + '/payment-events', gate: 'admin', total: 'paymentEvents' },
     { key: 'donreport', label: 'Donation report', icon: 'chart', href: A + '/donation-report', gate: 'donations' }
   ]},
@@ -71,7 +77,7 @@ const NAV = [
   ]},
 
   { key: 'reports', label: 'Reports', icon: 'chart', items: [
-    { key: 'reports', label: 'Downloads', icon: 'down', href: A + '/reports', gate: 'reports' },
+    { key: 'reports', label: 'All reports', icon: 'down', href: A + '/reports', gate: 'reports' },
     { key: 'verify', label: 'Verification log', icon: 'check', href: A + '/verification-log', gate: 'verification' }
   ]},
 
@@ -103,7 +109,8 @@ const NAV = [
     { key: 'press', label: 'Press', icon: 'news', href: A + '/press', gate: 'admin' },
     { key: 'board', label: 'Board members', icon: 'badge', href: A + '/board', gate: 'admin' },
     { key: 'places', label: 'Places on the map', icon: 'pin', href: A + '/places', gate: 'admin' },
-    { key: 'partners', label: 'Partners', icon: 'shake', href: A + '/partners', gate: 'admin' }
+    { key: 'partners', label: 'Partners', icon: 'shake', href: A + '/partners', gate: 'admin' },
+    { key: 'social', label: 'Social links', icon: 'link', href: A + '/social', gate: 'admin' }
   ]}
 ];
 
@@ -113,13 +120,14 @@ const NAV = [
  */
 function adminNav({ admin, managerSections, counts, here }) {
   const held = managerSections || [];
-  const n = counts || {};
+  const n = counts || {}, unread = n.unread || n;
   const may = gate => gate === true || admin ||
     (gate !== 'admin' && [].concat(gate).some(g => held.includes(g)));
   const resolve = p => ({
     ...p,
+    href: p.quiet && !n[p.alert] ? p.quiet : p.href,
     on: p.key === here,
-    alertCount: (p.alert && n[p.alert]) || 0,
+    alertCount: (p.alert && unread[p.alert]) || 0,
     totalCount: (p.total && n[p.total]) || 0
   });
 
@@ -129,10 +137,12 @@ function adminNav({ admin, managerSections, counts, here }) {
       if (!item.tabs) return may(item.gate) ? { ...resolve(item), tabs: [] } : null;
       const tabs = item.tabs.filter(t => may(t.gate)).map(resolve);
       if (!tabs.length) return null;
+      const alerts = tabs.reduce((sum, t) => sum + t.alertCount, 0);
+      tabs.forEach(t => { if (t.sum) t.alertCount = alerts; });
       return {
         ...item, tabs, href: tabs[0].href,
         on: tabs.some(t => t.on),
-        alertCount: tabs.reduce((sum, t) => sum + t.alertCount, 0),
+        alertCount: alerts,
         // Only where the tabs hold different things that add up, like receipts.
         totalCount: item.sum ? tabs.reduce((n, t) => n + t.totalCount, 0) : 0
       };
@@ -144,4 +154,19 @@ function adminNav({ admin, managerSections, counts, here }) {
   }));
 }
 
-module.exports = { adminNav };
+/* The same numbers for the bell and for a page that is already open:
+   { badges: { 's:people': [alerts, total], ... }, bell: [{ key, label, n, href }] } */
+function navNumbers(sections) {
+  const badges = {}, bell = [];
+  sections.forEach(s => {
+    badges['s:' + s.key] = [s.alertCount, 0];
+    s.items.forEach(i => {
+      badges['i:' + i.key] = [i.alertCount, i.totalCount];
+      i.tabs.forEach(t => { badges['t:' + t.key] = [t.alertCount, 0]; });
+      (i.tabs.length ? i.tabs : [i]).forEach(t => { if (t.alert) bell.push({ key: t.key, label: t.label, n: t.alertCount, href: t.href }); });
+    });
+  });
+  return { badges, bell };
+}
+
+module.exports = { adminNav, navNumbers };

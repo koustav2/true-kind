@@ -707,6 +707,20 @@ const MailRun = sequelize.define('MailRun', {
   createdBy: DataTypes.INTEGER
 });
 
+/* What the office adds to a donation for the yearly tax statement (utils/tax.js):
+   the donor's ID, their name as it is on the ID, and the kind of gift. The
+   donation and its receipt stay as they were. */
+const DonationTax = sequelize.define('DonationTax', {
+  donationId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  idType:  { type: DataTypes.STRING, defaultValue: 'pan' },  // pan | passport | voter | licence | tin
+  idNo:    DataTypes.STRING(75),
+  name:    DataTypes.STRING(250),
+  address: DataTypes.STRING(400),
+  type:    { type: DataTypes.STRING, defaultValue: 'others' }, // others | corpus | grant
+  askedAt: DataTypes.DATE,                                   // the donor was asked for their PAN by email
+  sentAt:  DataTypes.DATE                                    // their Form 10BE / 114 was emailed
+});
+
 /* People who pressed "Stop these emails". Receipts and letters still reach them. */
 const MailStop = sequelize.define('MailStop', {
   email: { type: DataTypes.STRING, allowNull: false, unique: true }
@@ -731,5 +745,5 @@ module.exports = {
   BoardMember, MembershipPayment, IdCardProfile, Revocation, VerificationScan,
   CertificateStyle, CertificateDetail, VisitorCertificate, OfflineDonation, Notice, ManagerAccess,
   AppointmentLetter, AppointmentSubject, PressItem, GalleryItem, PaymentEvent,
-  AppSetting, PaymentOrder, DonationLink, DonationMeta, Lead, LeadActivity, WhatsAppMessage, MailLog, MailRun, MailStop, Place, Partner
+  AppSetting, PaymentOrder, DonationLink, DonationMeta, Lead, LeadActivity, WhatsAppMessage, MailLog, MailRun, MailStop, Place, Partner, DonationTax
 };

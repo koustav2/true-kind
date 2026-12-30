@@ -153,6 +153,19 @@ module.exports = async function demoData({ admin, passwordHash }) {
   await donate('Ritu Sharma',   "Women's Empowerment",      1500, 7);
   await donate('Harish Panda',  'Where it is needed most', 10000, 14, 'paid', 'cash');
   await donate('Demo Traders',  'Skill Development',       25000, 5, 'paid', 'cheque');
+  /* the year before, for the yearly tax statement: with PAN, without, and wrong */
+  const lastYear = month => Math.round((Date.now() - Date.UTC(new Date().getMonth() >= 3 ? new Date().getFullYear() : new Date().getFullYear() - 1, month - 1, 15)) / DAY);
+  const old = async (who, rupees, month, offline, more) => {
+    await donate(who, 'Health & Safety', rupees, lastYear(month), 'paid', offline);
+    const d = await m.Donation.findOne({ order: [['id', 'DESC']] });
+    if (d.guest) await d.update({ guest: { ...d.guest, ...more } });
+  };
+  await old('Anita Rao', 5000, -6, null, { email: 'anita@example.org', pan: 'AAAPR1234A', city: 'Cuttack', address: '4 Demo Road' });
+  await old('Anita Rao', 3000, -2, null, { email: 'anita@example.org', pan: 'AAAPR1234A', city: 'Cuttack', address: '4 Demo Road' });
+  await old('Demo Industries', 50000, -4, 'bank', { pan: 'AAACD5678B', address: '9 Demo Estate, Bhubaneswar' });
+  await old('Prakash Sethi', 4000, -3, 'cash', { pan: 'AAAPS4321C' });
+  await old('Leela Jena', 2000, -1, null, { pan: '' });
+  await old('Mohan Lal', 1500, 1, 'upi', { pan: 'ABC123' });
   await donate('Gita Mishra',   'Environment',               750, 2, 'failed');
 
   /* ---- donation leads and links ------------------------------------------ */
@@ -216,6 +229,28 @@ module.exports = async function demoData({ admin, passwordHash }) {
     await m.MediaAsset.create({ kind: 'image', filename: 'demo-' + pics[i], original: pics[i], url,
       mimetype: 'image/jpeg', alt: titles[i], uploadedBy: by });
   }
+  /* Sample photographs for the website, only on a computer that has the mockup
+     folder. They are free pictures from Wikimedia, not the Foundation's own
+     (see mockup/credits.html), and the folder is not part of the website. */
+  const shots = require('path').join(__dirname, '../../mockup/img');
+  if (require('fs').existsSync(shots)) {
+    const pic = (name, alt) => ({ src: '/mockup/img/' + name + '.jpg', alt });
+    const five = page => ({
+      [page + '.photo.skilling']: pic('skilling', 'Sample: skill training'), [page + '.photo.livelihoods']: pic('women', 'Sample: women at work'),
+      [page + '.photo.education']: pic('education', 'Sample: digital learning'), [page + '.photo.health']: pic('health', 'Sample: health camp'),
+      [page + '.photo.environment']: pic('environment', 'Sample: tree planting') });
+    const pages = {
+      index: { ...five('index'), 'index.slide.1.image': pic('classroom', 'Sample: a classroom'), 'index.slide.2.image': pic('women', 'Sample: women at work'),
+        'index.slide.3.image': pic('environment', 'Sample: tree planting'), 'index.photo.round': pic('skilling', 'Sample: skill training') },
+      work: five('work'),
+      about: { 'about.photo.hero': pic('women', 'Sample: women at work'), 'about.photo.story': pic('classroom', 'Sample: a classroom') },
+      volunteer: { 'volunteer.photo.hero': pic('environment', 'Sample: tree planting') },
+      donate: { 'donate.photo.hero': pic('classroom', 'Sample: a classroom'), 'donate.photo.tier1': pic('skilling', 'Sample: skill training'),
+        'donate.photo.tier2': pic('health', 'Sample: health camp'), 'donate.photo.tier3': pic('women', 'Sample: women at work') }
+    };
+    for (const page of Object.keys(pages)) await m.SiteContent.create({ key: 'cms:' + page, data: pages[page] });
+  }
+
   await m.BoardMember.bulkCreate(['Chairperson', 'Vice Chairperson', 'Secretary', 'Treasurer'].map((designation, i) => ({
     name: 'Demo ' + designation, designation, sortOrder: (i + 1) * 10,
     email: designation.toLowerCase().replace(' ', '.') + '@example.org', bio: 'Sample text for checking the layout.' })));

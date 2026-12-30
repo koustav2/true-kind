@@ -1,0 +1,136 @@
+<%- include('../partials/head') %><%- include('../partials/nav', {active:'tax10bd'}) %><%- include('../partials/lead-style') %>
+<%
+  var y = b.year, F = 'Form ' + y.form, C = 'Form ' + y.certificate, url = '/portal/admin/tax-statement/' + y.key;
+  var rs = function (p) { return '₹' + (p / 100).toLocaleString('en-IN'); };
+  var date = function (s) { return new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }); };
+  var people = function (n) { return n + ' donor' + (n === 1 ? '' : 's'); };
+  var steps = [['Check donors', !!b.urn && (!b.out.length || b.signed || !!b.filed)], ['Approve', b.signed || !!b.filed], ['Download sheet', b.sheet || !!b.filed], ['File and record', !!b.filed]];
+  var fix = b.out.concat(b.noAddress);
+  var now = steps.findIndex(function (s) { return !s[1]; });
+  var state = b.filed ? 'Filed' : !b.gifts ? 'No donations' : !y.ended ? 'Year still running' : now === 0 ? 'Needs checking' : now === 1 ? 'Ready to approve' : 'Ready to file';
+%>
+<style>
+.tx-hero{position:relative;overflow:hidden;padding:26px 28px 24px;border-radius:20px;background:linear-gradient(100deg,var(--flow));color:#fff}
+.tx-hero h1{margin:10px 0 4px;color:#fff}.tx-hero p{margin:0;max-width:66ch;color:#fff}
+.tx-tags{display:flex;flex-wrap:wrap;gap:8px}.tx-tags span{padding:5px 14px;border-radius:20px;background:rgba(255,255,255,.18);font-size:.88rem;font-weight:600}.tx-tags span:first-child{background:#fff;color:#3a1a86}
+.tx-year{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 0}.tx-year label{margin:0;color:#fff;font-weight:600}.tx-year select{width:auto;min-width:210px;max-width:100%;margin:0;padding-right:44px;text-overflow:ellipsis;background-color:#fff;color:var(--ink)}
+.tx-steps{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 0;padding:16px;border-radius:14px;background:rgba(255,255,255,.14)}
+.tx-steps li{display:flex;align-items:center;gap:12px}.tx-steps i{flex:none;display:grid;place-items:center;width:40px;height:40px;border:2px solid rgba(255,255,255,.8);border-radius:50%;font:600 1rem 'Work Sans',sans-serif}
+.tx-steps .done i{background:#fff;color:#2f5d03}.tx-steps .now i{background:#ffd45e;border-color:#ffd45e;color:#2a1a05}.tx-steps small{display:block;font-size:.84rem}.tx-steps b{line-height:1.25}
+.tx-nums{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:22px 0}
+.tx-nums div{padding:16px 18px;border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:14px;background:#fff}.tx-nums b{display:block;font:600 1.6rem/1.2 'Fraunces',serif}.tx-nums small{color:var(--text-soft);font-size:.94rem}
+.tx-next{border:2px solid var(--purple)!important;background:linear-gradient(120deg,#f6f0ff,#eff4ff)}
+.tx-ok{display:flex;gap:10px;align-items:flex-start;margin:14px 0}.tx-ok input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--purple-deep)}.tx-ok label{margin:0;font-weight:500}
+.tx-form{display:grid;gap:0 16px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.tx-form .wide{grid-column:1/-1}
+.tx-fix{list-style:none;margin:0;padding:0;display:grid;gap:12px}.tx-fix details{border:1px solid var(--rule);border-radius:14px;background:#fff}
+.tx-fix summary{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:14px 18px;cursor:pointer;list-style:none}.tx-fix summary::-webkit-details-marker{display:none}
+.tx-fix summary>span:first-child{flex:1 1 200px}.tx-fix summary small{display:block;color:var(--text-soft)}.tx-fix summary em{font-style:normal;color:#a81b2b;font-weight:600;font-size:.92rem}.tx-fix summary u{color:var(--purple-deep);font-weight:600;text-decoration:none}
+.tx-fix summary:focus-visible{outline:3px solid var(--brand-blue);border-radius:14px}.tx-fix form{padding:0 18px 18px}
+.ld-card+script+.ld-card{margin-top:20px}.tx-ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 4px 0 18px}.tx-ask span{font-weight:600;font-size:.94rem}.tx-ask small{color:var(--text-soft)}.tx-ask form{margin:0}.tx-fix button:disabled{background:#e9e5ee;color:#5c5468;cursor:not-allowed}.tx-cert input[type=file]{padding:10px}
+.tx-notes{margin:0;padding-left:22px;display:grid;gap:8px}
+@media(max-width:820px){.tx-steps{grid-template-columns:1fr 1fr}}@media(max-width:520px){.tx-hero{padding:20px}.tx-steps,.tx-form{grid-template-columns:1fr}.tx-nums{grid-template-columns:1fr 1fr}}
+</style>
+<div class="wrap">
+<section class="tx-hero">
+  <div class="tx-tags"><span><%= state %></span><span><%= y.key %></span><span>Last date: <%= y.due %></span></div>
+  <h1><%= F %></h1>
+  <p>The yearly list of donations for the Income Tax Department. You prepare and check it here. You or your accountant file it on the Income Tax website.</p>
+  <form class="tx-year" action="/portal/admin/tax-statement"><label for="tx-fy">Financial year</label><select id="tx-fy" name="fy" onchange="this.form.submit()"><% years.forEach(function (o) { %><option value="<%= o.key %>"<%= o.key === y.key ? ' selected' : '' %>><%= o.key %> (Apr <%= o.y %> to Mar <%= o.y + 1 %>)</option><% }) %></select><noscript><button class="btn">Show</button></noscript></form>
+  <ol class="tx-steps"><% steps.forEach(function (s, i) { %><li class="<%= s[1] ? 'done' : i === now ? 'now' : '' %>"<%- i === now ? ' aria-current="step"' : '' %>><i><%= s[1] ? '✓' : i + 1 %></i><span><small>Step <%= i + 1 %><%= s[1] ? ', done' : '' %></small><b><%= s[0] %></b></span></li><% }) %></ol>
+</section>
+<% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="status" style="margin-top:20px"><%= notice.text %></div><% } %>
+<% if (b.changed) { %><div class="alert err" style="margin-top:20px">Donations or donor details of this year changed after you filed. Ask your accountant if a corrected statement is needed.</div><% } %>
+<% if (b.stale) { %><div class="alert err" style="margin-top:20px">Something changed after you approved the list. Check it and approve it again.</div><% } %>
+<% if (y.late && !b.filed && b.gifts) { %><div class="alert err" style="margin-top:20px">The last date was <%= y.due %>. If it is not filed yet, speak to your accountant soon: a late fee is charged for every day. If it is already filed, finish the steps below to record it.</div><% } %>
+
+<div class="tx-nums"><% [['Donations', b.gifts, '#6a3a9e'], ['Donors', b.donors.length, '#0276AC'], ['Rows in the statement', b.rows.length, '#2f49c4'], ['Total received', rs(b.total), '#3b7a00'], ['Donors to fix', b.out.length, b.out.length ? '#c22437' : '#3b7a00']].forEach(function (n) { %><div style="--c:<%= n[2] %>"><b><%= n[1] %></b><small><%= n[0] %></small></div><% }) %></div>
+
+<% if (!b.gifts) { %><div class="ld-empty">No donation was received in this year, so there is nothing to prepare. Choose another year above.</div><% } else { %>
+<div class="ld-cols main">
+<div>
+<section class="ld-card tx-next">
+<% if (b.filed) { %>
+  <h2 style="margin-top:0">Filed on <%= date(b.filed.on) %></h2>
+  <p>Acknowledgement number <b><%= b.filed.ack %></b>. <%= b.filed.rows %> row<%= b.filed.rows === 1 ? '' : 's' %>, <%= rs(b.filed.total) %>. Recorded by <%= b.filed.by %>.</p>
+  <p><b>What to do now:</b> about one day after filing, download the <%= C %> of each donor from the Income Tax website. Then send it to them from the list below. Donors need it to claim the tax benefit.</p>
+  <div class="of-acts"><a class="btn btn-ghost" href="<%= url %>/sheet.csv">Download the sheet</a>
+  <form method="post" action="<%= url %>/undo" onsubmit="return confirm('Remove the filing record of <%= y.key %>? Use this only if it was entered by mistake.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost">Entered by mistake</button></form></div>
+<% } else if (!b.urn) { %>
+  <h2 style="margin-top:0">Next: enter your 80G registration number</h2><p>It is on your approval order (Form 10AC or 10AD), with its date. Fill in the box called “Registration number”.</p>
+<% } else if (!b.signed) { %>
+  <h2 style="margin-top:0">Next: <%= b.out.length ? 'fix the donors below' : y.ended ? 'approve the list' : 'wait for the end of the year' %></h2>
+  <% if (!y.ended) { %><p>The year ends on 31 March <%= y.y + 1 %>. You can already fix donors now, so there is less work later. You approve and file it after that day.</p>
+  <% } else if (!b.rows.length) { %><p>No donor of this year has a correct ID yet, so the statement is empty.</p>
+  <% } else { %>
+  <p><% if (b.out.length) { %>Ask <%= people(b.out.length) %> for their PAN and enter it below. If you cannot get it, you can go on without them.<% } else { %>Every donor has an ID. Look through the list once and approve it.<% } %></p>
+  <form method="post" action="<%= url %>/sign"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="print" value="<%= b.print %>">
+    <div class="tx-ok"><input type="checkbox" id="tx-ok" name="ok" required><label for="tx-ok">I checked the list. It has <%= b.rows.length %> row<%= b.rows.length === 1 ? '' : 's' %> and <%= rs(b.rowTotal) %>.<% if (b.out.length) { %> <b><%= people(b.out.length) %> with <%= rs(b.outTotal) %> <%= b.out.length === 1 ? 'is' : 'are' %> left out</b> because there is no ID.<% } %></label></div>
+    <button class="btn btn-purple">Approve the list</button></form><% } %>
+<% } else { %>
+  <h2 style="margin-top:0">Next: <%= b.sheet ? 'file it, then record it here' : 'download the sheet' %></h2>
+  <p>Approved by <%= b.rec.signed.by %> on <%= date(b.rec.signed.at) %>.</p>
+  <ol class="of-steps"><li>Download the sheet: <a class="btn btn-purple btn-sm" href="<%= url %>/sheet.csv"<%- b.sheet ? '' : ' onclick="setTimeout(function(){location.reload()},1500)"' %>>Download sheet</a></li>
+    <li>Sign in at <a href="https://www.incometax.gov.in" target="_blank" rel="noopener">incometax.gov.in</a> as the Foundation, open <%= F %> and download the official template there.</li>
+    <li>Copy the rows from our sheet into the template. The columns are in the same order. Choose the words with a drop-down (ID code, section, type, mode) from the template’s own list, and write the date the way the template asks.</li>
+    <li>Upload the template, check it and submit. Then write the acknowledgement number here:</li></ol>
+  <form method="post" action="<%= url %>/filed" class="tx-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><label for="tx-ack">Acknowledgement number</label><input id="tx-ack" name="ack" maxlength="40" required autocomplete="off"></div>
+    <div><label for="tx-on">Date filed</label><input id="tx-on" type="date" name="on" required min="<%= day(y.to) %>" max="<%= today %>"></div>
+    <div class="wide of-acts"><button class="btn btn-purple">Record as filed</button></div></form>
+<% } %>
+</section>
+
+<% if (b.filed) { var left = b.inside.filter(function (d) { return !d.sentAt; }).length; %>
+<section class="ld-card" id="certificates"><div class="ld-cap" style="--c:#0276AC"><span class="sq"><%- include('../partials/icon', { name: 'letter' }) %></span><h2>Send <%= C %> to donors</h2><span class="num"><%= b.inside.length - left %> of <%= b.inside.length %> sent</span></div>
+  <p class="muted">Choose the PDF of this donor and press Send. Check that the name on the PDF is the same. The PDF is sent by email and not kept here.</p>
+  <% if (!ready) { %><div class="alert err">The mail account is not set up, so nothing can be sent yet. <a href="/portal/admin/mail/setup">Open Mail setup</a></div><% } %>
+  <ul class="tx-fix"><% b.inside.slice().sort(function (p, q) { return !!p.sentAt - !!q.sentAt; }).slice(0, 200).forEach(function (d, i) { %><li><details><summary><span><b><%= d.name %></b><small><%= d.id.idNo %>, <%= rs(d.total) %></small></span><span class="st <%= d.sentAt ? 'sent' : 'callback' %>"><%= d.sentAt ? 'Sent ' + date(d.sentAt) : 'Not sent' %></span><u><%= d.sentAt ? 'Send again' : 'Send' %></u></summary>
+    <form method="post" action="<%= url %>/certificate?_csrf=<%= csrfToken %>" enctype="multipart/form-data" data-name="<%= d.name %>" class="tx-cert"><input type="hidden" name="key" value="<%= d.key %>"><div class="tx-form">
+      <div><label for="cf<%= i %>"><%= C %> (PDF)</label><input id="cf<%= i %>" type="file" name="file" accept="application/pdf" required></div>
+      <div><label for="ce<%= i %>">Send to</label><input id="ce<%= i %>" type="email" name="email" required value="<%= d.email %>"></div></div>
+      <div class="of-acts"><button class="btn btn-purple btn-sm"<%= ready ? '' : ' disabled' %>>Send by email</button></div></form></details></li><% }) %></ul>
+</section>
+<script>document.querySelectorAll('.tx-cert').forEach(function (f) { f.addEventListener('submit', function (e) { if (!confirm('Send “' + f.file.files[0].name + '” to ' + f.dataset.name + ' at ' + f.email.value + '?')) e.preventDefault(); }); });</script>
+<% } %>
+<section class="ld-card" id="donors"><div class="ld-cap" style="--c:<%= b.out.length ? '#c22437' : '#3b7a00' %>"><span class="sq"><%- include('../partials/icon', { name: b.out.length ? 'user' : 'check' }) %></span><h2>Donors to fix</h2><span class="num"><%= b.out.length %></span></div>
+<% if (!fix.length) { %><p style="margin:0">Every donor of this year has a correct ID and an address.</p><% } else { %>
+  <p class="muted">Press a donor, type the PAN they gave you and save. Their receipt does not change. <a href="<%= url %>/missing.csv">Download this list</a> to share with the person who calls donors.</p>
+  <ul class="tx-fix"><% fix.slice(0, 100).forEach(function (d, i) { %><li><details><summary><span><b><%= d.name || 'Name not given' %></b><small><%= [d.phone, d.email].filter(Boolean).join(', ') || 'No phone or email' %></small><em><%= d.missing ? d.missing + (d.typed ? ': ' + d.typed : '') : 'No address. Add it if you can.' %></em></span><b><%= rs(d.total) %></b><u>Fix</u></summary>
+    <form method="post" action="<%= url %>/donor"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="key" value="<%= d.key %>"><div class="tx-form">
+      <div><label for="t<%= i %>">Kind of ID</label><select id="t<%= i %>" name="idType"><% Object.keys(ids).forEach(function (k) { %><option value="<%= k %>"<%= d.id && d.id.idType === k ? ' selected' : '' %>><%= ids[k] %></option><% }) %></select></div>
+      <div><label for="n<%= i %>">ID number</label><input id="n<%= i %>" name="idNo" maxlength="40" required autocomplete="off" style="text-transform:uppercase" value="<%= d.id ? d.id.idNo : '' %>"></div>
+      <div><label for="m<%= i %>">Name as on the ID</label><input id="m<%= i %>" name="name" maxlength="250" required value="<%= d.name %>"></div>
+      <div><label for="k<%= i %>">Kind of gift</label><select id="k<%= i %>" name="type"><% Object.keys(types).forEach(function (k) { %><option value="<%= k %>"<%= d.type === k ? ' selected' : '' %>><%= k === 'others' ? 'Normal donation (Others)' : types[k] %></option><% }) %></select></div>
+      <div class="wide"><label for="a<%= i %>">Address</label><input id="a<%= i %>" name="address" maxlength="400" value="<%= d.address %>"></div></div>
+      <div class="of-acts"><button class="btn btn-purple btn-sm">Save donor</button></div></form></details>
+    <% if (d.missing && (d.phone || d.email)) { %><div class="tx-ask"><span>Ask for PAN:</span><% if (String(d.phone).replace(/\D/g, '').length >= 10) { %><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="https://wa.me/<%= wa(d.phone) %>?text=<%= encodeURIComponent(askText(d, y)) %>">WhatsApp</a><% } %>
+      <% if (d.email && ready) { %><form method="post" action="<%= url %>/ask"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="key" value="<%= d.key %>"><button class="btn btn-ghost btn-sm"><%= d.askedAt ? 'Email again' : 'Email' %></button></form><% } %><% if (d.askedAt) { %><small>Asked by email on <%= date(d.askedAt) %></small><% } %></div><% } %></li><% }) %></ul>
+  <% if (!ready && b.out.length) { %><p class="of-hint" style="margin-top:12px">To ask by email too, <a href="/portal/admin/mail/setup">set up the mail account</a>.</p><% } %>
+  <% if (fix.length > 100) { %><p class="muted">The 100 largest are shown. The others appear as you fix these.</p><% } %>
+<% } %></section>
+</div>
+
+<div>
+<section class="ld-card"><h2 style="margin-top:0">Registration number</h2>
+  <form method="post" action="<%= url %>/urn"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="tx-urn" style="margin-top:0">80G registration number (URN)</label><input id="tx-urn" name="urn" maxlength="40" required value="<%= b.urn %>" autocomplete="off">
+    <label for="tx-ud">Date on the order</label><input id="tx-ud" type="date" name="urnDate" required max="<%= today %>" value="<%= b.urnDate %>">
+    <% if (b.urn && b.urn.indexOf(org.pan) !== 0) { %><p class="of-hint">This number usually starts with your PAN, <%= org.pan %>. Check that it is copied correctly.</p><% } %>
+    <div class="of-acts"><button class="btn <%= b.urn ? 'btn-ghost' : 'btn-purple' %>">Save</button></div></form></section>
+<% if (b.noAddress.length || b.twoNames.length || b.bigCash.length) { %><section class="ld-card"><h2 style="margin-top:0">Look at these too</h2><p class="muted">They do not stop you.</p><ul class="tx-notes">
+  <% [[b.noAddress, 'No address'], [b.twoNames, 'One ID with two different names'], [b.bigCash, 'Cash gift above ₹2,000: the donor gets no tax benefit for it']].forEach(function (w) { if (w[0].length) { %><li><b><%= w[1] %>:</b> <%= w[0].slice(0, 8).map(function (d) { return d.name || 'Name not given'; }).join(', ') %><%= w[0].length > 8 ? ' and ' + (w[0].length - 8) + ' more' : '' %></li><% } }) %></ul></section><% } %>
+<section class="ld-card"><h2 style="margin-top:0">Good to know</h2><ul class="tx-notes">
+  <li>For donations up to 31 March 2026 the forms are 10BD and 10BE. From 1 April 2026 they are called 113 and 114.</li>
+  <li>One donor’s gifts are added together. Cash and other payments stay on separate rows.</li>
+  <li>Membership fees are not in this list. Ask your accountant if any of them should be.</li>
+  <li>Rules and dates can change, so let your accountant look at the sheet before you file.</li></ul></section>
+</div>
+</div>
+
+<section style="margin-top:34px"><div class="ld-head"><div><h2 style="margin:0 0 4px;font-size:1.4rem">Rows in the statement</h2><p>This is what will be in the sheet.</p></div><% if (b.rows.length && !b.signed && !b.filed) { %><a class="btn btn-ghost" href="<%= url %>/sheet.csv">Download draft</a><% } %></div>
+<% if (!b.rows.length) { %><div class="ld-empty">No row yet. Rows appear when donors have an ID.</div><% } else { %>
+<div class="card list"><table data-face="0"><tr><th>Donor</th><th>ID</th><th>Kind of gift</th><th>How it was paid</th><th class="num">Amount</th></tr>
+<% b.rows.slice(0, 500).forEach(function (r) { %><tr><td><b><%= r.name %></b><small><%= r.address || 'No address' %></small></td><td><span class="serial"><%= r.idNo %></span><small><%= r.idCode === 'Permanent Account Number' ? 'PAN' : r.idCode %></small></td><td><%= r.type %></td><td><%= r.how === 'Cash' ? 'Cash' : 'Online, bank, UPI or cheque' %></td><td class="num"><b><%= rs(r.amount) %></b></td></tr><% }) %></table></div>
+<% if (b.rows.length > 500) { %><p class="muted">The first 500 rows are shown. The sheet has all of them.</p><% } %><% } %></section>
+<% } %>
+</div></body></html>

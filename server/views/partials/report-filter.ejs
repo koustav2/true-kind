@@ -1,0 +1,39 @@
+<%# The dropdowns over a report. Choosing one shows the result at once; "Choose
+    dates" opens two date boxes first. `filter` comes from utils/report-filter.js,
+    `found` is what the list below holds, in words. %>
+<style>
+.rf{display:flex;flex-wrap:wrap;gap:14px 16px;align-items:flex-end;margin:0 0 22px;padding:16px 20px;border:1px solid var(--rule);border-radius:16px;background:var(--tint)}
+.rf>div{flex:1 1 170px;max-width:270px;min-width:0}.rf label{display:block;margin:0 0 5px;font-size:.92rem;font-weight:500;color:var(--ink)}
+.rf select,.rf input{margin:0;min-height:46px;background-color:#fff}
+.rf .rf-dates{flex:1 1 330px;max-width:460px;display:flex;gap:10px;align-items:flex-end}.rf-dates[hidden]{display:none!important}.rf-dates>div{flex:1;min-width:0}.rf .btn{min-height:46px}
+.rf-end{flex:1 0 100%!important;max-width:none!important;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:.96rem}.rf-end:empty{display:none!important}
+@media(max-width:640px){.rf>div{max-width:none;flex-basis:100%}.rf .rf-dates{flex-wrap:wrap;max-width:none}}
+@media print{.rf{display:none!important}}
+</style>
+<form class="rf" id="rf" aria-label="Filter this report">
+  <div><label for="rf-period">Period</label><select id="rf-period" name="period"><% filter.periods.forEach(function (p) { %><option value="<%= p[0] %>"<%= filter.period === p[0] ? ' selected' : '' %>><%= p[1] %></option><% }) %></select></div>
+  <div class="rf-dates"<%- filter.period === 'custom' ? '' : ' hidden' %>><div><label for="rf-from">From</label><input id="rf-from" type="date" name="from" required value="<%= filter.period === 'custom' ? filter.from : '' %>"<%- filter.period === 'custom' ? '' : ' disabled' %>></div>
+    <div><label for="rf-to">To</label><input id="rf-to" type="date" name="to" required value="<%= filter.period === 'custom' ? filter.to : '' %>"<%- filter.period === 'custom' ? '' : ' disabled' %>></div><button class="btn btn-purple btn-sm">Show</button></div>
+  <% filter.fields.forEach(function (f) { %><div><label for="rf-<%= f.name %>"><%= f.label %></label><select id="rf-<%= f.name %>" name="<%= f.name %>"><option value=""><%= f.all %></option><% f.options.forEach(function (o) { %><option value="<%= o[0] %>"<%= f.value === o[0] ? ' selected' : '' %>><%= o[1] %></option><% }) %></select></div><% }) %>
+  <noscript><button class="btn btn-purple">Show</button></noscript>
+  <div class="rf-end"><% if (typeof found !== 'undefined' && found) { %><strong role="status"><%= found %></strong><% } %><% if (filter.on) { %><a href="?">Clear filters</a><% } %></div>
+</form>
+<script>
+(function () {
+  var f = document.getElementById('rf'), dates = f.querySelector('.rf-dates'), period = f.elements.period;
+  function own() { var on = period.value === 'custom'; dates.hidden = !on; dates.querySelectorAll('input').forEach(function (i) { i.disabled = !on; }); return on; }
+  f.addEventListener('change', function (e) {
+    if (e.target.type === 'date') return;
+    if (own() && e.target === period) return f.elements.from.focus();
+    f.requestSubmit();
+  });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (period.value === 'custom' && f.elements.from.value > f.elements.to.value) { var a = f.elements.from.value; f.elements.from.value = f.elements.to.value; f.elements.to.value = a; }
+    var q = new URLSearchParams(); new FormData(f).forEach(function (v, k) { if (v) q.append(k, v); });
+    location.href = location.pathname + '?' + q;
+  });
+  /* The browser's Back button can bring back a dropdown that no longer fits the list. */
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { f.reset(); own(); } });
+})();
+</script>

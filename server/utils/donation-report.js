@@ -6,7 +6,7 @@ const { Donation, OfflineDonation, User } = require('../models');
 const { MODE_LABEL } = require('./receipts');
 
 const PERIODS = {
-  month: 'This month', lastmonth: 'Last month', year: 'This financial year', lastyear: 'Last financial year', all: 'All time'
+  today: 'Today', week: 'Last 7 days', month: 'This month', lastmonth: 'Last month', year: 'This financial year', lastyear: 'Last financial year', all: 'All time'
 };
 
 const day = s => {
@@ -18,12 +18,17 @@ const day = s => {
 const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 
 /* { key, from, to }: `to` is the first moment AFTER the period. */
-function periodOf(q, now = new Date()) {
+function periodOf(q, now = new Date(), start = 'year') {
   const y = now.getFullYear(), m = now.getMonth(), fy = m >= 3 ? y : y - 1;     // April to March
   const a = day(q.from), b = day(q.to);
   if (a && b && a <= b) return { key: 'custom', from: a, to: new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1) };
-  const key = Object.prototype.hasOwnProperty.call(PERIODS, q.period) ? q.period : 'year';
+  /* "2024-25" is a financial year. This one and the last have their own names. */
+  const f = /^(20\d{2})-(\d{2})$/.exec(String(q.period || '')), n = f && (+f[1] + 1) % 100 === +f[2] ? +f[1] : null;
+  if (n && n !== fy && n !== fy - 1) return { key: q.period, from: new Date(n, 3, 1), to: new Date(n + 1, 3, 1) };
+  const key = n ? (n === fy ? 'year' : 'lastyear') : Object.prototype.hasOwnProperty.call(PERIODS, q.period) ? q.period : start;
   const [from, to] = {
+    today: [new Date(y, m, now.getDate()), new Date(y, m, now.getDate() + 1)],
+    week: [new Date(y, m, now.getDate() - 6), new Date(y, m, now.getDate() + 1)],
     month: [new Date(y, m, 1), new Date(y, m + 1, 1)],
     lastmonth: [new Date(y, m - 1, 1), new Date(y, m, 1)],
     year: [new Date(fy, 3, 1), new Date(fy + 1, 3, 1)],
@@ -44,7 +49,8 @@ async function donationReport(q) {
     receiptNo: d.receiptNo, txnId: d.txnId, ref: d.gatewayRef || d.txnId, kind: d.kind, category: d.category, amount: d.amount,
     at: d.paidAt || d.createdAt, mode: modeOf.get(d.id) || 'online',
     name: (d.user || d.guest || {}).name || '', email: (d.user || d.guest || {}).email || ''
-  })).filter(r => (!period.from || r.at >= period.from) && (!period.to || r.at < period.to))
+  })).filter(r => (!q.kind || r.kind === q.kind) && (!q.category || r.category === q.category) && (!q.mode || (q.mode === 'offline' ? r.mode !== 'online' : r.mode === q.mode)))
+    .filter(r => (!period.from || r.at >= period.from) && (!period.to || r.at < period.to))
     .sort((a, b) => b.at - a.at);
 
   const by = label => {
@@ -86,4 +92,4 @@ async function donationReport(q) {
   };
 }
 
-module.exports = { donationReport, PERIODS, isoDay: iso };
+module.exports = { donationReport, PERIODS, periodOf, isoDay: iso };

@@ -4,11 +4,12 @@
 <% var hand = payments.filter(function (p) { return p.recordedBy; }).length; %>
 <div class="wrap">
 <div class="ld-head"><div><h1>Membership receipts</h1><p>Every membership fee received, with its receipt.</p></div>
-  <% if (payments.length) { %><div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/membership-receipts.csv">Download list</a></div><% } %></div>
+  <% if (payments.length) { %><div class="of-acts"><a class="btn btn-ghost" href="/portal/admin/membership-receipts.csv?<%= filter.file() %>">Download list</a></div><% } %></div>
+<%- include('../partials/report-filter', { found: payments.length + (payments.length === 1 ? ' receipt' : ' receipts') }) %>
 <div class="ld-tiles">
 <% [['Received', '₹' + (total / 100).toLocaleString('en-IN'), '#3b7a00', 'chart'], ['Payments', payments.length, '#6a3a9e', 'receipt'], ['Paid online', payments.length - hand, '#0276AC', 'card'], ['Entered by hand', hand, '#c22437', 'form']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
 </div>
-<% if (!payments.length) { %><div class="ld-empty">No membership fees recorded yet. Payments made online land here by themselves; cash, bank, UPI and cheque payments appear once you record them from <a href="/portal/admin/members?status=guest">New memberships</a>.</div><% } else { %>
+<% if (!payments.length) { %><div class="ld-empty"><% if (filter.on) { %>No receipt fits this choice.<% } else { %>No membership fees recorded yet. Payments made online land here by themselves; cash, bank, UPI and cheque payments appear once you record them from <a href="/portal/admin/members?status=guest">New memberships</a>.<% } %></div><% } else { %>
 <div class="card list"><table data-face="0">
 <tr><th>Member</th><th>Plan</th><th class="num">Amount</th><th>Paid by</th><th>Date</th><th>Receipt</th></tr>
 <% payments.forEach(function (p) { %>

@@ -365,7 +365,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
     }
     function lay() {
       box.classList.remove("runs"); row.textContent = ""; row.appendChild(set());
-      var far = row.firstChild.offsetWidth, runs = far - 22 > box.clientWidth && !reduceMotion;
+      var far = row.firstChild.offsetWidth, runs = far - 16 > box.clientWidth && !reduceMotion;
       if (runs) {
         row.appendChild(set(true));
         row.style.setProperty("--pn-far", far + "px"); row.style.setProperty("--pn-time", Math.round(far / 45) + "s"); box.classList.add("runs");
@@ -759,6 +759,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
 
     function prepare(card) {
       card.dataset.pct = readPct(card);
+      card.style.setProperty("--p", 0);
       var arc = card.querySelector(".ring-progress");
       var halo = card.querySelector(".ring-halo");
       [arc, halo].forEach(function (el) {
@@ -781,6 +782,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
       if (halo) halo.style.strokeDashoffset = off;
       if (head) head.style.transform = "rotate(" + pct * 3.6 + "deg)";
       if (num) num.textContent = String(Math.round(pct));
+      card.style.setProperty("--p", pct);          // the lit segments, kind.css
       card.classList.add("is-filled");
     }
 
@@ -802,7 +804,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
         card.classList.add("is-filled");
 
         if (!num) return;
-        var DUR = 1250;
+        var DUR = 2000;
         var t0 = null;
         // ease-out-cubic. The analytic twin of --ease-dial's
         // cubic-bezier(0.33, 1, 0.68, 1), so the number and the arc land together.
@@ -811,6 +813,7 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
           if (t0 === null) t0 = ts;
           var t = Math.min(1, (ts - t0) / DUR);
           num.textContent = String(Math.round(pct * ease(t)));
+          card.style.setProperty("--p", (pct * ease(t)).toFixed(1));
           if (t < 1) requestAnimationFrame(tick);
           else num.textContent = String(Math.round(pct));
         }
@@ -1121,6 +1124,28 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
         });
     });
   });
+
+  /* ----------------------------------------------------------------------
+     Footer social logos, as set in the admin. If the request fails the links
+     already in the page stay. The logos are CSS, chosen by the aria-label.
+     ---------------------------------------------------------------------- */
+  var social = document.querySelector("footer.site .foot-social");
+  if (social) {
+    fetch(API_BASE + "/social", { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.links)) return;
+        social.textContent = "";
+        data.links.forEach(function (l) {
+          if (!/^https?:\/\//i.test(l.url)) return;
+          var a = document.createElement("a");
+          a.href = l.url; a.target = "_blank"; a.rel = "noopener";
+          a.setAttribute("aria-label", l.name);
+          social.appendChild(a);
+        });
+      })
+      .catch(function () {});
+  }
 
   /* ----------------------------------------------------------------------
      Footer year

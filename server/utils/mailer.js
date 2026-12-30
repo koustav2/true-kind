@@ -18,6 +18,7 @@ const { origin } = require('./verify');
 const brand = require('./brand');
 const pdf = require('./pdf');
 const certificates = require('./certificates');
+const form10ac = require('./form10ac');
 const { welcomeLetterPdf } = require('./letter');
 const { idCardPdf, cardContext } = require('./idcard');
 const { User, Donation, DonationMeta, VisitorCertificate, MembershipPayment, IdCardProfile, MailLog, Certificate, CertificateIssue } = require('../models');
@@ -37,9 +38,9 @@ const KINDS = {
   donation: {
     label: 'Thank you for a donation', when: 'Sent to the donor as soon as a donation is received.',
     tags: { name: 'Donor name', amount: 'Amount', programme: 'Programme', receipt: 'Receipt number', date: 'Date' },
-    files: { receipt: 'Donation receipt', certificate: 'Donor certificate' },
+    files: { receipt: 'Donation receipt', certificate: 'Donor certificate', form10ac: 'Form No. 10AC' },
     start: {
-      on: true, colour: 'brand', receipt: true, certificate: true, design: 'kindness',
+      on: true, colour: 'brand', receipt: true, certificate: true, form10ac: true, design: 'kindness',
       ...WORDS.donation[0],
       button: 'See our work', link: '/work.html'
     },
@@ -104,8 +105,11 @@ function address(link) {
   return /^\/(?!\/)/.test(link) ? origin() + link : '';
 }
 
+/* Ticked, and there to be sent: Form 10AC only once the office has uploaded it. */
+const attached = (k, t, all) => Object.keys(k.files).filter(f => t[f] && (f !== 'form10ac' || all || form10ac.own()));
+
 /* Tables and inline styles, because that is what mail programs still need. */
-function render(kind, t, v, { logo = 'cid:tk-logo', see = false } = {}) {
+function render(kind, t, v, { logo = 'cid:tk-logo', see = false, all = false } = {}) {
   const look = COLOURS[t.colour] || COLOURS.brand, o = config.org, k = LETTERS[kind], href = address(t.link);
   const paint = `background-color:${look.base};background-image:linear-gradient(100deg,${look.run})`;
   const F = 'font-family:Arial,Helvetica,sans-serif;', P = F + 'font-size:16px;line-height:1.65;color:#1f2937;', small = F + 'font-size:13px;line-height:1.6;';
@@ -114,7 +118,7 @@ function render(kind, t, v, { logo = 'cid:tk-logo', see = false } = {}) {
     .map(p => `<p style="margin:0 0 18px;${P}">${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
   const facts = k.facts(v).filter(f => f[1]).map(([a, b], i) =>
     `<tr><td style="padding:10px 18px;${i ? 'border-top:1px solid #dde2f0;' : ''}${F}font-size:15px;line-height:1.5;color:#4b5563">${esc(a)}</td><td align="right" style="padding:10px 18px;${i ? 'border-top:1px solid #dde2f0;' : ''}${F}font-size:15px;line-height:1.5;font-weight:bold;color:#111827">${esc(b)}</td></tr>`).join('');
-  const files = Object.keys(k.files).filter(f => t[f]);
+  const files = attached(k, t, all);
   const title = words => `<p style="margin:0 0 10px;${F}font-size:15px;line-height:1.4;font-weight:bold;color:${look.base}">${words}</p>`;
   const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(fill(t.subject, v))}</title></head>
 <body style="margin:0;padding:0;background:#e9ecf5"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9ecf5"><tr><td align="center" style="padding:24px 12px">
@@ -172,6 +176,7 @@ async function gather(kind, refId, t) {
       const vc = await donorCertificate(d, name, who.email, t.design);
       files.push({ filename: `Certificate ${vc.serial}.pdf`, content: () => toBuffer(o => pdf.visitorCertificatePdf(o, vc)) });
     }
+    if (who.email && t.form10ac && form10ac.own()) files.push({ filename: form10ac.FILENAME, content: form10ac.read });
     return { email: who.email, name, files, values: { name, amount: rs(d.amount), programme: d.category === 'Where it is needed most' ? 'the work that needs it most' : d.category, receipt: d.receiptNo, date: day(d.paidAt) } };
   }
   if (kind === 'certificate') {
@@ -273,6 +278,11 @@ async function sampleFile(res, kind, file, design) {
       template: 'donor:' + (pdf.DONOR_TEMPLATES[design] ? design : template('donation').design) }, true);
     return true;
   }
+  if (kind === 'donation' && file === 'form10ac') {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.end(form10ac.own() ? await form10ac.read() : await form10ac.samplePdf());
+    return true;
+  }
   if (kind === 'certificate' && file === 'certificate') return pdf.samplePdf(res, 'cert', 'navy');
   if (kind === 'welcome' && file === 'receipt') return pdf.samplePdf(res, 'receipt', 'membership');
   if (kind === 'welcome' && file === 'letter') { await welcomeLetterPdf(res, user, { plan: 'annual', paidAt: now, validTill: till }, { sample: true }); return true; }
@@ -284,8 +294,8 @@ async function sendTest(kind, to) {
   const t = template(kind), mail = render(kind, t, SAMPLE[kind]());
   mail.subject = 'Test: ' + mail.subject;
   try {
-    await deliver(to, '', mail, Object.keys(KINDS[kind].files).filter(f => t[f])
-      .map(f => ({ filename: `Sample ${f}.pdf`, content: () => toBuffer(o => sampleFile(o, kind, f)) })));
+    await deliver(to, '', mail, attached(KINDS[kind], t)
+      .map(f => ({ filename: f === 'form10ac' ? form10ac.FILENAME : `Sample ${f}.pdf`, content: () => toBuffer(o => sampleFile(o, kind, f)) })));
     await MailLog.create({ kind: 'test', email: to, subject: mail.subject, status: 'sent' });
     return null;
   } catch (e) {
@@ -294,4 +304,4 @@ async function sendTest(kind, to) {
   }
 }
 
-module.exports = { findServer, check, KINDS, COLOURS, SAMPLE, template, cleanTemplate, render, ready, explain, open, deliver, sendFor, sendTest, sampleFile };
+module.exports = { toBuffer, findServer, check, KINDS, COLOURS, SAMPLE, template, cleanTemplate, render, ready, explain, open, deliver, sendFor, sendTest, sampleFile };
