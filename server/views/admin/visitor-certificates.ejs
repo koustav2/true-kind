@@ -1,97 +1,55 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'vcerts'}) %>
 <%#
-  Visitor certificates — for somebody with no account.
-
-  The reference admin has exactly this form (name, father's name, mobile, email,
-  programme, pick a template). It is a separate table rather than a
-  CertificateIssue because that one requires a userId, and issuing through it
-  would mean silently creating a login for a person who never asked for one.
-
-  Its designs are its own set: upright A4, so it is never mistaken for a
-  member's landscape certificate.
+  Visitor certificates, for somebody with no account. A table of its own rather
+  than a CertificateIssue because that needs a userId, and issuing through it
+  would create a login for a person who never asked for one. Its designs are
+  upright A4, so it is never mistaken for a member's landscape certificate.
 %>
-<style>
-.vc-form{max-width:900px}
-.vc-row{display:grid;gap:12px}
-@media(min-width:560px){.vc-row.two{grid-template-columns:1fr 1fr}}
-</style>
-
+<% var A = '/portal/admin/visitor-certificates'; %>
 <div class="wrap">
-<p class="eyebrow">Certificates</p>
-<h1 style="margin-bottom:6px">Visitor certificates</h1>
+<%- include('../partials/doc-top', { icon: 'visitor', heading: 'Visitor certificates', lead: 'For a camp attendee, a visiting speaker or a school student: anybody who took part but has no account. It has its own number and QR code. No login is made.',
+  acts: '<button type="button" class="btn main" data-open="vcNew">' + include('../partials/icon', { name: 'plus' }) + 'Issue a certificate</button>',
+  tiles: [{ n: all, t: 'Issued in total', c: '#6a3a9e', icon: 'visitor', href: A, on: !show }, { n: all - gone, t: 'Valid now', c: '#3b7a00', icon: 'check', href: A + '?status=valid', on: show === 'valid' }, { n: gone, t: 'Withdrawn', c: '#c22437', icon: 'lock', href: A + '?status=withdrawn', on: show === 'withdrawn' }] }) %>
 
-<% if (saved === 'revoked') { %><div class="alert ok">Withdrawn. The serial now verifies as withdrawn.</div>
+<% if (saved === 'revoked') { %><div class="alert ok">Withdrawn. The number now verifies as withdrawn.</div>
 <% } else if (saved === 'restored') { %><div class="alert ok">Restored.</div>
-<% } else if (saved) { %><div class="alert ok">Issued — serial <span class="serial"><%= saved %></span>. Download the PDF from the list below.</div><% } %>
-<% if (error === 'name') { %><div class="alert err">A name is required.</div><% } %>
+<% } else if (saved) { %><div class="alert ok">Issued, number <span class="serial"><%= saved %></span>. Open the PDF from the list below.</div><% } %>
 
-<p class="muted" style="max-width:78ch">
-  For a camp attendee, a visiting speaker, a school student — anybody who took part but has
-  no portal account. It gets its own serial and verifies at
-  <a href="/verify" target="_blank" rel="noopener">/verify</a> exactly like a member's
-  certificate does. No login is created.
-</p>
-
-<div class="card">
-<h3 style="margin-top:0">Issue a certificate</h3>
-<form method="post" action="/portal/admin/visitor-certificates" class="vc-form">
-  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <div class="vc-row two">
-    <div><label for="name" style="margin-top:0">Name *</label><input id="name" name="name" required maxlength="120" placeholder="Full name"></div>
-    <div><label for="fatherName" style="margin-top:0">Father's / guardian's name</label><input id="fatherName" name="fatherName" maxlength="120"></div>
-  </div>
-  <div class="vc-row two">
-    <div><label for="mobile">Mobile</label><input id="mobile" name="mobile" type="tel" maxlength="30"></div>
-    <div><label for="email">Email</label><input id="email" name="email" type="email" maxlength="160"></div>
-  </div>
-  <label for="programme">Programme</label>
-  <input id="programme" name="programme" maxlength="120" list="prog-list"
-         placeholder="e.g. Digital Literacy Camp">
-  <datalist id="prog-list">
-    <% programmes.forEach(p => { %><option value="<%= p %>"></option><% }) %>
-  </datalist>
-  <p class="cms-hint">Printed as “for taking part in …”, so write the name of the camp or programme.</p>
-
-  <fieldset class="dp-set"><legend>Design</legend>
-  <%- include('../partials/design-picker', { set: 'visitor', designs: templates, chosen: 'navy' }) %></fieldset>
-
-  <button class="btn btn-purple btn-sm" style="margin-top:18px" type="submit">Issue certificate</button>
-</form>
-</div>
-
-<div class="card" style="padding:0;overflow-x:auto">
-<table data-face="1">
-<tr><th>Serial</th><th>Name</th><th>Programme</th><th>Contact</th><th>Issued</th><th>Status</th><th></th></tr>
-<% if (!list.length) { %>
-  <tr><td colspan="7" class="muted" style="padding:18px">None issued yet.</td></tr>
-<% } %>
-<% list.forEach(v => { %>
+<% if (all) { %><%- include('../partials/doc-ask', { list, what: 'Name, number, programme or mobile' }) %><% } %>
+<% if (!list.rows.length) { %><div class="dc-box"><p class="muted" style="margin:0"><%= all ? 'No certificate fits this choice.' : 'None issued yet. Press Issue a certificate to make the first one.' %></p></div><% } else { %>
+<div class="card dc-list no-tools">
+<table data-face="0">
+<tr><th>Given to</th><th>Programme</th><th>Number</th><th>Issued</th><th>Status</th><th></th></tr>
+<% list.rows.forEach(v => { var off = revoked[v.serial]; %>
 <tr>
-  <td class="serial"><%= v.serial %></td>
-  <td><%= v.name %><% if (v.fatherName) { %><br><span class="muted" style="font-size:.76rem">S/o, D/o <%= v.fatherName %></span><% } %></td>
+  <td><b><%= v.name %></b><small><%= [v.fatherName && 'S/o, D/o ' + v.fatherName, v.mobile, v.email].filter(Boolean).join(', ') || 'No contact given' %></small></td>
   <td><%= v.programme || '—' %></td>
-  <td><span class="muted" style="font-size:.78rem"><%= [v.mobile, v.email].filter(Boolean).join(' · ') || '—' %></span></td>
+  <td class="serial nw"><%= v.serial %></td>
   <td class="nw"><%= onDay(v.issuedOn || v.createdAt) %></td>
-  <td><% if (revoked[v.serial]) { %><span class="pill warn">Withdrawn</span><% } else { %><span class="pill ok">Valid</span><% } %></td>
-  <td style="display:flex;gap:6px;flex-wrap:wrap">
-    <a class="btn btn-ghost btn-sm" href="/portal/admin/visitor-certificates/<%= v.id %>.pdf" data-doc="Certificate <%= v.serial %>" target="_blank" rel="noopener">PDF</a>
-    <a class="btn btn-ghost btn-sm" href="/verify/<%= v.serial %>" target="_blank" rel="noopener">Verify</a>
-    <% if (revoked[v.serial]) { %>
-      <form method="post" action="/portal/admin/visitor-certificates/<%= v.id %>/restore">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
-      </form>
-    <% } else { %>
-      <form method="post" action="/portal/admin/visitor-certificates/<%= v.id %>/revoke"
-            data-ask="Withdraw <%= v.serial %>?">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="reason" value="Withdrawn by the Foundation">
-        <button class="btn btn-ghost btn-sm" type="submit">Withdraw</button>
-      </form>
-    <% } %>
-  </td>
+  <td><% if (off) { %><span class="pill warn">Withdrawn</span><% } else { %><span class="pill ok">Valid</span><% } %></td>
+  <td><%- include('../partials/doc-menu', { id: v.id, code: v.serial, pdf: A + '/' + v.id + '.pdf', doc: 'Certificate', gone: !!off, more: [], act: A + '/' + v.id }) %></td>
 </tr>
 <% }) %>
 </table>
 </div>
+<%- include('../partials/doc-pages', { list, things: 'certificates' }) %>
+<% } %>
+
+<dialog class="pp dc-pop" id="vcNew" aria-labelledby="vcNewH"<%- error ? ' data-now' : '' %>>
+<div class="pp-top"><div><h2 id="vcNewH">Issue a certificate</h2><p>For a visitor without an account.</p></div><button type="button" data-shut>Close</button></div>
+<form method="post" action="<%= A %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (error === 'name') { %><div class="alert err">A name is required.</div><% } %>
+  <div class="row2">
+    <div><label for="name">Name *</label><input id="name" name="name" required maxlength="120" placeholder="Full name"></div>
+    <div><label for="fatherName">Father's / guardian's name</label><input id="fatherName" name="fatherName" maxlength="120"></div>
+    <div><label for="mobile">Mobile</label><input id="mobile" name="mobile" type="tel" maxlength="30"></div>
+    <div><label for="email">Email</label><input id="email" name="email" type="email" maxlength="160"></div>
+  </div>
+  <label for="programme">Programme</label><input id="programme" name="programme" maxlength="120" list="prog-list" placeholder="Digital Literacy Camp">
+  <datalist id="prog-list"><% programmes.forEach(p => { %><option value="<%= p %>"></option><% }) %></datalist>
+  <p class="hint">Printed as “for taking part in …”, so write the name of the camp or programme.</p>
+  <fieldset class="dp-set"><legend>Design</legend>
+  <%- include('../partials/design-picker', { set: 'visitor', designs: templates, chosen: 'navy' }) %></fieldset>
+  <div class="dc-end"><button class="btn btn-purple" type="submit">Issue certificate</button></div>
+</form></dialog>
 </div></body></html>

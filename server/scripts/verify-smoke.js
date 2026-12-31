@@ -278,7 +278,7 @@ const base = 'http://127.0.0.1:3994';
 
   html = await (await get('/portal/admin/verification-log')).text();
   check('the verification log page renders', html.includes('Verification log'));
-  check('...counting the answers given', /valid<\/span>/.test(html));
+  check('...counting the answers given', /<b>[1-9]\d*<\/b><small>Valid</.test(html));
   check('...and listing withdrawals when there are any', html.includes('Withdrawn documents'));
   check('the log is in the admin nav', html.includes('/portal/admin/verification-log'));
 

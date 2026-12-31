@@ -33,28 +33,21 @@
 @media(max-width:600px){.dr-bars{gap:1px}.dr-chart{margin-left:54px}.dr-bars small.thin{display:none}}
 @media print{.bar,.side,.side-shade,.howto,.dr-acts,#tk-loader{display:none!important}body:has(>.side){padding:0!important;font-size:12px!important}
   .wrap{padding:0!important;max-width:none!important;margin:0!important}
-  .dr-bars i,.dr-split i,.ld-tile,.ld-cap .sq{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr,.dr-chart,.dr-split>div{break-inside:avoid}}
+  .dr-bars i,.dr-split i,.ld-cap .sq{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr,.dr-chart,.dr-split>div{break-inside:avoid}}
 </style>
 <div class="wrap">
-<div class="ld-head">
-  <div><h1>Donation report</h1>
-  <p><%= r.from ? date(r.period.from) + ' to ' + date(new Date(r.period.to - 1)) : 'Every donation since the beginning' %><%= filter.fields.filter(function (f) { return f.value; }).map(function (f) { return ', ' + f.options.find(function (o) { return o[0] === f.value; })[1]; }).join('') %>. Membership fees are not counted here.</p></div>
-  <div class="of-acts dr-acts">
-    <% if (canCsv) { %><a class="btn btn-ghost" href="/portal/admin/donations.csv?<%= filter.file() %>">Download for Excel</a><% } %>
-    <button type="button" class="btn btn-purple" onclick="print()">Print or save PDF</button>
-  </div>
-</div>
+<% var words = (r.from ? date(r.period.from) + ' to ' + date(new Date(r.period.to - 1)) : 'Every donation since the beginning') + filter.fields.filter(function (f) { return f.value; }).map(function (f) { return ', ' + f.options.find(function (o) { return o[0] === f.value; })[1]; }).join('') + '. Membership fees are not counted here.'; %>
+<%- include('../partials/doc-top', { icon: 'chart', heading: 'Donation report', lead: words.replace(/&/g, '&amp;').replace(/</g, '&lt;'),
+  acts: '<button type="button" class="btn main" onclick="print()">' + include('../partials/icon', { name: 'doc' }) + 'Print or save PDF</button>' + (canCsv ? '<a class="btn line" href="/portal/admin/donations.csv?' + filter.file().replace(/&/g, '&amp;') + '">' + include('../partials/icon', { name: 'down' }) + 'Download for Excel</a>' : ''),
+  tiles: r.rows.length ? [{ n: rs(r.total), t: 'Total received', c: '#3b7a00', icon: 'chart' }, { n: r.rows.length, t: 'Donations', c: '#6a3a9e', icon: 'heart' }, { n: rs(r.average), t: 'Average', c: '#0276AC', icon: 'receipt' }, { n: rs(r.largest), t: 'Largest', c: '#c22437', icon: 'award' }] : null }) %>
 
 <%- include('../partials/report-filter', { found: r.rows.length ? r.rows.length + (r.rows.length === 1 ? ' donation, ' : ' donations, ') + rs(r.total) : '' }) %>
 
 <% if (!r.rows.length) { %>
   <div class="ld-empty">No donation fits this choice. Choose something else above.</div>
 <% } else { %>
-<div class="ld-tiles">
-<% [['Total received', rs(r.total), '#3b7a00', 'chart'], ['Donations', r.rows.length, '#6a3a9e', 'heart'], ['Average', rs(r.average), '#0276AC', 'receipt'], ['Largest', rs(r.largest), '#c22437', 'award']].forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
-</div>
 
-<section class="ld-card"><div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'chart' }) %></span><h2><%= r.daily ? 'Received each day' : 'Received each month' %></h2></div>
+<section class="dc-box"><div class="ld-cap" style="--c:#6a3a9e"><span class="sq"><%- include('../partials/icon', { name: 'chart' }) %></span><h2><%= r.daily ? 'Received each day' : 'Received each month' %></h2></div>
 <% if (r.cut) { %><p class="muted">The latest 36 months. The totals cover the whole period.</p><% } %>
 <div class="dr-chart">
   <% [1, .5].forEach(function (f) { %><div class="dr-line" style="bottom:<%= f * 100 %>%"><span><%= rs(axis * f) %></span></div><% }) %>
@@ -70,15 +63,15 @@
 
 <div class="dr-split">
   <% r.groups.forEach(function (g) { %>
-  <div class="ld-card" style="margin:0"><div class="ld-cap"><h2><%= g[0] %></h2></div><ul>
+  <div class="dc-box"><div class="ld-cap"><h2><%= g[0] %></h2></div><ul>
     <% g[1].forEach(function (x) { %><li><span><%= x.label %> <small><%= x.n %></small></span><b><%= rs(x.amount) %></b><i style="width:<%= x.amount / g[1][0].amount * 100 %>%"></i></li><% }) %>
   </ul></div>
   <% }) %>
 </div>
 
-<h2 style="font-size:1.4rem">Donations in this report</h2>
+<div class="dc-h"><h2>Donations in this report</h2></div>
 <% if (r.rows.length > 300) { %><p class="muted">Showing the latest 300 of <%= r.rows.length %>. The totals above include all of them.</p><% } %>
-<div class="card" style="padding:0;overflow-x:auto">
+<div class="card dc-list">
 <table data-face="0">
 <tr><th>Name</th><th>Date</th><th>Programme</th><th>Paid by</th><th class="num">Amount</th><th>Receipt</th></tr>
 <% r.rows.slice(0, 300).forEach(function (d) { %>

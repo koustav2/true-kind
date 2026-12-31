@@ -1,74 +1,54 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'letters'}) %>
 <%#
-  Appointment letters: one form, then the register of letters issued.
+  Appointment letters: the register, and the form in a popup over it.
 
   PREVIEW BEFORE ISSUE. Preview renders whatever is typed with a SPECIMEN
   watermark and writes nothing. Issue mints the serial and saves the row. A
   serial is permanent and goes on paper that leaves the building, so it should
   not be spent on a first draft.
 %>
+<% var A = '/portal/admin/appointments'; %>
 <style>
 [hidden]{display:none!important}
-.lt-form{max-width:900px}
-.lt-row{display:grid;gap:4px 18px;grid-template-columns:1fr 1fr}
-.lt-row.three{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.lt-says{margin:20px 0 0;padding:16px 20px;border-radius:12px;background:#f6f1fb;font-size:.95rem}.lt-says ul{margin:8px 0;padding-left:20px}.lt-says p{margin:0;color:var(--text-soft)}
-.lt-more summary{font-weight:600;padding:0}
-.lt-more{margin-top:20px}.lt-more summary{cursor:pointer;padding:8px 0}
-.lt-acts{display:flex;gap:10px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.lt-row{display:grid;gap:14px 18px;grid-template-columns:1fr 1fr;margin-bottom:14px}.lt-row.three{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:10px}#otherBox{margin-bottom:14px}
+.lt-says{margin:20px 0 0;padding:16px 20px;border-radius:16px;background:linear-gradient(130deg,#f1e8fb,#eef4fd);font-size:.98rem}.lt-says ul{margin:8px 0;padding-left:20px}.lt-says p{margin:0;color:var(--text-soft)}
+.lt-more{margin-top:18px}.lt-more summary{cursor:pointer;padding:8px 0;font-weight:600}.lt-acts{display:flex;gap:10px;align-items:center;margin-top:24px;flex-wrap:wrap}
 @media(max-width:640px){.lt-row{grid-template-columns:1fr}}
 </style>
-
 <div class="wrap">
-<p class="eyebrow">Documents</p>
-<h1 style="margin-bottom:6px">Appointment letters</h1>
-<p class="muted" style="max-width:76ch">Choose the member and the subject, look at the preview, then issue.
-Each letter carries a reference and a QR code that anyone can check.</p>
+<%- include('../partials/doc-top', { icon: 'letter', heading: 'Appointment letters', lead: 'Choose the member and the subject, look at the preview, then issue. Each letter has a reference and a QR code that anyone can check.',
+  acts: members.length ? '<button type="button" class="btn main" data-open="ltNew">' + include('../partials/icon', { name: 'plus' }) + 'Write a letter</button>' : '',
+  tiles: [{ n: all, t: 'Letters issued', c: '#6a3a9e', icon: 'letter', href: A, on: !show }, { n: all - gone, t: 'Valid now', c: '#3b7a00', icon: 'check', href: A + '?status=valid', on: show === 'valid' }, { n: gone, t: 'Withdrawn', c: '#c22437', icon: 'lock', href: A + '?status=withdrawn', on: show === 'withdrawn' }] }) %>
 
 <% if (saved === 'withdrawn') { %><div class="alert ok">Withdrawn. The reference now verifies as withdrawn.</div>
 <% } else if (saved === 'restored') { %><div class="alert ok">Restored. The reference verifies as valid again.</div>
 <% } else if (saved) { %><div class="alert ok">Issued. Reference <span class="serial"><%= saved %></span>. Open the PDF from the list below.</div><% } %>
-<% if (error === 'member') { %><div class="alert err">Choose an active member.</div><% } %>
-<% if (error === 'name') { %><div class="alert err">The letter needs a name to be addressed to.</div><% } %>
-<% if (error === 'subject') { %><div class="alert err">You chose Other, so write the subject.</div><% } %>
-<% if (error === 'designation') { %><div class="alert err">Choose a subject. It decides what the letter appoints the person as.</div><% } %>
+<% if (!members.length) { %><div class="dc-note"><%- include('../partials/icon', { name: 'help' }) %><div>No active members yet. Record a membership payment first, then you can write a letter.</div></div><% } %>
 
-<% if (members.length) { %><%- include('../partials/letter-form') %>
-<% } else { %><div class="card"><p class="muted" style="margin:0">No active members yet. Record a membership payment first, then you can write a letter.</p></div><% } %>
-
-<div class="alert err" style="max-width:900px">
-  <strong>Before the first real letter goes out:</strong> the duties and rules in these letters have
-  not been checked by a lawyer. Have your legal adviser read them, above all the no-salary rule if somebody works fixed hours like an employee.
-</div>
-
-<h2 style="margin-top:34px">Letters issued</h2>
-<div class="card" style="padding:0;overflow-x:auto">
+<% if (all) { %><%- include('../partials/doc-ask', { list, what: 'Name, subject or reference' }) %><% } %>
+<% if (!letters.length) { %><div class="dc-box"><p class="muted" style="margin:0"><%= all ? 'No letter fits this choice.' : 'No letters issued yet.' %></p></div><% } else { %>
+<div class="card dc-list no-tools">
 <table data-face="0">
-<tr><th>Name</th><th>Subject</th><th>Reference</th><th>Dated</th><th>Status</th><th>Action</th></tr>
-<% if (!letters.length) { %>
-  <tr><td colspan="6" class="muted" style="padding:18px">No letters issued yet.</td></tr>
-<% } %>
+<tr><th>Name</th><th>Subject</th><th>Reference</th><th>Dated</th><th>Status</th><th></th></tr>
 <% letters.forEach(l => { const rev = revoked[l.serial]; %>
 <tr>
   <td><b><%= l.name %></b></td>
-  <td><%= subjectOf[l.id] || l.designation || '—' %><br><span class="muted" style="font-size:.8rem"><%= kindLabel[l.kind] || l.kind %></span></td>
-  <td class="serial" style="white-space:nowrap"><%= l.serial %></td>
-  <td style="white-space:nowrap"><%= onDay(l.letterDate) %></td>
+  <td><%= subjectOf[l.id] || l.designation || '—' %><small><%= kindLabel[l.kind] || l.kind %></small></td>
+  <td class="serial nw"><%= l.serial %></td>
+  <td class="nw"><%= onDay(l.letterDate) %></td>
   <td><% if (rev) { %><span class="pill warn">Withdrawn</span><% } else { %><span class="pill ok">Valid</span><% } %></td>
-  <td>
-    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-      <a class="btn btn-ghost btn-sm" href="/portal/admin/appointments/<%= l.id %>.pdf" data-doc="Appointment letter <%= l.serial %>" target="_blank" rel="noopener">PDF</a>
-      <a class="btn btn-ghost btn-sm" href="/verify/<%= l.serial %>" target="_blank" rel="noopener">Verify</a>
-      <form method="post" style="display:inline"
-            action="/portal/admin/appointments/<%= l.id %>/<%= rev ? 'restore' : 'revoke' %>"
-            data-ask="<%= rev ? "Restore" : "Withdraw" %> <%= l.serial %>?">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button class="btn btn-ghost btn-sm" type="submit"><%= rev ? 'Restore' : 'Withdraw' %></button>
-      </form>
-    </div>
-  </td>
+  <td><%- include('../partials/doc-menu', { id: l.id, code: l.serial, pdf: A + '/' + l.id + '.pdf', doc: 'Appointment letter', gone: !!rev, more: [l.userId && ['user', 'The member', '/portal/admin/members/' + l.userId]], act: A + '/' + l.id }) %></td>
 </tr>
 <% }) %>
 </table>
 </div>
+<%- include('../partials/doc-pages', { list, things: 'letters' }) %>
+<% } %>
+
+<div class="dc-note" style="margin-top:24px"><%- include('../partials/icon', { name: 'help' }) %><div><strong>Before the first real letter goes out:</strong> the duties and rules in these letters have not been checked by a lawyer. Have your legal adviser read them, above all the no-salary rule if somebody works fixed hours like an employee.</div></div>
+
+<% if (members.length) { %><dialog class="pp dc-pop" id="ltNew" aria-labelledby="ltNewH"<%- error || chosen ? ' data-now' : '' %>>
+<div class="pp-top"><div><h2 id="ltNewH">Write a letter</h2><p>Look at the preview before you issue it.</p></div><button type="button" data-shut>Close</button></div>
+<% var says = { member: 'Choose an active member.', name: 'The letter needs a name to be addressed to.', subject: 'You chose Other, so write the subject.', designation: 'Choose a subject. It decides what the letter appoints the person as.' }[error]; if (says) { %><div class="alert err" style="margin:18px 26px 0"><%= says %></div><% } %>
+<%- include('../partials/letter-form') %></dialog><% } %>
 </div></body></html>

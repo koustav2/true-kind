@@ -158,8 +158,7 @@ const base = 'http://127.0.0.1:3993';
   html = await (await get('/portal/admin/certificates/issued')).text();
   check('the issued register renders', html.includes('Issued certificates'));
   check('...listing the serial', html.includes(issue.serial));
-  check('...and counting it as valid', /1<\/b><span>currently valid/.test(html.replace(/\s+/g, '')) ||
-    html.includes('currently valid'));
+  check('...and counting it as valid', /<b>1<\/b><small>Valid now/.test(html));
 
   /* ---- visitor certificates ------------------------------------------- */
 

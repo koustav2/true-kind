@@ -1,0 +1,51 @@
+<%# The look of Documents and Reports, and what its popups and menus do.
+    A popup:  <dialog class="pp dc-pop" id="x">, opened by data-open="x". data-now opens it with the page.
+    A menu:   doc-menu.ejs %>
+<style>
+.dc-top{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;gap:18px 22px;align-items:center;margin:0 0 20px;padding:28px 30px 32px;border-radius:26px;background:linear-gradient(110deg,var(--flow));color:#fff}
+.dc-top::before{content:"";position:absolute;z-index:-1;right:-50px;top:-90px;width:340px;height:300px;border-radius:46% 40px 40px 40%/52% 40px 40px 36%;background:#ffffff14;transform:rotate(-14deg)}.dc-top::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(90deg,var(--logo-line))}
+.dc-ic{flex:none;display:grid;place-items:center;width:66px;height:66px;border-radius:46% 18px 18px 40%/52% 18px 18px 36%;background:#fff;color:var(--purple-deep)}.dc-ic .ico{width:32px;height:32px}
+.dc-top>div:not(.dc-acts){flex:1 1 340px;min-width:0}body:has(>.side) .dc-top h1{margin:0 0 6px;color:#fff;font-size:clamp(1.7rem,3vw,2.2rem)}.dc-top p{margin:0;max-width:66ch;color:#efe7fa;font-size:1.02rem;line-height:1.55}.dc-top p a{color:#fff}
+.dc-acts{display:flex;flex-wrap:wrap;gap:10px}.dc-acts .btn{display:inline-flex;gap:9px;align-items:center;min-height:48px;border-radius:20px 9px 20px 9px}.dc-acts .main{border:0;background:#fff;color:#4a2a78}.dc-acts .main:hover{background:#f0e6fc;color:#4a2a78}.dc-acts .line{border:1.5px solid #ffffff8c;background:none;color:#fff}.dc-acts .line:hover{background:#ffffff24;color:#fff}.dc-top :focus-visible{outline:3px solid #fff;outline-offset:3px}
+.dc-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin:0 0 20px}.dc-tile{display:flex;gap:14px;align-items:center;padding:14px 16px;border:1.5px solid color-mix(in srgb,var(--c) 26%,#fff);border-radius:20px;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 15%,#fff),color-mix(in srgb,var(--c) 4%,#fff));color:var(--ink);text-decoration:none}
+.dc-tile .sq{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:46% 14px 14px 40%/52% 14px 14px 36%;background:var(--c);color:#fff}.dc-tile .sq .ico{width:23px;height:23px}.dc-tile b{display:block;font:600 1.55rem/1.1 'Fraunces',serif}.dc-tile small{font-size:.95rem;color:#3f3850}a.dc-tile:hover{border-color:var(--c)}.dc-tile[aria-current]{border-color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}a.dc-tile:focus-visible{outline:3px solid var(--brand-blue);outline-offset:2px}
+
+/* search over a list, and its pages under it */
+.wrap .dc-ask{gap:12px;margin:0 0 14px}.dc-find{position:relative;flex:1 1 280px;max-width:460px}.dc-find .ico{position:absolute;left:15px;top:50%;translate:0 -50%;color:var(--purple);pointer-events:none}.wrap .dc-find input{width:100%;min-height:48px;margin:0;padding-left:46px;border-radius:14px}.dc-ask p{margin:0;color:var(--text-soft)}.dc-ask p b{color:var(--ink)}
+.dc-foot{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:16px 0 30px}.dc-foot form{display:flex;gap:10px;align-items:center;margin:0}.dc-foot label{margin:0;font-weight:400;color:var(--text-soft)}.dc-foot select{width:auto;min-height:44px;margin:0}
+.dc-pages{display:flex;flex-wrap:wrap;gap:6px}.dc-pages :is(a,span){display:grid;place-items:center;min-width:44px;height:44px;padding:0 8px;box-sizing:border-box;border-radius:12px;color:#4a2a78;font-weight:600;text-decoration:none}.dc-pages a{border:1px solid var(--rule-strong)}.dc-pages a:hover{border-color:var(--purple);background:var(--tint)}.dc-pages a[aria-current]{background:var(--purple-deep);border-color:var(--purple-deep);color:#fff}.dc-pages span{min-width:22px;padding:0;color:var(--text-soft)}.dc-pages .to{padding:0 16px}
+.wrap .card.dc-list{margin:0;padding:0;overflow-x:auto;border-radius:20px;box-shadow:0 10px 30px -18px rgba(74,42,120,.35)}.dc-list td small{display:block;font-size:.92rem;color:var(--text-soft)}.dc-list td b{font-weight:600;color:var(--ink)}
+.dc-do{display:flex;gap:6px;align-items:center;justify-content:flex-end}table.tc .dc-do{justify-content:stretch}table.tc .dc-do>.btn{flex:1;justify-content:center}.dc-do>.btn{white-space:nowrap}.dc-dots{display:grid;place-items:center;flex:none;width:42px;height:42px;padding:0;border:0;border-radius:12px;background:none;color:#4a2a78;cursor:pointer}.dc-dots:hover,.dc-dots[aria-expanded=true]{background:#ece2f8}.dc-dots:focus-visible{outline:3px solid var(--brand-blue)}table.tc .dc-dots{background:var(--tint)}
+.dc-menu{position:fixed;inset:auto;margin:0;width:236px;padding:8px;border:1px solid var(--rule);border-radius:16px;background:#fff;box-shadow:0 22px 46px -12px rgba(40,20,70,.45)}.dc-menu form{margin:0}.dc-menu :is(a,button){display:flex;gap:11px;align-items:center;width:100%;box-sizing:border-box;min-height:42px;padding:6px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 .98rem 'Work Sans',sans-serif;text-align:left;text-decoration:none;cursor:pointer}.dc-menu :is(a,button):is(:hover,:focus-visible){background:var(--tint)}.dc-menu .ico{flex:none;color:var(--purple)}.dc-menu .stop,.dc-menu .stop .ico{color:#a81b2b}
+
+/* popups with a form */
+.pp{max-height:94vh;margin:auto;padding:0;border:0;border-radius:22px;background:#fff;color:var(--ink);box-shadow:0 30px 80px rgba(20,8,48,.45)}.pp::backdrop{background:rgba(20,10,44,.68)}.pp-top{display:flex;align-items:center;gap:16px;padding:16px 16px 16px 26px;background:linear-gradient(100deg,var(--flow));color:#fff}.pp-top div{flex:1;min-width:0}.wrap .pp-top h2{margin:0;color:#fff;font-size:1.25rem}.pp-top p{margin:2px 0 0;color:#fff}.pp-top button{min-height:42px;padding:0 18px;border:0;border-radius:21px;background:#fff;color:#3a1a86;font:600 .94rem 'Work Sans',sans-serif;cursor:pointer}.wrap .pp form{padding:22px 26px 26px}.pp label{margin-top:0}
+.pp.dc-pop{width:min(860px,95vw)}.dc-pop .pp-top{position:sticky;top:0;z-index:4}.dc-pop form.card,.dc-pop form{margin:0;border:0;box-shadow:none;max-width:none;background:none}.dc-pop .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px;margin-bottom:16px}.dc-pop [type=submit]{width:auto}.dc-pop .dc-end{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:24px}.dc-pop .dc-end [type=submit]{min-width:170px}.dc-pop .hint{margin:6px 0 0;font-size:.93rem;color:var(--text-soft)}.dc-pop .dp-set{margin:20px 0 0}
+.dc-note{display:flex;gap:14px;align-items:flex-start;margin:0 0 22px;padding:16px 20px;border-radius:18px;background:#fff5dc;color:#4d3500;line-height:1.55}.dc-note .ico{flex:none;margin-top:2px;color:#8a5a00}
+.dc-h{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;justify-content:space-between;margin:38px 0 14px}.wrap .dc-h h2{margin:0;font-size:1.4rem}.dc-h p{flex:1 1 300px;margin:0;color:var(--text-soft)}
+.dc-box{padding:24px 26px;border:1px solid var(--rule);border-radius:22px;background:#fff;box-shadow:0 10px 30px -20px rgba(74,42,120,.4);min-width:0}.wrap .dc-box h2{margin:0 0 6px;font-size:1.3rem}.dc-two{display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}.dc-two .dc-box{margin:0}
+@media(max-width:640px){.dc-top{padding:22px 20px 26px;border-radius:22px}.dc-ic{width:54px;height:54px}.dc-tiles{grid-template-columns:1fr 1fr;gap:10px}.dc-tile{padding:12px;gap:10px}.dc-tile .sq{width:38px;height:38px}.dc-tile b{font-size:1.3rem}.dc-pop .row2{grid-template-columns:1fr}.dc-do{justify-content:flex-start}.dc-pages{width:100%;justify-content:center}.dc-box{padding:20px 18px}.dc-acts,.dc-acts .btn{flex:1 1 auto;justify-content:center}}
+@media print{.dc-top{padding:0 0 10px;background:none;color:#000}.dc-top::before,.dc-ic,.dc-acts,.dc-foot,.dc-ask{display:none!important}body:has(>.side) .dc-top h1,.dc-top p{color:#000}.dc-tile,.dc-tile .sq{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-open]'), pop = e.target.closest('dialog.dc-pop');
+    if (b) return document.getElementById(b.dataset.open).showModal();
+    if (pop && (e.target === pop || e.target.closest('[data-shut]'))) pop.close();
+  });
+  document.addEventListener('change', function (e) { if (e.target.matches('.dc-foot select')) e.target.form.submit(); });
+  /* A row's menu opens beside its button, upwards when there is no room below. */
+  var opened = 0;
+  document.querySelectorAll('.dc-menu').forEach(function (m) {
+    var but = document.querySelector('[popovertarget="' + m.id + '"]');
+    m.addEventListener('toggle', function (e) {
+      var on = e.newState === 'open', r = but.getBoundingClientRect(), h = m.offsetHeight; but.setAttribute('aria-expanded', on); if (!on) return; opened = Date.now();
+      m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.right - m.offsetWidth)) + 'px';
+      m.style.top = (r.bottom + 6 + h > innerHeight && r.top - h > 6 ? r.top - h - 6 : r.bottom + 6) + 'px';
+    });
+  });
+  addEventListener('scroll', function () { var m = document.querySelector('.dc-menu:popover-open'); if (m && Date.now() - opened > 250) m.hidePopover(); }, { passive: true, capture: true });
+  var now = document.querySelector('dialog[data-now]'); if (now) now.showModal();
+});
+</script>

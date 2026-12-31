@@ -1,0 +1,4 @@
+<%# Search over a list. list: listPage() in routes/admin.js   what: what can be typed %>
+<form class="list-tools dc-ask" method="get" role="search"><% Object.keys(list.keep).forEach(function (k) { if (k !== 'q') { %><input type="hidden" name="<%= k %>" value="<%= list.keep[k] %>"><% } }) %>
+  <div class="dc-find"><%- include('icon', { name: 'search' }) %><input type="search" name="q" value="<%= list.q %>" maxlength="80" placeholder="<%= what %>" aria-label="Search: <%= what %>"></div>
+  <p role="status"><% if (list.total) { %>Showing <b><%= list.from.toLocaleString('en-IN') %> to <%= list.to.toLocaleString('en-IN') %></b> of <b><%= list.total.toLocaleString('en-IN') %></b><% } else { %>Nothing found<% } %><% if (list.q) { %> <a href="?<%= new URLSearchParams(Object.assign({}, list.keep, { q: '' })) %>">Clear search</a><% } %></p></form>

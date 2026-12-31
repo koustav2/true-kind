@@ -1,0 +1,7 @@
+<%# The coloured top of every page in Documents and Reports.
+    icon, heading, lead (html)   acts (html, optional): the buttons at the right
+    tiles (optional): [{ n, t, c, icon, href, on }], numbers that also filter the list
+    Loads the look of these pages (doc-style.ejs). %>
+<%- include('doc-style') %>
+<header class="dc-top"><span class="dc-ic" aria-hidden="true"><%- include('icon', { name: icon }) %></span><div><h1><%= heading %></h1><p><%- lead %></p></div><% if (typeof acts !== 'undefined' && acts) { %><div class="dc-acts"><%- acts %></div><% } %></header>
+<% if (typeof tiles !== 'undefined' && tiles) { %><nav class="dc-tiles" aria-label="Show"><% tiles.forEach(function (t) { %><<%- t.href ? 'a href="' + t.href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"' : 'div' %> class="dc-tile" style="--c:<%= t.c %>"<%- t.on ? ' aria-current="true"' : '' %>><span class="sq"><%- include('icon', { name: t.icon }) %></span><span><b><%= typeof t.n === 'number' ? t.n.toLocaleString('en-IN') : t.n %></b><small><%= t.t %></small></span></<%= t.href ? 'a' : 'div' %>><% }) %></nav><% } %>

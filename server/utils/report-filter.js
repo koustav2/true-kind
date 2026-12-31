@@ -84,4 +84,4 @@ async function read(report, query, start = 'all') {
 }
 const paidBy = (want, mode) => !want || (want === 'offline' ? mode !== 'online' : mode === want);
 
-module.exports = { read, paidBy };
+module.exports = { read, paidBy, DOCS };

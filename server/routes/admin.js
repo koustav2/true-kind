@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { fn, col, Op } = require('sequelize');
+const { fn, col, Op, where: sqlWhere } = require('sequelize');
 const { requireAdmin, adminOnly } = require('../middleware/auth');
 const { SECTIONS: STAFF_SECTIONS, cleanSections } = require('../middleware/staff');
 const { User, Donation, Certificate, CertificateIssue, SiteContent, FormConfig, Volunteer, Enquiry,
@@ -305,6 +305,26 @@ function listBack(req, or, saved) {
   } catch (e) { /* no address was sent along */ }
   return or;
 }
+/* One page of any other long list: ?q= &page= &per=. How many on a page stays
+   chosen while signed in. `rows` are all of them, or { count, load(limit, offset) }. */
+async function listPage(req, rows, text) {
+  const said = req.query, per = people.PER.includes(Number(said.per)) ? Number(said.per) : req.session.per || 25;
+  if (per !== (req.session.per || 25)) req.session.per = per;
+  const q = String(said.q || '').trim().slice(0, 80), asked = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (Array.isArray(rows) && asked.length) rows = rows.filter(r => { const t = text(r).filter(Boolean).join(' ').toLowerCase(); return asked.every(w => t.includes(w)); });
+  const total = Array.isArray(rows) ? rows.length : rows.count, pages = Math.max(1, Math.ceil(total / per)), page = Math.min(Math.max(1, parseInt(said.page, 10) || 1), pages), from = (page - 1) * per;
+  const shown = Array.isArray(rows) ? rows.slice(from, from + per) : await rows.load(per, from), keep = {};
+  for (const [k, v] of Object.entries(said)) if (typeof v === 'string' && v && !['page', 'per', 'saved', 'error'].includes(k)) keep[k] = v;
+  return { rows: shown, total, page, pages, per, pers: people.PER, q, keep, from: shown.length ? from + 1 : 0, to: from + shown.length };
+}
+/* After Withdraw or Restore: the list it was pressed on, or the page given. */
+function docBack(req, or, saved) {
+  try {
+    const u = new URL(req.get('referer'));
+    if (u.host === req.get('host') && /^\/portal\/admin\/(certificates\/issued|visitor-certificates|appointments)$/.test(u.pathname)) { u.searchParams.delete('error'); u.searchParams.set('saved', saved); return u.pathname + u.search; }
+  } catch (e) { /* no address was sent along */ }
+  return or + '?saved=' + saved;
+}
 router.get('/members', (req, res, next) => showPeople(req, res, req.query.status === 'guest' ? 'guest' : 'all').catch(next));
 
 /* Record a membership fee taken offline, and activate the member.
@@ -479,7 +499,7 @@ router.post('/members/:id/certificate/:issueId/revoke', async (req, res) => {
     where: { id: req.params.issueId, userId: req.params.id }
   });
   if (row) await revoke(row.serial, 'certificate', req);
-  res.redirect(`/portal/admin/members/${req.params.id}?saved=revoked`);
+  res.redirect(docBack(req, `/portal/admin/members/${req.params.id}`, 'revoked'));
 });
 
 router.post('/members/:id/certificate/:issueId/restore', async (req, res) => {
@@ -487,7 +507,7 @@ router.post('/members/:id/certificate/:issueId/restore', async (req, res) => {
     where: { id: req.params.issueId, userId: req.params.id }
   });
   if (row) await Revocation.destroy({ where: { code: row.serial } });
-  res.redirect(`/portal/admin/members/${req.params.id}?saved=restored`);
+  res.redirect(docBack(req, `/portal/admin/members/${req.params.id}`, 'restored'));
 });
 
 /* Revoking the membership CARD, which is a different thing from deactivating
@@ -640,21 +660,20 @@ router.get('/appointments', async (req, res) => {
   const [members, letters] = await Promise.all([
     User.findAll({ where: { role: 'member', status: 'active' }, order: [['name', 'ASC']],
       attributes: ['id', 'name', 'memberId', 'city'] }),
-    AppointmentLetter.findAll({ order: [['createdAt', 'DESC']], limit: 300 })
+    AppointmentLetter.findAll({ order: [['createdAt', 'DESC']] })
   ]);
-  const [revs, abouts] = letters.length ? await Promise.all([
-    Revocation.findAll({ where: { code: letters.map(l => l.serial) } }),
-    AppointmentSubject.findAll({ where: { letterId: letters.map(l => l.id) } })
-  ]) : [[], []];
+  const [revs, abouts] = await Promise.all([Revocation.findAll(), AppointmentSubject.findAll()]);
   const revoked = {}, subjectOf = {}, counts = {};
   revs.forEach(r => { revoked[r.code] = r; });
   abouts.forEach(a => { subjectOf[a.letterId] = a.subject; });
   // userId -> letters that person already has, so a second one is not issued by accident.
   letters.forEach(l => { if (l.userId) counts[l.userId] = (counts[l.userId] || 0) + 1; });
 
+  const show = ['valid', 'withdrawn'].includes(req.query.status) ? req.query.status : '', gone = letters.filter(l => revoked[l.serial]).length;
+  const list = await listPage(req, letters.filter(l => !show || (show === 'withdrawn') === !!revoked[l.serial]), l => [l.name, l.serial, l.designation, l.department, l.location, subjectOf[l.id]]);
   res.render('admin/appointments', {
-    title: 'Appointment letters',
-    members, letters, revoked, counts, subjectOf, subjects: SUBJECTS,
+    title: 'Appointment letters', list, show, gone, all: letters.length,
+    members, letters: list.rows, revoked, counts, subjectOf, subjects: SUBJECTS,
     kindLabel: LETTER_KIND_LABEL, chosen: String(req.query.member || ''),
     saved: req.query.saved, error: req.query.error
   });
@@ -707,13 +726,13 @@ router.get('/appointments/:id.pdf', async (req, res) => {
 router.post('/appointments/:id/revoke', async (req, res) => {
   const l = await AppointmentLetter.findByPk(req.params.id);
   if (l) await revoke(l.serial, 'appointment', req);
-  res.redirect('/portal/admin/appointments?saved=withdrawn');
+  res.redirect(docBack(req, '/portal/admin/appointments', 'withdrawn'));
 });
 
 router.post('/appointments/:id/restore', async (req, res) => {
   const l = await AppointmentLetter.findByPk(req.params.id);
   if (l) await Revocation.destroy({ where: { code: l.serial } });
-  res.redirect('/portal/admin/appointments?saved=restored');
+  res.redirect(docBack(req, '/portal/admin/appointments', 'restored'));
 });
 
 /* ==========================================================================
@@ -721,15 +740,17 @@ router.post('/appointments/:id/restore', async (req, res) => {
    ========================================================================== */
 router.get('/verification-log', async (req, res) => {
   const filter = await reportFilter.read('verify', req.query), { result, kind } = filter.v;
-  const where = { ...filter.where('createdAt'), ...(kind && { kind }) };
-  const [{ rows: scans, count }, tally] = await Promise.all([
-    VerificationScan.findAndCountAll({ where: { ...where, ...(result && { result }) }, order: [['createdAt', 'DESC']], limit: 500 }),
+  const words = String(req.query.q || '').trim().toUpperCase().slice(0, 40);
+  const where = { ...filter.where('createdAt'), ...(kind && { kind }), ...(words && { code: { [Op.like]: `%${words}%` } }) }, these = { ...where, ...(result && { result }) };
+  const [count, tally] = await Promise.all([
+    VerificationScan.count({ where: these }),
     VerificationScan.count({ where, group: ['result'] })
   ]);
   const counts = Object.fromEntries(tally.map(t => [t.result, Number(t.count)]));
+  const list = await listPage(req, { count, load: (limit, offset) => VerificationScan.findAll({ where: these, order: [['createdAt', 'DESC'], ['id', 'DESC']], limit, offset }) });
   const revocations = await Revocation.findAll({ order: [['revokedAt', 'DESC']] });
   res.render('admin/verification-log', {
-    title: 'Verification log', scans, count, counts, revocations, filter
+    title: 'Verification log', scans: list.rows, list, count, counts, revocations, filter, docs: reportFilter.DOCS
   });
 });
 
@@ -841,17 +862,14 @@ router.get('/certificates/generate', async (req, res) => {
   const q = String(req.query.q || '').trim();
   const where = { role: 'member', status: 'active' };
   if (q) {
-    where[Op.or] = [
-      { name: { [Op.like]: `%${q}%` } },
-      { email: { [Op.like]: `%${q}%` } },
-      { memberId: { [Op.like]: `%${q}%` } }
-    ];
+    /* LOWER, because Postgres takes capital letters as different ones. */
+    where[Op.or] = ['name', 'email', 'memberId', 'phone'].map(c => sqlWhere(fn('LOWER', col(c)), { [Op.like]: `%${q.toLowerCase()}%` }));
   }
-  const [members, certs] = await Promise.all([
-    User.findAll({ where, order: [['name', 'ASC']], limit: 300 }),
+  const [list, certs] = await Promise.all([
+    User.count({ where }).then(count => listPage(req, { count, load: (limit, offset) => User.findAll({ where, order: [['name', 'ASC'], ['id', 'ASC']], limit, offset }) })),
     Certificate.findAll({ order: [['title', 'ASC']] })
   ]);
-  const issues = members.length
+  const members = list.rows, issues = members.length
     ? await CertificateIssue.findAll({ where: { userId: members.map(m => m.id) } })
     : [];
   // userId -> Set of certificateIds already issued, so the page can grey out a
@@ -861,7 +879,7 @@ router.get('/certificates/generate', async (req, res) => {
     (already[i.userId] = already[i.userId] || []).push(i.certificateId);
   });
   res.render('admin/cert-generate', {
-    title: 'Generate certificate', members, certs, already, q,
+    title: 'Generate certificate', list, members, certs, already, q,
     saved: req.query.saved, error: req.query.error
   });
 });
@@ -931,11 +949,7 @@ async function issuedCertificates(query) {
     VisitorCertificate.findAll({ order: [['createdAt', 'DESC']] })
   ]);
 
-  const codes = issues.map(i => i.serial).concat(visitors.map(v => v.serial));
-  const revoked = codes.length
-    ? (await Revocation.findAll({ where: { code: codes } }))
-        .reduce((m, r) => { m[r.code] = r; return m; }, {})
-    : {};
+  const revoked = Object.fromEntries((await Revocation.findAll()).map(r => [r.code, r]));
 
   /* One list, sorted together — an admin looking for a serial does not know or
      care which table it came from. */
@@ -957,8 +971,9 @@ async function issuedCertificates(query) {
 }
 router.get('/certificates/issued', async (req, res) => {
   const { rows, revoked, filter } = await issuedCertificates(req.query);
+  const list = await listPage(req, rows, r => [r.serial, r.title, r.holder, r.email, r.extra]);
   res.render('admin/cert-issued', {
-    title: 'Issued certificates', rows, revoked, filter,
+    title: 'Issued certificates', list, count: rows.length, rows: list.rows, revoked, filter,
     liveCount: rows.filter(r => !revoked[r.serial]).length,
     saved: req.query.saved
   });
@@ -1691,13 +1706,12 @@ router.post('/certificates/:id/style', async (req, res) => {
    ========================================================================== */
 
 router.get('/visitor-certificates', async (req, res) => {
-  const list = await VisitorCertificate.findAll({ order: [['createdAt', 'DESC']], limit: 300 });
-  const revoked = list.length
-    ? (await Revocation.findAll({ where: { code: list.map(v => v.serial) } }))
-        .reduce((m, r) => { m[r.code] = r; return m; }, {})
-    : {};
+  const all = await VisitorCertificate.findAll({ order: [['createdAt', 'DESC'], ['id', 'DESC']] });
+  const revoked = Object.fromEntries((await Revocation.findAll()).map(r => [r.code, r]));
+  const show = ['valid', 'withdrawn'].includes(req.query.status) ? req.query.status : '', gone = all.filter(v => revoked[v.serial]).length;
+  const list = await listPage(req, all.filter(v => !show || (show === 'withdrawn') === !!revoked[v.serial]), v => [v.serial, v.name, v.fatherName, v.programme, v.mobile, v.email]);
   res.render('admin/visitor-certificates', {
-    title: 'Visitor certificates', list, revoked,
+    title: 'Visitor certificates', list, show, gone, all: all.length, revoked,
     templates: VISITOR_TEMPLATES, programmes: config.donationCategories,
     saved: req.query.saved, error: req.query.error
   });
@@ -1731,13 +1745,13 @@ router.get('/visitor-certificates/:id.pdf', async (req, res) => {
 router.post('/visitor-certificates/:id/revoke', async (req, res) => {
   const vc = await VisitorCertificate.findByPk(req.params.id);
   if (vc) await revoke(vc.serial, 'certificate', req);
-  res.redirect('/portal/admin/visitor-certificates?saved=revoked');
+  res.redirect(docBack(req, '/portal/admin/visitor-certificates', 'revoked'));
 });
 
 router.post('/visitor-certificates/:id/restore', async (req, res) => {
   const vc = await VisitorCertificate.findByPk(req.params.id);
   if (vc) await Revocation.destroy({ where: { code: vc.serial } });
-  res.redirect('/portal/admin/visitor-certificates?saved=restored');
+  res.redirect(docBack(req, '/portal/admin/visitor-certificates', 'restored'));
 });
 
 /* ==========================================================================

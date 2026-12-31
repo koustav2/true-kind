@@ -1,25 +1,21 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'certtypes'}) %>
+<style>
+.cd{display:grid;gap:22px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.cd-see{padding:26px;border-radius:22px;background:linear-gradient(140deg,#e9dcf8,#dcebfa 60%,#e7f4de)}.cd-see img{display:block;width:100%;height:auto;border-radius:6px;box-shadow:0 14px 34px -10px rgba(40,20,70,.45)}.cd-see .btn{margin-top:18px}
+.cd-more{margin-top:18px;padding:0}.cd-more>summary{display:flex;gap:12px;align-items:center;padding:20px 26px;list-style:none;cursor:pointer;font:600 1.18rem 'Fraunces',serif;color:var(--ink)}.cd-more>summary::-webkit-details-marker{display:none}.cd-more>summary .ico:first-child{color:var(--purple)}.cd-more>summary .ico:last-child{margin-left:auto;transition:rotate .2s}.cd-more[open]>summary .ico:last-child{rotate:180deg}.cd-more>summary:focus-visible{outline:3px solid var(--brand-blue);border-radius:22px}.cd-more>div{padding:0 26px 26px}.cd-more>div>p:first-child{margin-top:0}
+@media(max-width:1100px){.cd{grid-template-columns:minmax(0,1fr)}}
+</style>
 <div class="wrap">
-<p class="eyebrow">Certificate</p><h1><%= cert.title %></h1>
+<%- include('../partials/doc-top', { icon: 'award', heading: cert.title, lead: String(cert.description || 'No wording under the name yet.').replace(/&/g, '&amp;').replace(/</g, '&lt;'), acts: '<a class="btn line" href="/portal/admin/certificates">All types</a>' }) %>
 <% if (/^TKF-C-/.test(saved || '')) { %><div class="alert ok">Issued. Serial <span class="serial"><%= saved %></span>.</div><% } %>
+<% if (saved === 'style') { %><div class="alert ok">Design saved. Certificates of this type now print in it.</div><% } %>
+<% if (saved === 'file') { %><div class="alert ok">File uploaded.</div><% } %>
 <% if (error === 'duplicate') { %><div class="alert err">That member already has this certificate.</div><% } %>
 <% if (error === 'dates') { %><div class="alert err">The end date is before the start date, so nothing was issued.</div><% } %>
 <% if (error === 'member') { %><div class="alert err">Choose an active member.</div><% } %>
-<% if (cert.description) { %><p class="muted"><%= cert.description %></p><% } %>
-<div class="grid g2">
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Member</th><th>Serial</th><th>Issued</th><th></th></tr>
-<% if (!cert.issued.length) { %><tr><td colspan="4" class="muted">Not issued to anyone yet.</td></tr><% } %>
-<% cert.issued.forEach(i => { %>
-<tr><td><%= i.user ? `${i.user.name} (${i.user.memberId || i.user.email})` : '—' %></td>
-<td class="serial"><%= i.serial %></td><td><%= onDay(i.issuedAt) %></td>
-<td><% if (i.user) { %><a href="/portal/admin/members/<%= i.userId %>/certificate/<%= i.id %>.pdf" data-doc="Certificate <%= i.serial %>" target="_blank" rel="noopener">PDF</a> &nbsp; <a href="/portal/admin/certificates/issued/<%= i.id %>">Details</a><% } %></td></tr>
-<% }) %>
-</table>
-</div>
-<div class="card">
-<h3>Issue to a member</h3>
+<% if (error === 'nofile') { %><div class="alert err">No file was selected.</div><% } %>
+
+<div class="cd">
+<section class="dc-box"><h2>Issue to a member</h2>
 <form method="post" action="/portal/admin/certificates/<%= cert._id %>/issue"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
 <label for="userId">Active member</label>
 <select id="userId" name="userId" required>
@@ -30,25 +26,18 @@
 <%- include('../partials/cert-details', { d: {}, designations, departments }) %>
 <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-purple" type="submit">Issue certificate</button><button class="btn btn-ghost" type="submit" formaction="/portal/admin/certificates/<%= cert._id %>/preview" formtarget="_blank" formnovalidate>Preview</button></div>
 </form>
-</div>
-</div>
-
-<div class="card">
-<h3 style="margin-top:0">Printed design</h3>
-<% if (saved === 'style') { %><div class="alert ok">Design saved. Certificates of this type now print in it.</div><% } %>
-<p class="muted" style="margin-top:-4px">Applies to every certificate of this type, including ones already issued — the PDF is generated fresh each time it is downloaded.</p>
+</section>
+<div>
+<div class="cd-see"><img src="/assets/img/designs/cert-<%= template %>.jpg" alt="The design of this certificate"><a class="btn btn-purple btn-sm" href="/portal/admin/samples/cert/<%= template %>.pdf" data-doc="Sample certificate" target="_blank" rel="noopener">See it in full size</a></div>
+<details class="dc-box cd-more"<%- saved === 'style' ? ' open' : '' %>><summary><%- include('../partials/icon', { name: 'photo' }) %>Change the design<%- include('../partials/icon', { name: 'lower' }) %></summary><div>
+<p class="muted">For every certificate of this type, also those already issued: the PDF is made fresh each time.</p>
 <form method="post" action="/portal/admin/certificates/<%= cert._id %>/style">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <%- include('../partials/design-picker', { set: 'cert', designs: templates, chosen: template }) %>
   <button class="btn btn-ghost btn-sm" style="margin-top:14px" type="submit">Save design</button>
 </form>
-</div>
-
-<div class="card">
-<h3 style="margin-top:0">Certificate file</h3>
-<% if (saved === 'file') { %><div class="alert ok">File uploaded.</div><% } %>
-<% if (error === 'nofile') { %><div class="alert err">No file was selected.</div><% } %>
-
+</div></details>
+<details class="dc-box cd-more"<%- saved === 'file' || error === 'nofile' ? ' open' : '' %>><summary><%- include('../partials/icon', { name: 'doc' }) %>Certificate file<%- include('../partials/icon', { name: 'lower' }) %></summary><div>
 <% if (file) { %>
   <div class="codebox">
     <% if ((file.mimetype || '').indexOf('image/') === 0) { %>
@@ -81,5 +70,19 @@
   <p class="cms-hint">JPG, PNG, WebP, GIF, AVIF or PDF — up to 12 MB.</p>
   <button class="btn btn-purple btn-sm" style="margin-top:12px" type="submit">Upload</button>
 </form>
-</div>
+</div></details>
+</div></div>
+
+<div class="dc-h"><h2>Given to</h2><p><%= cert.issued.length %> issued</p></div>
+<% if (!cert.issued.length) { %><div class="dc-box"><p class="muted" style="margin:0">Not issued to anyone yet.</p></div><% } else { %>
+<div class="card dc-list">
+<table data-face="0">
+<tr><th>Member</th><th>Number</th><th>Issued</th><th></th></tr>
+<% cert.issued.slice().reverse().forEach(i => { %>
+<tr><td><b><%= i.user ? i.user.name : '—' %></b><% if (i.user) { %><small><%= i.user.memberId || i.user.email %></small><% } %></td>
+<td class="serial nw"><%= i.serial %></td><td class="nw"><%= onDay(i.issuedAt) %></td>
+<td><% if (i.user) { %><div class="dc-do"><a class="btn btn-purple btn-sm" href="/portal/admin/members/<%= i.userId %>/certificate/<%= i.id %>.pdf" data-doc="Certificate <%= i.serial %>" target="_blank" rel="noopener">Open PDF</a><a class="btn btn-ghost btn-sm" href="/portal/admin/certificates/issued/<%= i.id %>">Details</a></div><% } %></td></tr>
+<% }) %>
+</table>
+</div><% } %>
 </div></body></html>

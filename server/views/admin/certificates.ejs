@@ -1,57 +1,54 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'certtypes'}) %>
+<% var given = certs.reduce(function (n, c) { return n + c.issued.length; }, 0); %>
+<style>
+.ct-card{overflow:hidden;align-items:stretch;border:1px solid var(--rule);border-radius:22px;background:#fff;box-shadow:0 10px 30px -20px rgba(74,42,120,.5);transition:transform .2s,box-shadow .2s}.ct-card:hover{transform:translateY(-3px);box-shadow:0 22px 40px -20px rgba(74,42,120,.6)}
+.ct-card a:first-child{padding:0}.ct-card img{box-sizing:border-box;padding:18px;border-radius:0;box-shadow:none;background:linear-gradient(140deg,#e9dcf8,#dcebfa 60%,#e7f4de)}.ct-card h3{margin:16px 18px 4px;font-size:1.12rem}.ct-card p{margin:0 18px 14px;font-size:.95rem}.ct-card .ct-do{display:flex;gap:8px;margin:0 18px 18px}.ct-card .ct-do>*{flex:1;justify-content:center;margin:0}.ct-card .ct-do .btn{width:100%;justify-content:center;box-sizing:border-box}
+.tl.cert-grid:not(#_) .ct-card img{padding:0}.tl.cert-grid:not(#_) .ct-card:hover{transform:none}.tl.cert-grid:not(#_) .ct-card .ct-do{margin:0;flex:none}.tl.cert-grid:not(#_) .ct-card p{margin:0}
+</style>
 <div class="wrap">
-<p class="eyebrow">Certificates</p><h1 style="margin-bottom:6px">Certificate types</h1>
-<p class="muted" style="max-width:78ch">Make a type once, then issue it to as many members as you like.
-Every certificate gets its own serial and QR code that anyone can scan to check.</p>
+<%- include('../partials/doc-top', { icon: 'award', heading: 'Certificate types', lead: 'Make a type once, then give it to as many members as you like. Every certificate gets its own number and a QR code that anyone can scan.',
+  acts: '<button type="button" class="btn main" data-open="ctNew">' + include('../partials/icon', { name: 'plus' }) + 'New type</button><a class="btn line" href="/portal/admin/certificates/generate">Give to members</a>',
+  tiles: [{ n: certs.length, t: 'Types you use', c: '#6a3a9e', icon: 'award' }, { n: given, t: 'Given to members', c: '#0276AC', icon: 'people', href: '/portal/admin/certificates/issued?kind=member' }, { n: presets.length, t: 'Ready-made, not added', c: '#3b7a00', icon: 'plus', href: presets.length ? '#ready' : null }] }) %>
 
 <% if (saved === 'presets') { %><div class="alert ok"><%= added === 1 ? 'Certificate type added.' : added + ' certificate types added.' %></div><% } %>
 <% if (saved === 'created') { %><div class="alert ok">Certificate type created.</div><% } %>
-<% if (error === 'title') { %><div class="alert err">Give the certificate a title.</div><% } %>
-<% if (error === 'exists') { %><div class="alert err">There is already a certificate type with that title.</div><% } %>
 
-<% if (!certs.length) { %><div class="card"><p class="muted" style="margin:0">No certificates yet. Add a ready-made one below, or write your own.</p></div><% } %>
+<% if (!certs.length) { %><div class="ld-empty dc-box">No certificates yet. Add a ready-made one below, or press New type.</div><% } %>
 <div class="cert-grid">
 <% certs.forEach(c => { const k = styles[c.id] || 'navy'; %>
-  <div class="cert-card">
+  <div class="cert-card ct-card">
     <a href="/portal/admin/certificates/<%= c.id %>"><img src="/assets/img/designs/cert-<%= k %>.jpg" alt="" loading="lazy">
     <h3><%= c.title %></h3></a>
     <p class="muted"><%= c.issued.length %> issued · <%= (designs[k] || designs.navy).label %> design</p>
-    <a class="btn btn-purple btn-sm" href="/portal/admin/certificates/<%= c.id %>">Issue or edit<span class="vh"> <%= c.title %></span></a>
+    <div class="ct-do"><a class="btn btn-purple btn-sm" href="/portal/admin/certificates/<%= c.id %>">Issue or edit<span class="vh"> <%= c.title %></span></a></div>
   </div>
 <% }) %>
 </div>
 
 <% if (presets.length) { %>
-<div class="cert-head">
-  <div><h2>Ready-made types</h2><p class="muted">Title, wording and design already chosen. Add the ones you need.</p></div>
-  <form method="post" action="/portal/admin/certificates/presets">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-    <button class="btn btn-purple btn-sm" name="key" value="all">Add all <%= presets.length %></button>
-  </form>
-</div>
+<div class="dc-h" id="ready"><h2>Ready-made types</h2><p>Title, wording and design already chosen. Add the ones you need.</p>
+  <form method="post" action="/portal/admin/certificates/presets"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-purple" name="key" value="all">Add all <%= presets.length %></button></form></div>
 <div class="cert-grid">
 <% presets.forEach(p => { %>
-  <div class="cert-card">
+  <div class="cert-card ct-card">
     <a href="/portal/admin/samples/cert/<%= p.template %>.pdf" data-doc="Sample certificate" target="_blank" rel="noopener"><img src="/assets/img/designs/cert-<%= p.template %>.jpg" alt="" loading="lazy">
     <h3><%= p.title %></h3></a>
     <p class="muted"><%= p.description %></p>
-    <form method="post" action="/portal/admin/certificates/presets">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button class="btn btn-ghost btn-sm" name="key" value="<%= p.key %>">Add<span class="vh"> <%= p.title %></span></button>
-    </form>
+    <form method="post" action="/portal/admin/certificates/presets" class="ct-do"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" name="key" value="<%= p.key %>">Add<span class="vh"> <%= p.title %></span></button></form>
   </div>
 <% }) %>
 </div>
 <% } %>
 
-<div class="card" style="margin-top:34px">
-<h2 style="margin-top:0">Write your own</h2>
+<dialog class="pp dc-pop" id="ctNew" aria-labelledby="ctNewH"<%- error ? ' data-now' : '' %>>
+<div class="pp-top"><div><h2 id="ctNewH">New certificate type</h2><p>Write your own title and wording.</p></div><button type="button" data-shut>Close</button></div>
 <form method="post" action="/portal/admin/certificates"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+<% if (error === 'title') { %><div class="alert err">Give the certificate a title.</div><% } %>
+<% if (error === 'exists') { %><div class="alert err">There is already a certificate type with that title.</div><% } %>
 <label for="title">Title *</label><input id="title" name="title" required maxlength="120" placeholder="Certificate of Appreciation 2026">
-<label for="description">Wording under the name</label><textarea id="description" name="description" rows="3" maxlength="400" placeholder="For outstanding contribution to..."></textarea>
+<label for="description" style="margin-top:16px">Wording under the name</label><textarea id="description" name="description" rows="3" maxlength="400" placeholder="For outstanding contribution to..."></textarea>
 <fieldset class="dp-set"><legend>Design</legend>
 <%- include('../partials/design-picker', { set: 'cert', designs, chosen: 'navy' }) %></fieldset>
-<div style="margin-top:18px"><button class="btn btn-purple" type="submit">Create</button></div>
-</form>
-</div>
+<div class="dc-end"><button class="btn btn-purple" type="submit">Create</button></div>
+</form></dialog>
 </div></body></html>

@@ -2,14 +2,12 @@
 <style>
 .ce{display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:26px;align-items:start}
 .ce-see{position:sticky;top:88px}
-.ce-see iframe{display:block;width:100%;aspect-ratio:1.36;border:1px solid var(--rule);border-radius:14px;background:#eceaf1}
+.ce-see iframe{display:block;width:100%;aspect-ratio:1.36;border:1px solid var(--rule);border-radius:20px;background:#eceaf1}
 .ce-acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 @media(max-width:1100px){.ce{grid-template-columns:1fr}.ce-see{position:static}}
 </style>
 <div class="wrap">
-<p class="eyebrow">Certificate <%= issue.serial %></p>
-<h1 style="margin-bottom:6px"><%= member.name %></h1>
-<p class="muted" style="margin:0 0 20px"><%= issue.certificate.title %>, issued <%= onDay(issue.issuedAt) %>.</p>
+<%- include('../partials/doc-top', { icon: 'award', heading: member.name, lead: String(issue.certificate.title).replace(/&/g, '&amp;').replace(/</g, '&lt;') + ', issued ' + onDay(issue.issuedAt) + '. Number ' + issue.serial + '.', acts: '<a class="btn line" href="/portal/admin/certificates/issued">All issued</a>' }) %>
 <% if (saved === 'issued') { %><div class="alert ok">Issued. The certificate is ready to print or send.</div><% } %>
 <% if (saved === 'details') { %><div class="alert ok">Saved. The certificate now prints with these details.</div><% } %>
 <% if (error === 'dates') { %><div class="alert err">The end date is before the start date, so nothing was saved.</div><% } %>
@@ -17,15 +15,15 @@
 <% if (withdrawn) { %><div class="alert err">This certificate is withdrawn. Its QR code says so when it is scanned.</div><% } %>
 <div class="ce">
   <div>
-    <form method="post" action="/portal/admin/certificates/issued/<%= issue.id %>" class="card" style="margin-top:0"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <h3 style="margin-top:0">Printed details</h3>
-      <p class="muted" style="margin:-4px 0 0">All optional. What you leave empty is not printed.</p>
+    <form method="post" action="/portal/admin/certificates/issued/<%= issue.id %>" class="dc-box"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2>Printed details</h2>
+      <p class="muted" style="margin:0">All optional. What you leave empty is not printed.</p>
       <%- include('../partials/cert-details', { d, designations, departments, issuedOn }) %>
       <div class="ce-acts"><button class="btn btn-purple" type="submit">Save details</button></div>
     </form>
-    <form method="post" action="/portal/admin/certificates/issued/<%= issue.id %>/send" class="card"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <h3 style="margin-top:0">Send by email</h3>
-      <p class="muted" style="margin:-4px 0 0"><%= member.email ? 'Goes to ' + member.email + ' with the PDF attached.' : 'This member has no email address.' %><% if (last) { %><br>Last sent <%= onDay(last.createdAt) %>.<% } %></p>
+    <form method="post" action="/portal/admin/certificates/issued/<%= issue.id %>/send" class="dc-box" style="margin-top:20px"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <h2>Send by email</h2>
+      <p class="muted" style="margin:0"><%= member.email ? 'Goes to ' + member.email + ' with the PDF attached.' : 'This member has no email address.' %><% if (last) { %><br>Last sent <%= onDay(last.createdAt) %>.<% } %></p>
       <div class="ce-acts"><button class="btn btn-purple" type="submit"<%= member.email && !withdrawn ? '' : ' disabled' %>>Send certificate</button></div>
     </form>
   </div>

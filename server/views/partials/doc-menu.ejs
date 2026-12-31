@@ -1,0 +1,10 @@
+<%# The buttons on one certificate or letter: Open PDF, and a menu with the rest.
+    id, code, pdf, doc (title of the PDF popup)   more: [[icon, words, href]]
+    act: the address before /revoke and /restore, or null   gone: it is withdrawn %>
+<div class="dc-do"><% if (pdf) { %><a class="btn btn-purple btn-sm" href="<%= pdf %>" data-doc="<%= doc %> <%= code %>" target="_blank" rel="noopener">Open PDF</a><% } %>
+<button type="button" class="dc-dots" popovertarget="dm<%= id %>" aria-expanded="false" aria-label="More for <%= code %>"><%- include('icon', { name: 'dots' }) %></button></div>
+<div class="dc-menu" id="dm<%= id %>" popover>
+  <% more.filter(Boolean).forEach(function (x) { %><a href="<%= x[2] %>"><%- include('icon', { name: x[0] }) %><%= x[1] %></a><% }) %>
+  <a href="/verify/<%= code %>" target="_blank" rel="noopener"><%- include('icon', { name: 'check' }) %>What a scan shows</a>
+  <% if (act) { %><form method="post" action="<%= act %>/<%= gone ? 'restore' : 'revoke' %>" data-ask="<%= gone ? 'Restore ' + code + '? It will verify as valid again.' : 'Withdraw ' + code + '? It will verify as withdrawn. The record is kept and this can be undone.' %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="reason" value="Withdrawn by the Foundation"><button type="submit"<%- gone ? '' : ' class="stop"' %>><%- include('icon', { name: gone ? 'check' : 'lock' }) %><%= gone ? 'Restore' : 'Withdraw' %></button></form><% } %>
+</div>

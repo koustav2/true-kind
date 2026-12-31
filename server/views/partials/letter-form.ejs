@@ -3,7 +3,7 @@
   targets: Preview and Issue must send exactly the same fields, or the letter
   you looked at is not the letter you sent.
 %>
-<form method="post" action="/portal/admin/appointments?_csrf=<%= csrfToken %>" class="card lt-form" id="letterForm">
+<form method="post" action="/portal/admin/appointments?_csrf=<%= csrfToken %>" class="lt-form" id="letterForm">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
 
   <div class="lt-row">

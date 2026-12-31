@@ -63,6 +63,9 @@ async function lists(m, serial) {
   await m.Enquiry.create({ name: 'School Demo', email: 'school@local', subject: 'Visit', message: 'Can our students visit your centre?' });
   for (const [name, programme] of [['Visitor One Demo', 'Tree planting'], ['Visitor Two Demo', 'Health camp']]) await m.VisitorCertificate.create({ serial: serial('TKF-V'), name, programme, email: 'visitor@local', issuedOn: day(0) });
   await m.AppointmentLetter.create({ serial: serial('TKF-A'), name: 'Staff Demo', designation: 'Field Officer', department: 'Programmes', location: 'Bhadrak', joiningDate: day(7), letterDate: day(0), email: 'staff@local' });
+  const scans = [['TKF-C-2026-DEMO01', 'certificate', 'valid', 'ok'], ['TKF-M-2026-DEMO02', 'member', 'expired', 'ok'], ['TKF-R-2026-DEMO03', 'receipt', 'valid', 'missing'], ['TKF-C-2026-DEMO04', 'certificate', 'revoked', 'ok'], ['TKF-C-2026-ZZZZZZ', null, 'not_found', 'missing']];
+  for (const [code, kind, result, signature] of scans) await m.VerificationScan.create({ code, kind, result, signature, ipHash: 'demo' + code.slice(-4), userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/130 Mobile' });
+  await m.Revocation.create({ code: 'TKF-C-2026-DEMO04', kind: 'certificate', reason: 'Name was wrong', revokedAt: new Date() });
   const boss = await m.User.create({ name: 'Manager Demo', email: 'manager@local', phone: '9000000007', role: 'member', status: 'guest', passwordHash: await require('bcryptjs').hash(MEMBER_PASSWORD, 10) });
   await m.ManagerAccess.create({ userId: boss.id, sections: ['leads', 'donations'], active: true });
   for (const name of ['Partner One Demo', 'Partner Two Demo', 'Partner Three Demo']) await m.Partner.create({ name });

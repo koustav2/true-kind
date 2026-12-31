@@ -1,85 +1,37 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'certissued'}) %>
 <%#
-  The issued register — every certificate that exists, member and visitor
-  together in one list sorted by date.
-
-  Two tables back this (CertificateIssue and VisitorCertificate) and the page
-  deliberately does not show that seam: somebody looking up a serial off a piece
-  of paper does not know which table it came from, and should not have to guess
-  which tab to look in.
+  The issued register: every certificate, member and visitor together by date.
+  Two tables back it (CertificateIssue and VisitorCertificate) and the page does
+  not show that seam: somebody looking up a number off a piece of paper does not
+  know which one it came from.
 %>
+<% var st = filter.v.status, to = function (s) { return '?' + filter.url({ status: s }); }; %>
 <div class="wrap">
-<p class="eyebrow">Certificates</p>
-<h1 style="margin-bottom:6px">Issued certificates</h1>
-<div class="actions">
-  <a href="/portal/admin/certificates.csv?<%= filter.file() %>">Download list</a>
-</div>
+<%- include('../partials/doc-top', { icon: 'award', heading: 'Issued certificates', lead: 'Every certificate you have given, to members and to visitors.',
+  acts: '<a class="btn main" href="/portal/admin/certificates/generate">' + include('../partials/icon', { name: 'plus' }) + 'Give a certificate</a><a class="btn line" href="/portal/admin/certificates.csv?' + filter.file().replace(/&/g, '&amp;') + '">' + include('../partials/icon', { name: 'down' }) + 'Download list</a>',
+  tiles: [{ n: count, t: st ? 'In this list' : 'Issued in total', c: '#6a3a9e', icon: 'award', href: to(''), on: !st }, { n: liveCount, t: 'Valid now', c: '#3b7a00', icon: 'check', href: to('valid'), on: st === 'valid' }, { n: count - liveCount, t: 'Withdrawn', c: '#c22437', icon: 'lock', href: to('withdrawn'), on: st === 'withdrawn' }] }) %>
+<% if (saved === 'revoked') { %><div class="alert ok">Withdrawn. The number now verifies as withdrawn.</div><% } else if (saved === 'restored') { %><div class="alert ok">Restored. The number verifies as valid again.</div><% } %>
 
-<%- include('../partials/report-filter', { found: rows.length + (rows.length === 1 ? ' certificate' : ' certificates') }) %>
-<div class="grid g3" style="margin-bottom:18px">
-  <div class="card stat" style="margin:0"><b><%= rows.length %></b><span>issued in total</span></div>
-  <div class="card stat" style="margin:0"><b><%= liveCount %></b><span>currently valid</span></div>
-  <div class="card stat" style="margin:0"><b><%= rows.length - liveCount %></b><span>withdrawn</span></div>
-</div>
-
-<div class="card" style="padding:0;overflow-x:auto">
-<table data-face="2">
-<tr><th>Serial</th><th>Certificate</th><th>Issued to</th><th>Type</th><th>Date</th><th>Status</th><th></th></tr>
-<% if (!rows.length) { %>
-  <tr><td colspan="7" class="muted" style="padding:18px">
-    <% if (filter.on) { %>No certificate fits this choice.<% } else { %>Nothing issued yet. Use <a href="/portal/admin/certificates/generate">Generate</a> for a member,
-    or <a href="/portal/admin/visitor-certificates">Visitor certificates</a> for somebody without an account.<% } %>
-  </td></tr>
-<% } %>
-<% rows.forEach(r => { %>
+<%- include('../partials/report-filter', { found: '' }) %>
+<%- include('../partials/doc-ask', { list, what: 'Number, name, email or certificate' }) %>
+<% if (!rows.length) { %><div class="dc-box"><p class="muted" style="margin:0"><% if (filter.on || list.q) { %>No certificate fits this choice.<% } else { %>Nothing issued yet. Use <a href="/portal/admin/certificates/generate">Give to members</a>, or <a href="/portal/admin/visitor-certificates">visitor certificates</a> for somebody without an account.<% } %></p></div><% } else { %>
+<div class="card dc-list no-tools">
+<table data-face="0">
+<tr><th>Given to</th><th>Certificate</th><th>Number</th><th>Date</th><th>Status</th><th></th></tr>
+<% rows.forEach(r => { var gone = revoked[r.serial], own = r.kind === 'member'; %>
 <tr>
-  <td class="serial"><%= r.serial %></td>
+  <td><b><%= r.holder %></b><small><%= own ? 'Member' : 'Visitor' %><%= r.extra ? ', ' + r.extra : '' %></small></td>
   <td><%= r.title %></td>
-  <td><%= r.holder %><% if (r.extra) { %><br><span class="muted" style="font-size:.76rem"><%= r.extra %></span><% } %></td>
-  <td><% if (r.kind === 'visitor') { %><span class="pill info">visitor</span><% } else { %><span class="pill ok">member</span><% } %></td>
-  <td><%= onDay(new Date(r.issuedAt)) %></td>
-  <td>
-    <% if (revoked[r.serial]) { %>
-      <span class="pill warn">Withdrawn</span>
-      <% if (revoked[r.serial].reason) { %><br><span class="muted" style="font-size:.74rem"><%= revoked[r.serial].reason %></span><% } %>
-    <% } else { %><span class="pill ok">Valid</span><% } %>
-  </td>
-  <td style="display:flex;gap:6px;flex-wrap:wrap">
-    <% if (r.pdf) { %><a class="btn btn-ghost btn-sm" href="<%= r.pdf %>" data-doc="Certificate <%= r.serial %>" target="_blank" rel="noopener">PDF</a><% } %>
-    <% if (r.memberId) { %><a class="btn btn-ghost btn-sm" href="/portal/admin/certificates/issued/<%= r.issueId %>">Details or send</a><% } %>
-    <a class="btn btn-ghost btn-sm" href="/verify/<%= r.serial %>" target="_blank" rel="noopener">Verify</a>
-    <% if (r.kind === 'visitor') { %>
-      <% if (revoked[r.serial]) { %>
-        <form method="post" action="/portal/admin/visitor-certificates/<%= r.visitorId %>/restore">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
-        </form>
-      <% } else { %>
-        <form method="post" action="/portal/admin/visitor-certificates/<%= r.visitorId %>/revoke"
-              data-ask="Withdraw <%= r.serial %>? It will verify as withdrawn. The record is kept and this can be undone.">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <input type="hidden" name="reason" value="Withdrawn by the Foundation">
-          <button class="btn btn-ghost btn-sm" type="submit">Withdraw</button>
-        </form>
-      <% } %>
-    <% } else if (r.memberId) { %>
-      <% if (revoked[r.serial]) { %>
-        <form method="post" action="/portal/admin/members/<%= r.memberId %>/certificate/<%= r.issueId %>/restore">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn btn-ghost btn-sm" type="submit">Restore</button>
-        </form>
-      <% } else { %>
-        <form method="post" action="/portal/admin/members/<%= r.memberId %>/certificate/<%= r.issueId %>/revoke"
-              data-ask="Withdraw <%= r.serial %>? It will verify as withdrawn. The record is kept and this can be undone.">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <input type="hidden" name="reason" value="Withdrawn by the Foundation">
-          <button class="btn btn-ghost btn-sm" type="submit">Withdraw</button>
-        </form>
-      <% } %>
-    <% } %>
-  </td>
+  <td class="serial nw"><%= r.serial %></td>
+  <td class="nw"><%= onDay(new Date(r.issuedAt)) %></td>
+  <td><% if (gone) { %><span class="pill warn">Withdrawn</span><% if (gone.reason && gone.reason !== 'Withdrawn by the Foundation') { %><small><%= gone.reason %></small><% } %><% } else { %><span class="pill ok">Valid</span><% } %></td>
+  <td><%- include('../partials/doc-menu', { id: (own ? 'm' : 'v') + (r.issueId || r.visitorId), code: r.serial, pdf: r.pdf, doc: 'Certificate', gone: !!gone,
+    more: [own && r.memberId && ['letter', 'Details or send', '/portal/admin/certificates/issued/' + r.issueId], own && r.memberId && ['user', 'The member', '/portal/admin/members/' + r.memberId]],
+    act: own ? (r.memberId ? '/portal/admin/members/' + r.memberId + '/certificate/' + r.issueId : null) : '/portal/admin/visitor-certificates/' + r.visitorId }) %></td>
 </tr>
 <% }) %>
 </table>
 </div>
+<%- include('../partials/doc-pages', { list, things: 'certificates' }) %>
+<% } %>
 </div></body></html>

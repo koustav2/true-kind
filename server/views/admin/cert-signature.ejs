@@ -1,35 +1,32 @@
 <%- include('../partials/head') %><%- include('../partials/nav', {active:'certsign'}) %>
 <style>
-.cs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px;align-items:start}
-.cs-see{display:grid;place-items:end center;min-height:190px;padding:20px;border:1px solid var(--rule);border-radius:14px;background:#fff}
+.cs-see{display:grid;place-items:end center;min-height:210px;margin:14px 0 18px;padding:24px;border:1.5px dashed #b99bd8;border-radius:18px;background:linear-gradient(140deg,#f7f2fd,#f1f7fd)}
 .cs-see img{max-width:min(100%,240px);max-height:96px}.cs-see p{margin:0;width:100%;max-width:280px;padding-top:8px;border-top:1.5px solid var(--ink);text-align:center}
-.cs-docs{display:flex;flex-wrap:wrap;gap:10px}
-.cs button:disabled{background:#e9e5ee;color:#5c5468;cursor:not-allowed}
+.cs-docs{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.cs-docs a{display:flex;gap:13px;align-items:center;padding:14px 16px;border:1px solid var(--rule);border-radius:18px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none}.cs-docs a:hover{border-color:var(--purple);background:#fbf9fe}.cs-docs a:focus-visible{outline:3px solid var(--brand-blue)}.cs-docs .sq{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:46% 13px 13px 40%/52% 13px 13px 36%;background:var(--c);color:#fff}
+.dc-box button:disabled{background:#e9e5ee;color:#5c5468;cursor:not-allowed}
 </style>
 <div class="wrap">
-<h1 style="margin-bottom:6px">Signature</h1>
-<p class="muted" style="max-width:70ch;margin:0 0 22px">Upload it once. It is then printed on every certificate, appointment letter, welcome letter, ID card and receipt, also on those already issued when they are opened again.</p>
+<%- include('../partials/doc-top', { icon: 'sign', heading: 'Signature', lead: 'Upload it once. It is then printed on every certificate, appointment letter, welcome letter, ID card and receipt, also on those already issued when they are opened again.' }) %>
 <% if (saved) { %><div class="alert ok">Saved. All your documents now use this.</div><% } %>
 <% if (error) { %><div class="alert err">That picture could not be used, so nothing changed. Choose a PNG or JPG of the signature on white paper.</div><% } %>
-<div class="cs">
-<form method="post" action="/portal/admin/certificates/signature" class="card" style="margin:0" id="sigForm"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="data"><input type="hidden" name="light">
-  <h3 style="margin-top:0">Signature</h3>
+<div class="dc-two">
+<form method="post" action="/portal/admin/certificates/signature" class="dc-box" id="sigForm"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="data"><input type="hidden" name="light">
+  <h2>Signature</h2>
   <div class="cs-see"><img id="sigSee" alt="Signature now in use"<%- has ? ' src="/portal/admin/certificates/signature.png?v=' + version + '"' : ' hidden' %>><p><b><%= org.signatory || 'Authorised Signatory' %></b><br><%= org.signatory ? org.signatoryRole : org.name %></p></div>
   <label for="sigFile">Photo or scan of the signature</label><input id="sigFile" type="file" accept="image/png,image/jpeg,image/webp">
   <p class="muted" role="status" id="sigSay" style="min-height:1.5em">Sign on white paper with a dark pen. The paper is removed for you.</p>
   <button class="btn btn-purple" name="do" value="save" disabled>Use this signature</button><% if (has) { %> <button class="btn btn-ghost" name="do" value="reset">Remove it</button><% } %>
 </form>
-<form method="post" action="/portal/admin/certificates/signature" class="card" style="margin:0"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <h3 style="margin-top:0">Name and role</h3>
+<form method="post" action="/portal/admin/certificates/signature" class="dc-box"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h2>Name and role</h2>
   <label for="sn">Name of the person who signs</label><input id="sn" name="signatory" maxlength="60" value="<%= org.signatory || '' %>">
   <label for="sr">Their role</label><input id="sr" name="signatoryRole" maxlength="60" value="<%= org.signatoryRole || '' %>" placeholder="Secretary">
   <p class="muted">Printed under the signature. An appointment letter signed by somebody else keeps an empty line for their own signature.</p>
   <button class="btn btn-purple" name="do" value="name">Save name and role</button>
 </form>
 </div>
-<h2 style="margin:36px 0 6px;font-size:1.3rem">See it on a document</h2>
-<p class="muted" style="margin:0 0 16px">Samples with a made-up name. Save the signature first.</p>
-<div class="cs-docs"><% [['samples/cert/slate', 'Member certificate'], ['samples/visitor/navy', 'Visitor certificate'], ['samples/donor/kindness', 'Donor certificate'], ['mail/sample/welcome/idcard', 'ID card'], ['mail/sample/welcome/letter', 'Welcome letter'], ['samples/receipt/member', 'Donation receipt'], ['samples/receipt/membership', 'Membership receipt']].forEach(function (d) { %><a class="btn btn-ghost" href="/portal/admin/<%= d[0] %>.pdf" target="_blank" rel="noopener" data-doc="<%= d[1] %> (sample)"><%= d[1] %></a><% }) %></div>
+<div class="dc-h"><h2>See it on a document</h2><p>Samples with a made-up name. Save the signature first.</p></div>
+<div class="cs-docs"><% [['samples/cert/slate', 'Member certificate'], ['samples/visitor/navy', 'Visitor certificate'], ['samples/donor/kindness', 'Donor certificate'], ['mail/sample/welcome/idcard', 'ID card'], ['mail/sample/welcome/letter', 'Welcome letter'], ['samples/receipt/member', 'Donation receipt'], ['samples/receipt/membership', 'Membership receipt']].forEach(function (d, i) { %><a style="--c:<%= ['#6a3a9e', '#0276AC', '#c22437', '#3b7a00', '#a8501a', '#087a70', '#b02a74'][i] %>" href="/portal/admin/<%= d[0] %>.pdf" target="_blank" rel="noopener" data-doc="<%= d[1] %> (sample)"><span class="sq"><%- include('../partials/icon', { name: ['award', 'visitor', 'heart', 'badge', 'letter', 'receipt', 'card'][i] }) %></span><%= d[1] %></a><% }) %></div>
 </div>
 <script>
 (function () {
