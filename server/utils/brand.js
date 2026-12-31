@@ -33,13 +33,19 @@ function serve(req, res, next) {
 
 /* A photograph (JPEG the browser made): the one on the donor certificate. */
 async function savePhoto(key, data) {
-  const b = Buffer.from(String(data || '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
-  if (b.length < 2000 || b.length > 1500000 || b.readUInt32BE(0) >>> 8 !== 0xFFD8FF || b.readUInt16BE(b.length - 2) !== 0xFFD9) return false;
-  try { require('pdfkit').prototype.openImage.call({ _imageRegistry: {} }, b); } catch (e) { return false; }
-  const name = `brand-${key}-${Date.now()}.jpg`;
-  await fs.promises.writeFile(path.join(UPLOADS, name), b);
+  const name = await saveJpeg('brand-' + key, data);
+  if (!name) return false;
   await settings.set('brand', { ...settings.get('brand'), [key]: name });
   return true;
+}
+/* Any photograph a browser made smaller: checked, kept in /uploads, its file name returned. */
+async function saveJpeg(prefix, data) {
+  const b = Buffer.from(String(data || '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
+  if (b.length < 2000 || b.length > 1500000 || b.readUInt32BE(0) >>> 8 !== 0xFFD8FF || b.readUInt16BE(b.length - 2) !== 0xFFD9) return null;
+  try { require('pdfkit').prototype.openImage.call({ _imageRegistry: {} }, b); } catch (e) { return null; }
+  const name = `${prefix}-${require('crypto').randomUUID()}.jpg`;
+  await fs.promises.writeFile(path.join(UPLOADS, name), b);
+  return name;
 }
 
 /* `data` is the PNG the browser made after trimming the empty border. */
@@ -60,4 +66,4 @@ async function reset(shape) {
   await settings.set('brand', s);
 }
 
-module.exports = { SHAPES, own, file, serve, save, savePhoto, reset };
+module.exports = { SHAPES, own, file, serve, save, savePhoto, saveJpeg, reset };

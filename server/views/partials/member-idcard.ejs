@@ -1,0 +1,34 @@
+<%#
+  The ID card on screen: both sides, drawn to the same measurements as the PDF in
+  utils/idcard.js, so what a member sees here is what the office prints. One unit
+  (--u) is one point of that PDF. If the PDF design changes, change this too.
+%>
+<%
+  var T = { member: ['MEMBER', 'Member ID', 'Member since'], staff: ['EMPLOYEE', 'Employee ID', 'Date of joining'], volunteer: ['VOLUNTEER', 'Member ID', 'Date of joining'] };
+  var t = T[profile.cardType] || T.member;
+  // As on paper, long words get smaller instead of losing their end.
+  var fit = function (s, size, w, min) { return Math.max(min, Math.min(size, w / (String(s).length * .56))).toFixed(2); };
+  var facts = [['Department', profile.department], ['Blood group', profile.bloodGroup], ['Mobile', user.phone], [t[2], onDay(profile.joinedOn || user.createdAt)]].filter(function (f) { return f[1]; });
+  var role = profile.designation || org.name, figure = 'M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z';
+%>
+<div class="idc"><div class="idc-in">
+  <svg viewBox="0 0 153.07 242.65" aria-hidden="true"><defs><linearGradient id="idA" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="153" y2="146"><stop stop-color="#5B3480"/><stop offset="1" stop-color="#2C1A42"/></linearGradient></defs><path fill="url(#idA)" d="M0 50C48 42 104 56 153.070 47V94C104 103 48 88 0 98Z"/></svg>
+  <i class="slot"></i><img class="lock" src="/assets/img/logo-lockup.png" alt="True Kind Foundation">
+  <div class="face"><% if (photo) { %><img src="<%= photo %>" alt="Photograph of <%= user.name %>"><% } else { %><svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="22" r="19"/><path d="<%= figure %>"/></svg><% } %></div>
+  <p class="kind"><b><%= t[0] %></b>Identity card</p>
+  <p class="fld num"><small><%= t[1] %></small><b style="--s:<%= fit(profile.employeeCode || code, 7, 72, 4) %>"><%= profile.employeeCode || code %></b></p>
+  <h2 style="--s:<%= fit(user.name, 13.5, 128, 8.5) %>"><%= user.name %></h2>
+  <p class="role" style="--s:<%= fit(role, 7.2, 131, 5) %>"><%= role %></p>
+  <div class="facts2"><% facts.forEach(function (f, i) { %><p class="fld"><small><%= f[0] %></small><b style="--s:<%= fit(f[1], 6.6, i % 2 ? 50 : 74, 4.6) %>"><%= f[1] %></b></p><% }) %></div>
+  <img class="qr" src="<%= qr %>" alt="QR code that checks this card">
+  <div class="sign"><span><% if (sign) { %><img src="<%= sign %>" alt=""><% } %></span><b><%= org.signatory || 'Authorised Signatory' %></b><small><%= org.signatory ? (org.signatoryRole || 'Authorised Signatory') : org.name %></small></div>
+</div></div>
+<div class="idc back"><div class="idc-in">
+  <svg viewBox="0 0 153.07 242.65" aria-hidden="true"><defs><linearGradient id="idB" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="153" y2="243"><stop stop-color="#5B3480"/><stop offset="1" stop-color="#2C1A42"/></linearGradient><clipPath id="idC"><path d="M0 176C48 164 104 182 153.070 168V242.650H0Z"/></clipPath></defs>
+    <g clip-path="url(#idC)"><path fill="url(#idB)" d="M0 160H154V243H0Z"/><% [[143, 40, '#0392D4'], [121, 56, '#8E5CC4'], [135, 27, '#DF3548']].forEach(function (g) { var k = g[1] / 120; %><g fill="<%= g[2] %>" transform="translate(<%= g[0] - 50 * k %> <%= 242.65 - g[1] %>) scale(<%= k %>)"><circle cx="50" cy="22" r="19"/><path d="<%= figure %>"/></g><% }) %></g></svg>
+  <i class="slot"></i><img class="lock" src="/assets/img/logo-lockup.png" alt="">
+  <div class="home"><h2>If found, please return to</h2><b><%= org.name %></b><p><%= org.address %></p><b><%= org.phone %></b><p><%= org.email %></p></div>
+  <div class="regs"><p class="fld"><small>Reg. No</small><b><%= org.regNo %></b></p><p class="fld"><small>NGO Darpan</small><b><%= org.darpan %></b></p></div>
+  <p class="how">To check this card, scan the QR or visit<b><%= checkAt %></b></p>
+  <div class="dates"><p class="fld"><small>Date of issue</small><b><%= onDay(profile.issuedOn || new Date()) %></b></p><p class="fld"><small>Valid until</small><b><%= onDay(profile.validUntil || user.membershipValidTill) %></b></p><em>Together, we can</em></div>
+</div></div>

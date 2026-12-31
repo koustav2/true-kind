@@ -54,7 +54,7 @@
   <p>Acknowledgement number <b><%= b.filed.ack %></b>. <%= b.filed.rows %> row<%= b.filed.rows === 1 ? '' : 's' %>, <%= rs(b.filed.total) %>. Recorded by <%= b.filed.by %>.</p>
   <p><b>What to do now:</b> about one day after filing, download the <%= C %> of each donor from the Income Tax website. Then send it to them from the list below. Donors need it to claim the tax benefit.</p>
   <div class="of-acts"><a class="btn btn-ghost" href="<%= url %>/sheet.csv">Download the sheet</a>
-  <form method="post" action="<%= url %>/undo" onsubmit="return confirm('Remove the filing record of <%= y.key %>? Use this only if it was entered by mistake.')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost">Entered by mistake</button></form></div>
+  <form method="post" action="<%= url %>/undo" data-ask="Remove the filing record of <%= y.key %>? Use this only if it was entered by mistake."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost">Entered by mistake</button></form></div>
 <% } else if (!b.urn) { %>
   <h2 style="margin-top:0">Next: enter your 80G registration number</h2><p>It is on your approval order (Form 10AC or 10AD), with its date. Fill in the box called “Registration number”.</p>
 <% } else if (!b.signed) { %>
@@ -90,7 +90,7 @@
       <div><label for="ce<%= i %>">Send to</label><input id="ce<%= i %>" type="email" name="email" required value="<%= d.email %>"></div></div>
       <div class="of-acts"><button class="btn btn-purple btn-sm"<%= ready ? '' : ' disabled' %>>Send by email</button></div></form></details></li><% }) %></ul>
 </section>
-<script>document.querySelectorAll('.tx-cert').forEach(function (f) { f.addEventListener('submit', function (e) { if (!confirm('Send “' + f.file.files[0].name + '” to ' + f.dataset.name + ' at ' + f.email.value + '?')) e.preventDefault(); }); });</script>
+<script>document.querySelectorAll('.tx-cert').forEach(function (f) { f.addEventListener('input', words); f.addEventListener('change', words); words(); function words() { f.dataset.ask = 'Send the certificate to ' + f.dataset.name + '? The file “' + (f.file.files[0] || {}).name + '” goes to ' + f.email.value + '.'; } });</script>
 <% } %>
 <section class="ld-card" id="donors"><div class="ld-cap" style="--c:<%= b.out.length ? '#c22437' : '#3b7a00' %>"><span class="sq"><%- include('../partials/icon', { name: b.out.length ? 'user' : 'check' }) %></span><h2>Donors to fix</h2><span class="num"><%= b.out.length %></span></div>
 <% if (!fix.length) { %><p style="margin:0">Every donor of this year has a correct ID and an address.</p><% } else { %>

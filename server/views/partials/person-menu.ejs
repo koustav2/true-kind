@@ -1,0 +1,27 @@
+<%# The menu on one person of the members list, and the popup with their volunteer form.  p: the person (utils/people.js)   dots: true for a small round button %>
+<% var u = p.u, f = p.forms[0], who = u || f, uid = u ? u.id : p.login, A = uid && '/portal/admin/members/' + uid, V = f && '/portal/admin/volunteers/' + f.id, self = u && u.id === session.userId;
+   var ic = function (n) { return include('icon', { name: n }); }; %>
+<% if (A || f) { %><details class="mb-more"><summary class="<%= dots ? 'mb-dots' : 'btn btn-ghost btn-sm' %>" aria-label="More for <%= who.name %>"><% if (dots) { %><%- ic('dots') %><% } else { %>More<%- ic('lower') %><% } %></summary><div>
+  <% if (f) { %><button type="button" data-form="vf<%= f.id %>"><%- ic('heart') %>Volunteer form</button><% } %>
+  <% if (p.is.member) { %><a href="<%= A %>/idcard.pdf" data-doc="ID card of <%= u.name %>" target="_blank" rel="noopener"><%- ic('card') %>ID card</a>
+  <% if (p.paid) { %><a href="<%= A %>/receipt.pdf" data-doc="Membership receipt of <%= u.name %>" target="_blank" rel="noopener"><%- ic('receipt') %>Receipt</a><% } %><% } %>
+  <% if (!u && isAdmin && !p.login) { %><form method="post" action="<%= V %>/login" data-ask="Create a login for <%= f.name %>? They can then sign in and pay the membership fee."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit"><%- ic('key') %>Create login</button></form><% } %>
+  <% if (A) { %><a href="<%= A %>"><%- ic('doc') %>All details</a>
+  <% if (isAdmin) { %><form method="post" action="<%= A %>/open"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button type="submit"><%- ic('user') %>Open profile</button></form>
+  <a href="<%= A %>#signin"><%- ic('key') %>Sign-in details</a><% } %><% } %>
+  <% if (u && !self && isAdmin) { %><hr>
+  <form method="post" action="<%= A %>/access" data-ask="<%= p.out ? 'Reactivate' : 'Deactivate' %> <%= u.name %>?<%= p.out ? '' : ' They will be signed out immediately.' %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="<%= p.out ? 'unblock' : 'block' %>"><button type="submit"><%- ic('lock') %><%= p.out ? 'Reactivate' : 'Deactivate' %></button></form>
+  <a class="stop" href="<%= A %>#delete"><%- ic('bin') %>Delete member</a><% } %>
+</div></details><% } %>
+<% p.forms.forEach(function (f, i) { var V = '/portal/admin/volunteers/' + f.id; %>
+<dialog class="pp vf" id="vf<%= f.id %>" aria-label="Volunteer form of <%= f.name %>">
+  <div class="pp-top"><div><h2><%= f.name %></h2><p>Volunteer form, <%= onDay(f.createdAt) %></p></div><button type="button" data-shut>Close</button></div>
+  <div class="vf-in">
+    <dl><% [['Wants to help with', f.interests], ['Who they are', f.type], ['When they are free', f.availability], ['City', f.city], ['Mobile', f.phone], ['Email', f.email], ['Message', f.message]].forEach(function (r) { if (r[1]) { %><div><dt><%= r[0] %></dt><dd><%= r[1] %></dd></div><% } }) %></dl>
+    <form method="post" action="<%= V %>/status" class="vf-st"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="from" value="members">
+      <label for="vs<%= f.id %>">Status</label><select id="vs<%= f.id %>" name="status"><% statuses.forEach(function (s) { %><option value="<%= s %>"<%= f.status === s ? ' selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %></select>
+      <button class="btn btn-purple" type="submit">Save status</button></form>
+    <div class="vf-end"><% if (p.forms[i + 1]) { %><button type="button" class="btn btn-ghost btn-sm" data-form="vf<%= p.forms[i + 1].id %>">See their earlier form</button><% } %>
+    <% if (isAdmin) { %><form method="post" action="<%= V %>/delete" data-ask="Delete the volunteer form of <%= f.name %>?<%= A ? ' Their account stays.' : '' %> This cannot be undone."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm stop" type="submit">Delete this form</button></form><% } %></div>
+  </div>
+</dialog><% }) %>

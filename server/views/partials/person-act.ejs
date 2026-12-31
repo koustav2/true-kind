@@ -1,0 +1,2 @@
+<%# The one button most needed for this person.  p, t: see admin/members.ejs %>
+<% if (t.u) { %><button class="btn btn-purple btn-sm" type="button" data-pay="<%= t.u.id %>" data-name="<%= t.u.name %>"<%- p.is.member ? '' : ' data-new="1"' %>><%= p.is.member ? 'Renew' : 'Record payment' %></button><% } else { %><a class="btn btn-purple btn-sm" href="<%= t.tel %>">Call</a><% } %>

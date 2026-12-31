@@ -53,6 +53,7 @@ net.createServer(s => {
   await m.User.create({ name: 'Phone Two', email: 'p2@test.org', phone: '9876543210', role: 'member', status: 'guest', passwordHash: other });
   await m.User.create({ name: 'Same A', email: 's1@test.org', phone: '9000012345', role: 'member', status: 'guest', passwordHash: hash });
   await m.User.create({ name: 'Same B', email: 's2@test.org', phone: '9000012345', role: 'member', status: 'guest', passwordHash: hash });
+  for (const e of ['mem', 'p1', 'p2']) await require('./ready-member')(e + '@test.org');
   let who = 0; const enter = async (email, password, keep) => { const w = 'in' + ++who; const x = await call('POST', '/portal/signin', { email, password, ...(keep ? { keep: '1' } : {}) }, w); x.who = w; return x; };
   r = await enter('98765 43210', 'admin123'); check('a mobile number signs in, however it was typed', r.to === '/portal/member'); check('...into the right account', (await call('GET', '/portal/member', null, r.who)).html.includes('Phone One'));
   r = await enter('+919876543210', 'other123'); check('a shared number goes by the password', (await call('GET', '/portal/member', null, r.who)).html.includes('Phone Two'));
@@ -267,6 +268,13 @@ net.createServer(s => {
   let pl = await api(); check('the map starts with the six places of the page', pl.length === 6 && pl[0].name === 'Odisha' && pl[0].main);
   await call('POST', '/portal/admin/places', { name: 'pune', visible: 'on' }); pl = await api(); check('a known name finds its own spot', pl.some(p => p.name === 'pune' && Math.abs(p.lat - 18.52) < .01));
   await call('POST', '/portal/admin/places', { name: 'Somewhere', visible: 'on' }); check('an unknown one needs a point', (await api()).length === 7);
+  const all = require('../utils/india-districts'), pts = Object.values(all).flatMap(d => Object.values(d));
+  check('every state and district of India is there, each with a point', Object.keys(all).length === 36 && pts.length === 790 && pts.every(p => p[0] > 6 && p[0] < 38 && p[1] > 67 && p[1] < 98.5));
+  await call('POST', '/portal/admin/places', { state: 'Uttar Pradesh', district: 'Lucknow', note: 'Branch office', address: '12 Station Road', phone: '+91 90000 00000', visible: 'on' });
+  let up = (await api()).find(p => p.name === 'Lucknow'); check('a branch goes to its district, with its address', !!up && Math.abs(up.lat - 26.85) < .4 && up.state === 'Uttar Pradesh' && up.address === '12 Station Road' && up.note === 'Branch office', JSON.stringify(up));
+  await call('POST', '/portal/admin/places', { state: 'Odisha', district: 'Lucknow', visible: 'on' }); await call('POST', '/portal/admin/places', { state: 'constructor', district: 'name', visible: 'on' }); check('a district of another state is refused', (await api()).length === 8);
+  const lko = await m.Place.findOne({ where: { name: 'Lucknow' } }); await call('POST', '/portal/admin/places', { id: lko.id, state: 'Uttar Pradesh', district: 'Agra', name: 'Agra', visible: 'on' }); up = (await api()).find(p => p.name === 'Agra'); check('...and can be moved', !!up && up.district === 'Agra' && !up.address);
+  await call('POST', `/portal/admin/places/${lko.id}/delete`, {}); check('...and removed with its details', (await api()).length === 7 && !await m.PlaceDetail.count({ where: { placeId: lko.id } }));
   await call('POST', '/portal/admin/places', { name: 'Paris', lat: '48.8', lon: '2.3', visible: 'on' }); check('...inside India', (await api()).length === 7);
   await call('POST', '/portal/admin/places', { name: 'Somewhere', lat: '21', lon: '80', note: 'Camp' }); check('a hidden place is not public', (await api()).length === 7 && (await m.Place.count()) === 8);
   for (const p of await m.Place.findAll()) await call('POST', `/portal/admin/places/${p.id}/delete`, {}); check('an emptied list stays empty', (await api()).length === 0);

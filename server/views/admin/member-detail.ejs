@@ -40,7 +40,7 @@
 <% if (error === 'amount') { %><div class="alert err">That amount is not a number.</div><% } %>
 
 <div class="md-head">
-  <div class="md-shot"><%= member.name.split(/\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join('') %></div>
+  <div class="md-shot"<% if (card && card.photoUrl) { %> style="background:url('<%= card.photoUrl %>') center/cover;color:transparent"<% } %>><%= member.name.split(/\s+/).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join('') %></div>
   <div>
     <h1><%= member.name %></h1>
     <p class="muted" style="margin:0"><%= member.email %> · <%= member.phone %></p>
@@ -57,6 +57,21 @@
   </div>
 </div>
 
+<% if (isAdmin) { %>
+<div class="card" id="signin">
+  <h3 style="margin-top:0">Sign-in details</h3>
+  <% if (newPassword) { %><div class="alert ok"><strong>New password for <%= member.name %>:</strong> <span class="serial" style="font-size:1.15rem"><%= newPassword %></span><br>Copy it now. It is shown only once. They choose their own password at the first sign-in.</div><% } %>
+  <dl class="md-facts">
+    <div><dt>Sign-in ID</dt><dd><%= member.email %><br>or mobile <%= member.phone %></dd></div>
+    <div><dt>Password</dt><dd><%= mustChange ? 'New password given, not changed yet' : 'Chosen by the member' %><br><span class="muted">Passwords are stored locked, so nobody can read them. You can give a new one.</span></dd></div>
+  </dl>
+  <div class="md-acts">
+    <form method="post" action="/portal/admin/members/<%= member.id %>/open"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-purple btn-sm" type="submit">Open their profile</button></form>
+    <form method="post" action="/portal/admin/members/<%= member.id %>/password" data-ask="Give <%= member.name %> a new password? Their present password stops working at once."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Give a new password</button></form>
+  </div>
+</div>
+<% } %>
+
 <div class="card">
   <h3 style="margin-top:0">Membership</h3>
   <dl class="md-facts">
@@ -65,6 +80,9 @@
     <div><dt>Paid on</dt><dd><%= member.membershipPaidAt ? onDay(member.membershipPaidAt) : '—' %></dd></div>
     <div><dt>Valid till</dt><dd><%= member.membershipValidTill ? onDay(member.membershipValidTill) : '—' %></dd></div>
     <div><dt>Registered</dt><dd><%= onDay(member.createdAt) %></dd></div>
+    <div><dt>Address</dt><dd><%= member.address || '—' %></dd></div>
+    <div><dt>District</dt><dd><%= home && home.district || '—' %></dd></div>
+    <div><dt>State</dt><dd><%= home && home.state || '—' %></dd></div>
     <div><dt>City</dt><dd><%= member.city || '—' %></dd></div>
     <div><dt>PAN</dt><dd><%= member.pan || '—' %></dd></div>
   </dl>
@@ -135,7 +153,7 @@
         </form>
       <% } else { %>
         <form method="post" action="/portal/admin/members/<%= member.id %>/card/revoke" style="display:inline"
-              onsubmit="return confirm('Withdraw this card? Anyone scanning it is told it has been withdrawn. Use this for a lost or stolen card — it does not affect their membership or their sign-in.')">
+              data-ask="Withdraw this card? Anyone scanning it is told it has been withdrawn. Use this for a lost or stolen card — it does not affect their membership or their sign-in.">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="hidden" name="reason" value="Reported lost or replaced">
           <button class="btn btn-ghost btn-sm" type="submit">Report lost / withdraw card</button>
@@ -238,7 +256,7 @@
             </form>
           <% } else { %>
             <form method="post" action="/portal/admin/members/<%= member.id %>/certificate/<%= i.id %>/revoke"
-                  onsubmit="return confirm('Withdraw this certificate? Serial <%= i.serial %> will verify as withdrawn. The record is kept and this can be undone.')">
+                  data-ask="Withdraw this certificate? Serial <%= i.serial %> will verify as withdrawn. The record is kept and this can be undone.">
               <input type="hidden" name="_csrf" value="<%= csrfToken %>">
               <button class="btn btn-ghost btn-sm" type="submit">Withdraw</button>
             </form>
@@ -286,6 +304,19 @@
     </div>
   <% } %>
 </div>
+
+<% if (isAdmin) { var feeSum = payments.reduce(function (n, p) { return n + p.amount; }, 0); %>
+<div class="card" id="delete" style="border-color:#e3a5ad">
+  <h3 style="margin-top:0">Delete this member</h3>
+  <% if (error === 'name') { %><div class="alert err">The name did not match, so nothing was deleted.</div><% } %>
+  <p>This removes their sign-in, ID card, photo<%= issues.length ? ', ' + issues.length + ' certificate' + (issues.length > 1 ? 's' : '') : '' %><% if (payments.length) { %> and <%= payments.length %> membership fee receipt<%= payments.length > 1 ? 's' : '' %> of ₹<%= (feeSum / 100).toLocaleString('en-IN') %> in all<% } %>. The QR codes on those papers stop working. Their donations are kept. <strong>This cannot be undone.</strong></p>
+  <% if (payments.length) { %><p class="muted">The fees also leave your totals. Download the receipts first if your accounts need them, or use Deactivate to stop the sign-in and keep the records.</p><% } %>
+  <form method="post" action="/portal/admin/members/<%= member.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label for="del-name">Type <b><%= member.name %></b> to confirm</label><input id="del-name" name="name" required autocomplete="off" style="max-width:360px">
+    <div class="md-acts"><button class="btn btn-ghost btn-sm" style="color:#a81b2b" type="submit">Delete member</button></div>
+  </form>
+</div>
+<% } %>
 
 </div><%- include('../partials/pay-popup') %>
 </body></html>

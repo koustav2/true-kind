@@ -1,0 +1,13 @@
+<%# State and district, the second list following the first.  at: { state, district }   areas: { state: [district] }   must: both are required %>
+<div><label for="p-state">State</label><select id="p-state" name="state" autocomplete="off"<%= must ? ' required' : '' %>><option value="">Choose your state</option><% Object.keys(areas).forEach(function (s) { %><option<%= s === at.state ? ' selected' : '' %>><%= s %></option><% }) %></select></div>
+<div><label for="p-dist">District</label><select id="p-dist" name="district" autocomplete="off"<%= must ? ' required' : '' %><%= at.state ? '' : ' disabled' %>><option value=""><%= at.state ? 'Choose your district' : 'Choose the state first' %></option><% (areas[at.state] || []).forEach(function (d) { %><option<%= d === at.district ? ' selected' : '' %>><%= d %></option><% }) %></select></div>
+<script>
+(function () {
+  var areas = <%- JSON.stringify(areas) %>, s = document.getElementById('p-state'), d = document.getElementById('p-dist');
+  s.addEventListener('change', function () {
+    d.textContent = ''; d.disabled = !s.value;
+    d.add(new Option(s.value ? 'Choose your district' : 'Choose the state first', ''));
+    (areas[s.value] || []).forEach(function (n) { d.add(new Option(n, n)); });
+  });
+})();
+</script>

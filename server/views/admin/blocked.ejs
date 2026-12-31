@@ -31,7 +31,7 @@
   <td>
     <% if (u) { %>
       <form method="post" action="/portal/admin/members/<%= u.id %>/access"
-            data-ask="Reinstate <%= u.name %>? They will be able to sign in again." onsubmit="return confirm(this.dataset.ask)">
+            data-ask="Reinstate <%= u.name %>? They will be able to sign in again.">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="action" value="unblock">
         <button class="btn btn-ghost btn-sm" type="submit">Reinstate</button>

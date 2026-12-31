@@ -4,7 +4,7 @@
 <% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
 <% if (problem) { %><div class="alert err">The last message could not be saved. <%= problem %></div><% } %>
 <div class="of-state"><span class="ld-av" style="background:<%= s.number ? '#1a7a3c' : '#64748b' %>;border-radius:13px"><%- include('../partials/icon', { name: 'phone' }) %></span><div style="flex:1 1 260px"><strong><%= s.number ? 'Connected: ' + s.number : 'Not connected yet' %></strong><span><%= s.number ? (last ? 'Last message came ' + last.sentAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'No message has arrived yet.') : 'Until then, the WhatsApp buttons open WhatsApp on your own phone or computer.' %></span></div>
-  <% if (s.number) { %><form method="post" action="/portal/admin/leads/whatsapp"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" onclick="return confirm('Stop receiving WhatsApp messages here?')">Disconnect</button></form><% } %></div>
+  <% if (s.number) { %><form method="post" action="/portal/admin/leads/whatsapp"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" data-ask="Stop receiving WhatsApp messages here?">Disconnect</button></form><% } %></div>
 <div class="ld-cols main">
 <div class="ld-card">
   <div class="ld-cap" style="--c:#1a7a3c"><span class="sq"><%- include('../partials/icon', { name: 'globe' }) %></span><h2>Step 1: at Meta, once</h2></div>

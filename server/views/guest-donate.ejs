@@ -14,16 +14,6 @@
   the amounts that belong to each programme.
   ==========================================================================
 %>
-<% const tick = 'M5 12.500l4.500 4.500L19 7.500';
-   const LOOK = {
-     'Skill Development':      ['#0276AC', 'skilling', 'M4 5h16v11H4zM2 20h20M9 9l2 2-2 2M13 13h3'],
-     "Women's Empowerment":    ['#6C3FA3', 'livelihoods', 'M12 20S4 15 4 9.200A4.200 4.200 0 0112 7a4.200 4.200 0 018 2.200C20 15 12 20 12 20z'],
-     'Digital Education':      ['#a8501a', 'education', 'M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.700 8.500 2.700 12 0v-5.500'],
-     'Health & Safety':        ['#C22437', 'health', 'M3 12h4l2-5 4 10 2-5h6'],
-     'Environment':            ['#3b7a00', 'environment', 'M12 21V11M12 11C12 6 8 4 4 4c0 5 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z'],
-     'Where it is needed most':['#6C3FA3', '', 'M12 21s-8-5-8-11a5 5 0 019-3 5 5 0 019 3c0 6-8 11-8 11z']
-   };
-   const fixed = !!(link && link.amount); %>
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8">
@@ -66,47 +56,7 @@
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <% if (link) { %><input type="hidden" name="link" value="<%= link.code %>"><% } %>
   <div class="steps">
-    <ol class="path" hidden><li><button type="button"><i>1</i>Programme</button></li><li><button type="button"><i>2</i>Amount</button></li><li><button type="button"><i>3</i>Your details</button></li></ol>
-
-    <fieldset class="pane"><legend tabindex="-1"><%= categories.length > 1 ? 'Choose a programme' : 'Programme' %></legend>
-      <% if (categories.length > 1) { %><p class="sub">Choose where your gift should go, or leave it to us.</p><% } %>
-      <div class="causes">
-        <% categories.forEach((c, i) => {
-             const look = LOOK[c] || LOOK['Where it is needed most'], photo = photos[look[1]]; %>
-          <label class="cause" style="--c:<%= look[0] %>">
-            <input type="radio" name="category" value="<%= c %>" <%= (preset.category ? c === preset.category : i === 0) ? 'checked' : '' %>>
-            <% if (photo) { %><img src="<%= photo %>" alt=""><% } else { %><svg class="i pic" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= look[2] %>"/></svg><% } %>
-            <b><%= c %></b>
-            <% if (blurbs[c]) { %><span><%= blurbs[c] %></span><% } %>
-          </label>
-        <% }) %>
-      </div>
-    </fieldset>
-
-    <fieldset class="pane"><legend tabindex="-1"><%= fixed ? 'Amount' : 'Choose an amount' %></legend>
-      <div class="own">
-        <% if (!fixed) { %><p class="joy"><b>Give as per your happiness</b>Any amount, big or small, is welcome.</p><% } %>
-        <div class="money">
-          <button type="button" id="less" aria-label="100 rupees less" hidden>−</button>
-          <div class="sumbox"><span aria-hidden="true">₹</span><input type="text" name="amount" id="amount" aria-label="Amount in rupees" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]+" required value="<%= preset.amount || '' %>" placeholder="Any amount" aria-describedby="does"<%= fixed ? ' readonly' : '' %>></div>
-          <button type="button" id="more" aria-label="100 rupees more" hidden>+</button>
-        </div>
-        <div class="slide" hidden><input type="range" id="sl" min="0" max="14" step="1" value="0" aria-label="Slide to choose an amount"><div class="ends" aria-hidden="true"><span>₹100</span><span>₹1,00,000</span></div></div>
-        <p class="does" id="does" aria-live="polite"></p>
-      </div>
-      <% if (!fixed) { %>
-      <p class="sub" id="asay" aria-live="polite"></p>
-      <div class="amts">
-        <% presets.forEach(a => { %>
-          <button type="button" class="amt-card" data-amt="<%= a %>" aria-pressed="false">
-            <b>₹<%= a.toLocaleString('en-IN') %></b>
-            <span><%= impact[a] || '' %></span>
-          </button>
-        <% }) %>
-      </div>
-      <p class="tiny">These amounts are a guide, based on our current programme budgets. They show what a gift of this size can help with.</p>
-      <% } %>
-    </fieldset>
+    <%- include('partials/give-choose') %>
 
     <fieldset class="pane"><legend tabindex="-1">Your details</legend>
       <p class="sub">Needed for the receipt. <a href="/portal/signup">Create an account</a> if you would like your donations and certificates kept in one place.</p>
@@ -118,12 +68,7 @@
       </div>
       <label for="d-addr">Address</label>
       <input id="d-addr" name="address" autocomplete="street-address">
-      <% if (extraFields.length) { %><div class="g2"><% extraFields.forEach((f, i) => { %>
-        <div><label for="x-<%= i %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
-        <% if (f.type === 'select') { %><select id="x-<%= i %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% (f.options || []).forEach(o => { %><option><%= o %></option><% }) %></select>
-        <% } else if (f.type === 'textarea') { %><textarea id="x-<%= i %>" name="x_<%= f.name %>" rows="3" <%= f.required ? 'required' : '' %>></textarea>
-        <% } else { %><input id="x-<%= i %>" type="<%= f.type %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% } %></div>
-      <% }) %></div><% } %>
+      <%- include('partials/give-extra') %>
       <details class="tax"><summary>Claim 80G tax deduction (optional)</summary><div class="don-tax-body">
         <p>We need your PAN, your name as on the PAN card and your address (above) to give you the tax certificate after the year ends.</p>
         <div class="g3">
@@ -138,16 +83,7 @@
     <div class="go-row"><button class="btn o" type="button" id="prev" hidden>Back</button><button class="btn go" type="button" id="next" hidden>Continue</button><button class="btn don" type="submit" id="go">Proceed to payment</button></div>
   </div>
 
-  <aside class="sum" aria-label="Your donation"><div class="tk">
-    <div class="tk-pic" hidden><img alt=""></div>
-    <div>
-      <h2>Your donation</h2>
-      <p class="big" data-sum="amount">₹ 0</p>
-      <dl><div><dt>Programme</dt><dd data-sum="cause">—</dd></div><div><dt>How often</dt><dd>One time</dd></div></dl>
-      <p class="safe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6zM8.500 12l2.500 2.500 4.500-5"/></svg><span>Card, UPI and netbanking via Razorpay. We never see your card details.</span></p>
-      <p class="safe"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Your receipt is ready the moment the payment clears: on screen, as a PDF, and at its own permanent link.</span></p>
-    </div>
-  </div></aside>
+  <%- include('partials/give-ticket') %>
 </form>
 <p class="tiny foot">Donations to <%= org.name %> are eligible for tax deduction under Section 80G, where our registration applies. Prefer a bank transfer? Account details are <a href="#bank">just below</a>. Questions: <a href="mailto:<%= org.email %>"><%= org.email %></a>.</p>
 </div></section>

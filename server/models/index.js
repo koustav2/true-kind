@@ -690,6 +690,24 @@ const Place = sequelize.define('Place', {
   visible:   { type: DataTypes.BOOLEAN, defaultValue: true }
 });
 
+/* The state, district, address and phone of an office on the map. Its own table
+   because Places is live and sync() cannot add a column to it. */
+const PlaceDetail = sequelize.define('PlaceDetail', {
+  placeId:  { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  state:    DataTypes.STRING(60),
+  district: DataTypes.STRING(60),
+  address:  DataTypes.STRING(200),
+  phone:    DataTypes.STRING(20)
+});
+
+/* Where a member lives. Its own table because Users is live too. The address
+   itself is on User. See utils/member-details.js. */
+const MemberDetail = sequelize.define('MemberDetail', {
+  userId:   { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  state:    DataTypes.STRING(60),
+  district: DataTypes.STRING(60)
+});
+
 /* One email to many people. `people` is the list as it was when Send was
    pressed: [{ email, name }]. What happened to each is in MailLog. */
 const MailRun = sequelize.define('MailRun', {
@@ -745,5 +763,5 @@ module.exports = {
   BoardMember, MembershipPayment, IdCardProfile, Revocation, VerificationScan,
   CertificateStyle, CertificateDetail, VisitorCertificate, OfflineDonation, Notice, ManagerAccess,
   AppointmentLetter, AppointmentSubject, PressItem, GalleryItem, PaymentEvent,
-  AppSetting, PaymentOrder, DonationLink, DonationMeta, Lead, LeadActivity, WhatsAppMessage, MailLog, MailRun, MailStop, Place, Partner, DonationTax
+  AppSetting, PaymentOrder, DonationLink, DonationMeta, Lead, LeadActivity, WhatsAppMessage, MailLog, MailRun, MailStop, Place, PlaceDetail, MemberDetail, Partner, DonationTax
 };

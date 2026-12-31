@@ -75,7 +75,7 @@
       <%# Delete is its own form: a submit button inside the edit form would post
           the edits to the delete route. %>
       <form method="post" action="/portal/admin/gallery/<%= m.id %>/delete" style="padding:0 18px 18px"
-            data-ask="Delete “<%= m.title %>”? The photograph is removed from the server too." onsubmit="return confirm(this.dataset.ask)">
+            data-ask="Delete “<%= m.title %>”? The photograph is removed from the server too.">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" type="submit">Delete</button>
       </form>

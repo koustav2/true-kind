@@ -61,7 +61,7 @@ Each letter carries a reference and a QR code that anyone can check.</p>
       <a class="btn btn-ghost btn-sm" href="/verify/<%= l.serial %>" target="_blank" rel="noopener">Verify</a>
       <form method="post" style="display:inline"
             action="/portal/admin/appointments/<%= l.id %>/<%= rev ? 'restore' : 'revoke' %>"
-            onsubmit="return confirm('<%= rev ? "Restore" : "Withdraw" %> <%= l.serial %>?')">
+            data-ask="<%= rev ? "Restore" : "Withdraw" %> <%= l.serial %>?">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" type="submit"><%= rev ? 'Restore' : 'Withdraw' %></button>
       </form>

@@ -1,0 +1,17 @@
+<%- include('../partials/auth-open') %>
+<% if (!valid) { %>
+  <h1>This link has ended</h1>
+  <p>A link works for one hour and only once. Ask for a new one.</p>
+  <a class="au-go" href="/portal/forgot">Send a new link</a>
+<% } else { %>
+  <h1>Choose a new password</h1>
+  <p>For <%= email %>. At least 8 characters.</p>
+  <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+  <form method="post" data-once novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" autocomplete="username" value="<%= email %>">
+    <div class="au-box pw"><label class="sr-only" for="au-pw">New password</label><%- include('../partials/icon', { name: 'lock' }) %><input id="au-pw" placeholder="New password" required minlength="8" data-need="Use at least 8 characters." type="password" name="password" autocomplete="new-password"></div>
+    <button class="au-go" type="submit">Save password <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+<% } %>
+  <div class="au-more"><a href="/portal/signin"><%- include('../partials/icon', { name: 'user' }) %>Back to sign in</a></div>
+<%- include('../partials/auth-close') %>

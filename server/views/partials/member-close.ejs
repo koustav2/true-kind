@@ -1,0 +1,10 @@
+<%# End of a page opened with member-open.ejs. %>
+</div></section>
+</main>
+<%- siteShell().footer %>
+<%- include('doc-popup') %>
+<% if (session && session.userId) { %><%- include('signout-popup') %><% } %>
+<script src="/assets/js/main.js" defer></script>
+<script src="/assets/js/cms.js" defer></script>
+<% if (typeof give !== 'undefined' && give) { %><script src="/assets/js/give.js" defer></script><% } %>
+</body></html>

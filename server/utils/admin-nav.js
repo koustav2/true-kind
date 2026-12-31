@@ -39,7 +39,7 @@ const NAV = [
       { key: 'vols', label: 'Volunteers', href: A + '/volunteers?status=new', quiet: A + '/volunteers', gate: 'volunteers', alert: 'newVolunteers' },
       { key: 'enq', label: 'Enquiries', href: A + '/enquiries?status=new', quiet: A + '/enquiries', gate: 'enquiries', alert: 'newEnquiries' }
     ]},
-    { key: 'members', label: 'Members', icon: 'people', href: A + '/members', gate: ['members', 'memberships'], total: 'active' },
+    { key: 'members', label: 'Members and volunteers', icon: 'people', href: A + '/members', gate: ['members', 'memberships'] },
     { key: 'notices', label: 'Notices', icon: 'bell', href: A + '/notices', gate: 'notices', total: 'notices' }
   ]},
 
@@ -108,7 +108,7 @@ const NAV = [
     { key: 'gallery', label: 'Gallery', icon: 'frame', href: A + '/gallery', gate: 'admin' },
     { key: 'press', label: 'Press', icon: 'news', href: A + '/press', gate: 'admin' },
     { key: 'board', label: 'Board members', icon: 'badge', href: A + '/board', gate: 'admin' },
-    { key: 'places', label: 'Places on the map', icon: 'pin', href: A + '/places', gate: 'admin' },
+    { key: 'places', label: 'Offices and branches', icon: 'pin', href: A + '/places', gate: 'admin' },
     { key: 'partners', label: 'Partners', icon: 'shake', href: A + '/partners', gate: 'admin' },
     { key: 'social', label: 'Social links', icon: 'link', href: A + '/social', gate: 'admin' }
   ]}

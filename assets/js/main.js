@@ -210,6 +210,9 @@ var API_FORMS = { volunteerForm: "/volunteer", contactForm: "/contact" };
           if (p.main) row.className = "main";
           dot.className = "fp-dot"; words.textContent = p.name;
           if (p.note) { var s = document.createElement("small"); s.textContent = " (" + p.note + ")"; words.appendChild(s); }
+          var same = p.name.toLowerCase(), area = [p.district, p.state].filter(function (a) { return a && a.toLowerCase() !== same; }).join(", ");
+          [p.address, area].forEach(function (t) { if (t) { var l = document.createElement("small"); l.className = "fp-at"; l.textContent = t; words.appendChild(l); } });
+          if (p.phone) { var a = document.createElement("a"); a.className = "fp-at"; a.href = "tel:" + p.phone.replace(/[^+\d]/g, ""); a.textContent = p.phone; words.appendChild(a); }
           row.appendChild(dot); row.appendChild(words); list.appendChild(row);
         });
       }).catch(function () {});

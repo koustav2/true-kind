@@ -1,14 +1,14 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap" style="max-width:720px">
-<p class="eyebrow">Certificate</p>
-<div class="card" style="text-align:center;padding:48px 30px;border-top:4px solid var(--brand-purple)">
-  <p class="eyebrow" style="color:var(--text-soft)">True Kind Foundation</p>
-  <h1><%= cert.title %></h1>
-  <p class="muted">proudly presented to</p>
-  <h2 style="color:var(--purple)"><%= user.name %></h2>
-  <% if (cert.description) { %><p class="muted" style="max-width:46ch;margin:0 auto"><%= cert.description %></p><% } %>
-  <p class="serial" style="margin-top:18px"><%= issuance.serial %> · <%= onDay(issuance.issuedAt) %></p>
-  <div class="codebox" style="justify-content:center"><img src="<%= qr %>" alt="QR"></div>
-  <p style="margin-top:18px"><a class="btn btn-primary btn-sm" href="/portal/member/certificate/<%= cert._id %>/<%= issuance.serial %>/pdf">Download PDF</a></p>
+<%- include('../partials/member-open', { active: 'mydonations', eyebrow: 'Certificate', heading: cert.title }) %>
+<div class="m-slim">
+<div class="m-card m-cert">
+  <img class="lock" src="/assets/img/logo-lockup.png" width="190" height="52" alt="True Kind Foundation">
+  <p>proudly presented to</p>
+  <h2><%= user.name %></h2>
+  <% if (cert.description) { %><p class="why"><%= cert.description %></p><% } %>
+  <p><b class="m-id"><%= issuance.serial %></b> · <%= onDay(issuance.issuedAt) %></p>
+  <div class="m-qr"><img src="<%= qr %>" alt="QR code that checks this certificate"></div>
+  <%- include('../partials/signed') %>
+  <div class="m-do"><a class="btn" href="/portal/member/certificate/<%= cert._id %>/<%= issuance.serial %>/pdf" data-doc="<%= cert.title %>" target="_blank" rel="noopener">Open certificate PDF</a><a class="btn o" href="/portal/member/donations">All your donations</a></div>
 </div>
-</div></body></html>
+</div>
+<%- include('../partials/member-close') %>

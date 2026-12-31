@@ -48,7 +48,7 @@
   <p class="of-label" style="margin:22px 0 4px">Attached PDFs</p>
   <% Object.keys(k.files).forEach(function (f) { %><div class="md-chk"><input type="checkbox" id="m-<%= f %>" name="<%= f %>"<%= t[f] ? ' checked' : '' %>><label for="m-<%= f %>"><%= k.files[f] %><% if (f === 'form10ac' && !has10ac) { %> <small>(not uploaded, so not sent. <a href="/portal/admin/form-10ac">Upload it</a>)</small><% } %></label><a href="/portal/admin/mail/sample/<%= kind %>/<%= f %>.pdf" target="_blank" data-doc="<%= k.files[f] %> (sample)" data-sample="<%= f %>">See it</a></div><% }) %>
   </div></details>
-  <div class="of-acts"><button class="btn btn-purple" name="do" value="save">Save design</button><button class="btn btn-ghost" name="do" value="reset" onclick="return confirm('Go back to the starting words and colour for this email?')">Start again</button></div>
+  <div class="of-acts"><button class="btn btn-purple" name="do" value="save">Save design</button><button class="btn btn-ghost" name="do" value="reset" data-ask="Go back to the starting words and colour for this email?">Start again</button></div>
   <label for="m-to" style="margin-top:28px">Send a test to</label>
   <div class="of-copy"><input id="m-to" name="to" type="email" value="<%= me %>" style="background:#fff;border-color:var(--rule-strong)"><button class="btn btn-ghost btn-sm" name="do" value="test">Save and send test</button></div>
 </form>
@@ -90,10 +90,12 @@ document.getElementById('phFile').addEventListener('change', function () {
   pick.addEventListener('change', function (e) {
     e.stopPropagation();
     if (pick.value === '') { was = ''; return last.focus(); }
-    if (ready() < 0 && val('message').trim() && !confirm('Your own words in the message will be replaced. Go on?')) { pick.value = was; return; }
+    if (ready() < 0 && val('message').trim()) TKAsk('Replace the words you wrote? The ready-made message takes their place.', fill, function () { pick.value = was; }); else fill();
+  });
+  function fill() {
     Object.keys(box).forEach(function (f) { document.getElementById(box[f]).value = WORDS[pick.value][f]; });
     was = pick.value; draw();
-  });
+  }
   form.addEventListener('input', function (e) { if (e.target === pick) return; var i = ready(); pick.value = was = i < 0 ? '' : String(i); });
   function draw() {
     var mine = ++turn, body = new URLSearchParams(new FormData(form)); body.set('do', 'preview');

@@ -98,6 +98,7 @@
 @media(max-width:420px){.db-last li{padding:10px 14px;gap:11px}}
 </style>
 <div class="wrap">
+<% if (unsigned) { %><div class="alert err" style="margin-bottom:18px">No signature is uploaded, so receipts, certificates, letters and ID cards print with an empty line. <a href="/portal/admin/certificates/signature">Add the signature</a></div><% } %>
 <header class="db-head"><h1>Dashboard</h1><div class="db-side"><p><%= today %></p><%- include('../partials/finder') %></div></header>
 
 <% if (months) { const m = months[5], was = months[4];

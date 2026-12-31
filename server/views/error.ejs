@@ -1,4 +1,12 @@
+<%# Staff keep the admin frame; everybody else sees the website's. %>
+<% if ((typeof isAdmin !== 'undefined' && isAdmin) || (typeof isManager !== 'undefined' && isManager) || (session && session.role === 'admin')) { %>
 <%- include('partials/head') %><%- include('partials/nav') %>
 <div class="wrap"><div class="card" style="text-align:center;padding:60px">
 <h1><%= title %></h1><p class="muted"><%= message %></p>
 <a class="btn btn-ghost" href="/portal">Back to portal</a></div></div></body></html>
+<% } else { %>
+<%- include('partials/member-open', { eyebrow: 'True Kind Foundation', heading: title }) %>
+<div class="m-slim narrow"><div class="m-card m-mid"><p><%= message %></p>
+<div class="m-do"><a class="btn" href="<%= session && session.userId ? '/portal' : '/' %>"><%= session && session.userId ? 'Back to portal' : 'Go to the home page' %></a></div></div></div>
+<%- include('partials/member-close') %>
+<% } %>

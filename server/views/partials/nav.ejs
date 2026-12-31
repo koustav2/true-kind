@@ -230,6 +230,7 @@
       more.addEventListener('click', function () { shown += 25; draw(); });
       draw();
     });
+    if (window.TKLook && root !== document) window.TKLook();      // new rows from the server: keep the view that was chosen
   };
   document.addEventListener('DOMContentLoaded', function () { window.stackTables(document); });
 })();
@@ -259,4 +260,4 @@
 <% } %>
 
 <%- include('doc-popup') %>
-<% if (typeof session !== 'undefined' && session && session.userId) { %><%- include('signout-popup') %><% } %>
+<% if (typeof session !== 'undefined' && session && session.userId) { %><%- include('signout-popup') %><%- include('ask-popup') %><%- include('look') %><% } %>

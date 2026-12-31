@@ -63,7 +63,7 @@
     <div style="display:flex;gap:6px;margin-left:auto">
       <a class="btn btn-ghost btn-sm" href="<%= file.url %>" target="_blank" rel="noopener">Open</a>
       <form method="post" action="/portal/admin/certificates/<%= cert._id %>/file/delete" style="display:inline"
-            onsubmit="return confirm('Remove this certificate file?')">
+            data-ask="Remove this certificate file?">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" type="submit">Remove</button>
       </form>

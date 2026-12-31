@@ -14,14 +14,35 @@
 
 <%- include('../partials/report-filter', { found: count + (count === 1 ? ' line' : ' lines') + (count > events.length ? ', the latest ' + events.length + ' are shown' : '') }) %>
 
+<h2 class="dash-h">People to call (<%= toCall.length %>)</h2>
+<p class="muted" style="margin-top:-6px">Their payment failed, was cancelled or was not finished. Call and ask what the problem was. Anybody who paid afterwards is not in this list.</p>
+<div class="card" style="padding:0;overflow-x:auto">
+<table data-face="0">
+<tr><th>Donor</th><th>Programme</th><th class="num">Amount</th><th>What happened</th><th>When</th><th>Contact</th></tr>
+<% if (!toCall.length) { %><tr><td colspan="6" class="muted">Nobody to call for this period.</td></tr><% } %>
+<% toCall.forEach(function (p) { var n = p.phone.replace(/\D/g, '').slice(-10); %>
+<tr>
+  <td><b><%= p.name %></b><small><%= p.phone || 'No number' %></small><small><%= p.email || 'No email' %></small></td>
+  <td><%= p.what || '—' %></td>
+  <td class="num"><b>₹<%= (p.amount/100).toLocaleString('en-IN') %></b></td>
+  <td><span class="pill <%= p.kind === 'Failed' ? 'warn' : 'info' %>"><%= p.kind %></span><small><%= p.why %><%= p.tries > 1 ? ' · ' + p.tries + ' tries' : '' %></small></td>
+  <td class="nw"><%= onDay(p.at) %><small><%= new Date(p.at).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' }) %></small></td>
+  <td><div class="acts"><% if (n) { %><a class="btn btn-purple btn-sm" href="tel:<%= p.phone.replace(/[^+\d]/g, '') %>">Call</a><% } %><% if (n.length === 10) { %><a class="btn btn-ghost btn-sm" href="https://wa.me/91<%= n %>" target="_blank" rel="noopener">WhatsApp</a><% } %><% if (p.email) { %><a class="btn btn-ghost btn-sm" href="mailto:<%= p.email %>">Email</a><% } %></div></td>
+</tr>
+<% }) %>
+</table>
+</div>
+
+<h2 class="dash-h">Every message from Razorpay</h2>
 <div class="card" style="padding:0;overflow-x:auto">
 <table>
-<tr><th>When</th><th>What happened</th><th class="num">Amount</th><th>Payment number</th><th>Mode</th></tr>
-<% if (!events.length) { %><tr><td colspan="5" class="muted"><%= filter.on ? 'Nothing fits this choice.' : 'Nothing here yet.' %></td></tr><% } %>
+<tr><th>When</th><th>What happened</th><th>Donor</th><th class="num">Amount</th><th>Payment number</th><th>Mode</th></tr>
+<% if (!events.length) { %><tr><td colspan="6" class="muted"><%= filter.on ? 'Nothing fits this choice.' : 'Nothing here yet.' %></td></tr><% } %>
 <% events.forEach(e => { %>
 <tr>
   <td class="nw"><%= onDay(e.receivedAt) %><small><%= e.receivedAt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', timeStyle: 'short' }) %></small></td>
-  <td><span class="pill <%= e.status==='captured' ? 'ok' : (e.status==='failed' ? 'warn' : 'info') %>"><%= e.status === 'captured' ? 'Received' : e.status === 'failed' ? 'Failed' : e.status %></span><small><%= e.errorDescription || e.errorCode || e.event %></small></td>
+  <td><span class="pill <%= e.status==='captured' ? 'ok' : (e.status==='failed' ? 'warn' : 'info') %>"><%= e.status === 'captured' ? 'Received' : e.status === 'failed' ? 'Failed' : e.status === 'cancelled' ? 'Cancelled' : e.status %></span><small><%= e.errorDescription || e.errorCode || e.event %></small></td>
+  <td><% var w = who[e.txnId]; if (w) { %><b><%= w.name %></b><small><%= [w.phone, w.email].filter(Boolean).join(' · ') %></small><small><%= w.what %></small><% } else { %>—<% } %></td>
   <td class="num"><b><%= e.amount ? '₹' + (e.amount/100).toLocaleString('en-IN') : '—' %></b></td>
   <td><span class="serial"><%= e.paymentId || '—' %></span><% if (e.txnId) { %><small><%= e.txnId %></small><% } %></td>
   <td><span class="pill <%= e.mode==='live' ? 'ok' : 'info' %>"><%= e.mode %></span></td>

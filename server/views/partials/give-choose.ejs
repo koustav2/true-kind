@@ -1,0 +1,52 @@
+<%# Steps 1 and 2 of the donation form: the programme and the amount. Used by the
+    guest page and the member page, so the two always look the same. %>
+<% const LOOK = {
+     'Skill Development':      ['#0276AC', 'skilling', 'M4 5h16v11H4zM2 20h20M9 9l2 2-2 2M13 13h3'],
+     "Women's Empowerment":    ['#6C3FA3', 'livelihoods', 'M12 20S4 15 4 9.200A4.200 4.200 0 0112 7a4.200 4.200 0 018 2.200C20 15 12 20 12 20z'],
+     'Digital Education':      ['#a8501a', 'education', 'M2 9l10-5 10 5-10 5zM6 11.500V17c3.500 2.700 8.500 2.700 12 0v-5.500'],
+     'Health & Safety':        ['#C22437', 'health', 'M3 12h4l2-5 4 10 2-5h6'],
+     'Environment':            ['#3b7a00', 'environment', 'M12 21V11M12 11C12 6 8 4 4 4c0 5 3 7 8 7zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z'],
+     'Where it is needed most':['#6C3FA3', '', 'M12 21s-8-5-8-11a5 5 0 019-3 5 5 0 019 3c0 6-8 11-8 11z']
+   };
+   const fixed = !!(link && link.amount); %>
+    <ol class="path" hidden><li><button type="button"><i>1</i>Programme</button></li><li><button type="button"><i>2</i>Amount</button></li><li><button type="button"><i>3</i>Your details</button></li></ol>
+
+    <fieldset class="pane"><legend tabindex="-1"><%= categories.length > 1 ? 'Choose a programme' : 'Programme' %></legend>
+      <% if (categories.length > 1) { %><p class="sub">Choose where your gift should go, or leave it to us.</p><% } %>
+      <div class="causes">
+        <% categories.forEach((c, i) => {
+             const look = LOOK[c] || LOOK['Where it is needed most'], photo = photos[look[1]]; %>
+          <label class="cause" style="--c:<%= look[0] %>">
+            <input type="radio" name="category" value="<%= c %>" <%= (preset.category ? c === preset.category : i === 0) ? 'checked' : '' %>>
+            <% if (photo) { %><img src="<%= photo %>" alt=""><% } else { %><svg class="i pic" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= look[2] %>"/></svg><% } %>
+            <b><%= c %></b>
+            <% if (blurbs[c]) { %><span><%= blurbs[c] %></span><% } %>
+          </label>
+        <% }) %>
+      </div>
+    </fieldset>
+
+    <fieldset class="pane"><legend tabindex="-1"><%= fixed ? 'Amount' : 'Choose an amount' %></legend>
+      <div class="own">
+        <% if (!fixed) { %><p class="joy"><b>Give as per your happiness</b>Any amount, big or small, is welcome.</p><% } %>
+        <div class="money">
+          <button type="button" id="less" aria-label="100 rupees less" hidden>−</button>
+          <div class="sumbox"><span aria-hidden="true">₹</span><input type="text" name="amount" id="amount" aria-label="Amount in rupees" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[0-9]+" required value="<%= preset.amount || '' %>" placeholder="Any amount" aria-describedby="does"<%= fixed ? ' readonly' : '' %>></div>
+          <button type="button" id="more" aria-label="100 rupees more" hidden>+</button>
+        </div>
+        <div class="slide" hidden><input type="range" id="sl" min="0" max="14" step="1" value="0" aria-label="Slide to choose an amount"><div class="ends" aria-hidden="true"><span>₹100</span><span>₹1,00,000</span></div></div>
+        <p class="does" id="does" aria-live="polite"></p>
+      </div>
+      <% if (!fixed) { %>
+      <p class="sub" id="asay" aria-live="polite"></p>
+      <div class="amts">
+        <% presets.forEach(a => { %>
+          <button type="button" class="amt-card" data-amt="<%= a %>" aria-pressed="false">
+            <b>₹<%= a.toLocaleString('en-IN') %></b>
+            <span><%= impact[a] || '' %></span>
+          </button>
+        <% }) %>
+      </div>
+      <p class="tiny">These amounts are a guide, based on our current programme budgets. They show what a gift of this size can help with.</p>
+      <% } %>
+    </fieldset>

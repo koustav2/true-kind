@@ -39,11 +39,12 @@ await p.goto(B+'/portal/admin/volunteers',{waitUntil:'domcontentloaded'});
 await p.selectOption('form[action*="/status"] select[name="status"]','contacted');
 await p.waitForLoadState('domcontentloaded');
 await p.waitForTimeout(400);
-let val=await p.evaluate(()=>document.querySelector('select[name="status"]').value);
+let val=await p.evaluate(()=>document.querySelector('.mb select[name="status"]').value);
 ck('volunteer status saved via the real form', val==='contacted', 'value='+val);
 
 // ---- create a volunteer login, password shown once -------------------------
 await p.click('form[action*="/login"] button');
+await p.click('#askYes');
 await p.waitForLoadState('domcontentloaded');
 const banner=await p.evaluate(()=>{const a=document.querySelector('.alert.ok');return a?a.innerText:''});
 const pwm=banner.match(/([A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4})/);
@@ -51,7 +52,8 @@ ck('one-time password shown', !!pwm, banner.slice(0,90));
 ck('sign-in ID shown', /rita@test\.org/.test(banner));
 ck('warns it cannot be retrieved', /shown once/i.test(banner));
 const tempPw = pwm?pwm[1]:null;
-ck('volunteer now marked as having a login', (await p.locator('.pill.ok', {hasText:'Has login'}).count())>0);
+await p.goto(B+'/portal/admin/volunteers',{waitUntil:'domcontentloaded'});
+ck('volunteer now marked as having a login', (await p.locator('a[href$="#signin"]').count())>0);
 
 // ---- the temp password works, and forces a change --------------------------
 if (tempPw){
@@ -75,8 +77,9 @@ if (tempPw){
 const {c:mc,p:mp}=await login('mem@test.org','member123');
 ck('member signed in', mp.url().includes('/portal/member'), mp.url());
 await p.goto(B+'/portal/admin/members',{waitUntil:'domcontentloaded'});
-p.on('dialog',d=>d.accept());
+await p.click('.mb-more summary');
 await p.click('form[action*="/access"] button');
+await p.click('#askYes');
 await p.waitForLoadState('domcontentloaded');
 ck('member shows as deactivated', (await p.locator('.pill.warn',{hasText:'Deactivated'}).count())>0);
 await mp.goto(B+'/portal/member',{waitUntil:'domcontentloaded'});

@@ -106,8 +106,8 @@
   });
 
   /* A slip in the PAN is pointed out, but never stops a donation. */
-  var pan = $("d-pan");
-  pan.addEventListener("change", function () {
+  var pan = $("d-pan");                             // not on the member page
+  if (pan) pan.addEventListener("change", function () {
     var v = pan.value = pan.value.toUpperCase().replace(/[\s-]/g, "");
     $("d-pan-say").textContent = !v || /^[A-Z]{5}\d{4}[A-Z]$/.test(v) ? "" : "Please check your PAN. It has 5 letters, 4 numbers and 1 letter.";
   });

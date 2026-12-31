@@ -75,6 +75,7 @@
 <% if (!grants.length) { %>
   <p class="muted">Nobody has manager access. Everything is administrator-only.</p>
 <% } %>
+<div class="mg-list">
 <% grants.forEach(g => { var u = byId[g.userId]; %>
   <div class="mg-card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -115,12 +116,13 @@
         </div>
       </form>
       <form method="post" action="/portal/admin/managers/<%= g.id %>/delete" style="margin-top:8px"
-            onsubmit="return confirm('Remove manager access entirely? Their account stays, they just lose admin sections.')">
+            data-ask="Remove manager access entirely? Their account stays, they just lose admin sections.">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <button class="btn btn-ghost btn-sm" type="submit">Remove manager access</button>
       </form>
     </details>
   </div>
 <% }) %>
+</div>
 </div>
 </div></body></html>

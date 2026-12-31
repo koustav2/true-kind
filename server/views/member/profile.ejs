@@ -1,16 +1,34 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap" style="max-width:640px">
-<p class="eyebrow">Edit profile</p><h1>Your details</h1>
-<% if (saved) { %><div class="alert ok">Saved.</div><% } %>
-<div class="card">
-<form method="post" action="/portal/member/profile"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
-  <label>Full name</label><input name="name" value="<%= user.name %>" required>
-  <label>Mobile</label><input name="phone" value="<%= user.phone %>" required>
-  <label>Address</label><input name="address" value="<%= user.address || '' %>">
-  <label>City</label><input name="city" value="<%= user.city || '' %>">
-  <label>PAN (for donation receipts)</label><input name="pan" value="<%= user.pan || '' %>">
-  <label>New password (leave blank to keep current)</label><input type="password" name="password" minlength="6">
-  <div style="margin-top:22px"><button class="btn btn-primary" type="submit">Save changes</button></div>
+<%- include('../partials/member-open', { active: 'editprofile', eyebrow: 'Edit profile', heading: 'Your profile',
+  lead: 'We print these on your receipts, so please keep them up to date.' }) %>
+<div class="m-slim">
+<% if (saved) { %><p class="m-say ok" role="status">Your details are saved.</p><% } %>
+<div class="m-card m-photo">
+  <div class="pic"><% if (photo) { %><img src="<%= photo %>" alt="Your photo"><% } else { %><svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="22" r="19"/><path d="M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z"/></svg><% } %></div>
+  <div>
+    <h2>Profile photo</h2>
+    <p class="m-sub" id="ph-tip">It is shown on your profile and printed on your ID card. We make big photos small for you.</p>
+    <p id="ph-say" role="status" class="<%= photoSays ? 'm-say ' + (photoBad ? 'bad' : 'ok') : 'm-sub' %>"><%= photoSays || '' %></p>
+    <% if (typeof viewAs === 'undefined') { %><div class="m-do">
+      <form method="post" action="/portal/member/photo" id="photoForm"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="photo">
+        <input class="m-sr" type="file" id="ph-file" accept="image/*" aria-describedby="ph-tip"><label class="btn s" for="ph-file"><%= photo ? 'Change photo' : 'Upload photo' %></label></form>
+      <% if (photo) { %><form method="post" action="/portal/member/photo"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="remove" value="1"><button class="btn o s" type="submit">Remove</button></form><% } %>
+    </div><% } %>
+  </div>
+</div>
+<form method="post" action="/portal/member/profile" class="m-card m-form"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h2>Your details</h2><% var still = typeof viewAs !== 'undefined'; %><fieldset<%= still ? ' disabled' : '' %>>
+  <div class="m-two">
+    <div><label for="p-name">Full name</label><input id="p-name" name="name" value="<%= user.name %>" autocomplete="name" required></div>
+    <div><label for="p-phone">Mobile</label><input id="p-phone" type="tel" name="phone" value="<%= user.phone %>" autocomplete="tel" required></div>
+    <%- include('../partials/state-district', { at: at, areas: areas, must: false }) %>
+    <div class="full"><label for="p-addr">Address</label><input id="p-addr" name="address" value="<%= user.address || '' %>" autocomplete="street-address"></div>
+    <div><label for="p-city">City</label><input id="p-city" name="city" value="<%= user.city || '' %>" autocomplete="address-level2"></div>
+    <div><label for="p-pan">PAN (for donation receipts)</label><input id="p-pan" name="pan" value="<%= user.pan || '' %>" autocomplete="off" spellcheck="false"></div>
+    <div class="full"><label for="p-pass">New password (leave blank to keep the current one)</label><input id="p-pass" type="password" name="password" autocomplete="new-password" minlength="6"></div>
+  </div>
+  </fieldset>
+  <div class="m-do"><% if (!still) { %><button class="btn" type="submit">Save changes</button><% } %><a class="btn o" href="/portal/member">Back to profile</a></div>
 </form>
 </div>
-</div></body></html>
+<script src="/assets/js/member-photo.js" defer></script>
+<%- include('../partials/member-close') %>

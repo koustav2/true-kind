@@ -77,7 +77,8 @@ const KINDS = {
 };
 
 /* Written on the Notices screen, so it has no design page of its own. */
-const LETTERS = { ...KINDS, notice: { files: {}, facts: () => [], ref: () => '', why: 'You receive this email because you gave to or registered with True Kind Foundation.' } };
+const LETTERS = { ...KINDS, notice: { files: {}, facts: () => [], ref: () => '', why: 'You receive this email because you gave to or registered with True Kind Foundation.' },
+  password: { files: {}, facts: () => [], ref: () => '', why: 'You receive this email because a new password was asked for on our website.' } };
 
 const template = kind => ({ ...KINDS[kind].start, ...(settings.get('maildesign')[kind] || {}) });
 

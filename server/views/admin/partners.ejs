@@ -21,7 +21,7 @@
     <div class="pt-acts">
       <% ['up', 'down'].forEach(function (w) { if (w === 'up' ? i : i < partners.length - 1) { %><form method="post" action="/portal/admin/partners/<%= p.id %>/<%= w %>"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Move <%= p.name %> <%= w %>"><%= w === 'up' ? 'Up' : 'Down' %></button></form><% } }) %>
       <button class="btn btn-ghost btn-sm" type="button" data-p="<%= JSON.stringify({ id: p.id, name: p.name, kind: p.kind, url: p.url || '', photo: p.photoUrl || '', visible: p.visible }) %>">Edit</button>
-      <form method="post" action="/portal/admin/partners/<%= p.id %>/delete" data-ask="Remove <%= p.name %>?" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form>
+      <form method="post" action="/portal/admin/partners/<%= p.id %>/delete" data-ask="Remove <%= p.name %>?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form>
     </div></li><% }) %></ul></div>
   <form method="post" action="/portal/admin/partners?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="card pt-form" id="ptForm">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id">

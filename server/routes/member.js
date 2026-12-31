@@ -1,35 +1,97 @@
+const path = require('path');
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const config = require('../config');
 const { requireLogin } = require('../middleware/auth');
-const { User, Donation, Certificate, CertificateIssue, FormConfig, UserAccess,
+const { User, DonationMeta, VisitorCertificate, Certificate, CertificateIssue, UserAccess,
         MembershipPayment, Notice, IdCardProfile } = require('../models');
 const { Op } = require('sequelize');
 const { qrDataUrl } = require('../utils/codes');
 const verify = require('../utils/verify');
-const { receiptPdf, membershipReceiptPdf } = require('../utils/pdf');
+const { receiptPdf, membershipReceiptPdf, visitorCertificatePdf } = require('../utils/pdf');
 const certificates = require('../utils/certificates');
 const { idCardPdf, cardContext } = require('../utils/idcard');
+const brand = require('../utils/brand');
+const { donationsOf, donationOf } = require('../utils/my-donations');
+const { UPLOAD_DIR } = require('../utils/media');
+const { donateForm } = require('../utils/donate-form');
+const details = require('../utils/member-details');
 
 router.use(requireLogin);
 router.use(async (req, res, next) => {
+  /* An administrator looking at a member's pages (POST /portal/admin/members/:id/open).
+     Look only: nothing can be saved or paid from here, because the session still
+     belongs to the administrator. The role is the one just read from the database. */
+  if (req.session.viewAs && req.path === '/close-view') {
+    const id = req.session.viewAs;
+    delete req.session.viewAs;
+    return res.redirect('/portal/admin/members/' + id);
+  }
+  if (req.session.viewAs && req.path !== '/password' && req.account.role === 'admin') {
+    const seen = await User.findByPk(req.session.viewAs);
+    if (seen && seen.role === 'member') {
+      if (req.method !== 'GET') return res.status(403).render('error', { title: 'View only', message: 'You are looking at this profile as an administrator, so nothing can be changed from here.' });
+      if (req.path === '/donate') return res.redirect('/portal/member');
+      req.user = res.locals.user = res.locals.viewAs = seen;
+      return next();
+    }
+    delete req.session.viewAs;
+  }
   req.user = await User.findByPk(req.session.userId);
   if (!req.user) return req.session.destroy(() => res.redirect('/portal/signin'));
   res.locals.user = req.user;
   next();
 });
 
+/* The person's photograph, or null. It is the one on their ID card. */
+const at = file => file ? '/uploads/' + encodeURIComponent(path.basename(file)) : null;
+const photoOf = async user => at((await cardContext(IdCardProfile, user)).photoPath);
+
+/* A new photo in place of the old one, or none. */
+async function keepPhoto(user, name) {
+  const [card] = await IdCardProfile.findOrCreate({ where: { userId: user.id }, defaults: { userId: user.id } });
+  const old = card.photoFile;
+  await card.update({ photoFile: name, photoUrl: name ? '/uploads/' + name : null });
+  if (old) require('fs').promises.unlink(path.join(UPLOAD_DIR, path.basename(old))).catch(() => {});
+}
+
+/* After a new account: 1. state, district, address and photo, 2. the fee.
+   The first page, and the payment itself, wait for step 1. */
+const welcome = async (req, res, more) => res.render('member/welcome', {
+  title: 'Your details', step: 1, error: null, areas: details.NAMES, at: await details.of(req.user), photo: await photoOf(req.user), plans: config.plans, ...more
+});
+router.get('/welcome', async (req, res) => {
+  if (res.locals.viewAs || !await details.mustFill(req.user)) return res.redirect('/portal/member');
+  await welcome(req, res);
+});
+router.post('/welcome', async (req, res) => {
+  if (!await details.mustFill(req.user)) return res.redirect('/portal/member');
+  const address = String(req.body.address || '').trim(), area = details.area(req.body);
+  const name = req.body.photo ? await brand.saveJpeg('member', req.body.photo) : null;
+  if (name) await keepPhoto(req.user, name);                 // kept even when something else is missing
+  const now = await details.of(req.user);
+  const error = req.body.photo && !name ? 'That photo could not be used. Please choose a JPG or PNG.' : !now.photo ? 'Please add your photo.'
+    : !area ? 'Please choose your state and district.' : address.length < 5 || address.length > 200 ? 'Please write your address.' : null;
+  if (error) return welcome(req, res, { error, at: { ...now, ...area, address } });
+  await details.saveArea(req.user, area);
+  await req.user.update({ address });
+  res.redirect('/portal/member/fee');
+});
+router.get('/fee', async (req, res) => {
+  if (!res.locals.viewAs && await details.mustFill(req.user)) return res.redirect('/portal/member/welcome');
+  if (req.user.membershipValid || res.locals.viewAs) return res.redirect('/portal/member');
+  await welcome(req, res, { step: 2, title: 'Membership fee' });
+});
+
 // 1. Profile / dashboard
 router.get('/', async (req, res) => {
+  if (!res.locals.viewAs && await details.mustFill(req.user)) return res.redirect('/portal/member/welcome');
   /* Notices the admin has posted for this person. `audience` is 'all', or
      'members'/'guests' matching their membership state — so an unpaid
      registration does not see a notice written for paid members. */
   const today = new Date().toISOString().slice(0, 10);
   const [donations, payments, notices] = await Promise.all([
-    Donation.findAll({
-      where: { userId: req.user.id, status: 'paid' },
-      order: [['paidAt', 'DESC']], limit: 5
-    }),
+    donationsOf(req.user, { paidOnly: true }),
     // Membership fees now leave a receipt of their own, including the ones an
     // admin recorded from cash or a bank transfer — so the member can see and
     // download proof of a payment they made in person.
@@ -45,7 +107,8 @@ router.get('/', async (req, res) => {
     })
   ]);
   res.render('member/dashboard', {
-    title: 'My profile', plans: config.plans, donations, payments, notices
+    title: 'My profile', plans: config.plans, photo: await photoOf(req.user), whole: details.whole(await details.of(req.user)),
+    given: donations.reduce((n, d) => n + d.amount, 0), gifts: donations.length, donations: donations.slice(0, 5), payments, notices
   });
 });
 
@@ -64,9 +127,11 @@ router.get('/membership-receipt/:id/pdf', async (req, res) => {
 // Membership card
 router.get('/card', async (req, res) => {
   if (!req.user.membershipValid) return res.redirect('/portal/member');
+  const { profile, photoPath, code } = await cardContext(IdCardProfile, req.user);
   res.render('member/card', {
-    title: 'Membership card',
-    qr: await qrDataUrl(verify.printUrl(req.user.memberId))
+    title: 'Membership card', plans: config.plans, profile, code,
+    photo: at(photoPath), sign: at(brand.own('signature')), checkAt: verify.siteName() + '/verify',
+    qr: await qrDataUrl(verify.printUrl(code))
   });
 });
 /* The member downloading their own card gets THE SAME DOCUMENT the office
@@ -84,27 +149,31 @@ router.get('/card/pdf', async (req, res) => {
 
 // 2. Add donation
 router.get('/donate', async (req, res) => {
-  const form = await FormConfig.findOne({ where: { formKey: 'donation' } });
   res.render('member/donate', {
-    title: 'Add donation',
-    categories: config.donationCategories,
-    extraFields: form ? form.fields : [],
-    presets: config.donationPresets,
-    blurbs: config.donationCategoryBlurbs || {},
-    impact: config.donationImpact || {}
+    ...await donateForm(req.query), title: 'Add donation',
+    error: req.query.error === 'invalid' ? 'Please choose an amount of at least ₹1.' : null
   });
 });
 
 // 3. Donation list → certificate per donation
 router.get('/donations', async (req, res) => {
-  const donations = await Donation.findAll({ where: { userId: req.user.id }, order: [['createdAt', 'DESC']] });
+  const donations = await donationsOf(req.user);
   const issues = await CertificateIssue.findAll({
     where: { userId: req.user.id },
     include: [{ model: Certificate, as: 'certificate' }]
   });
   const certByDonation = {};
   issues.forEach(i => { if (i.donationId) certByDonation[String(i.donationId)] = { cert: i.certificate, issuance: i }; });
-  res.render('member/donations', { title: 'Your donations', donations, certByDonation });
+  // The donor certificate that was made for a gift, when there is one.
+  const metas = donations.length ? await DonationMeta.findAll({ where: { donationId: donations.map(d => d.id), certificateId: { [Op.ne]: null } } }) : [];
+  res.render('member/donations', { title: 'Your donations', donations, certByDonation, donorCert: new Set(metas.map(m => m.donationId)) });
+});
+router.get('/donor-certificate/:id/pdf', async (req, res) => {
+  const d = await donationOf(req.user, req.params.id);
+  const meta = d && await DonationMeta.findOne({ where: { donationId: d.id } });
+  const vc = meta && meta.certificateId && await VisitorCertificate.findByPk(meta.certificateId);
+  if (!vc) return res.status(404).render('error', { title: 'Not found', message: 'Certificate not found.' });
+  await visitorCertificatePdf(res, vc);
 });
 
 async function findIssue(req) {
@@ -131,7 +200,7 @@ router.get('/certificate/:certId/:serial/pdf', async (req, res) => {
 
 // 4. Receipts
 router.get('/receipt/:id', async (req, res) => {
-  const d = await Donation.findOne({ where: { id: req.params.id, userId: req.user.id, status: 'paid' } });
+  const d = await donationOf(req.user, req.params.id);
   if (!d) return res.status(404).render('error', { title: 'Not found', message: 'Receipt not found.' });
   res.render('member/receipt', {
     title: 'Donation receipt', d,
@@ -139,13 +208,29 @@ router.get('/receipt/:id', async (req, res) => {
   });
 });
 router.get('/receipt/:id/pdf', async (req, res) => {
-  const d = await Donation.findOne({ where: { id: req.params.id, userId: req.user.id, status: 'paid' } });
+  const d = await donationOf(req.user, req.params.id);
   if (!d) return res.status(404).send('Not found');
-  await receiptPdf(res, d, req.user);
+  await receiptPdf(res, d, d.userId ? req.user : null);     // a gift made on the public form keeps the details given then
 });
 
 // 5. Edit profile
-router.get('/profile', (req, res) => res.render('member/profile', { title: 'Edit profile', saved: false, error: null }));
+const PHOTO_SAYS = { saved: 'Your photo is saved. It is on your ID card too.', removed: 'Your photo is removed.', bad: 'That photo could not be used, so nothing changed. Please choose a JPG or PNG.' };
+const profilePage = async (req, res, saved) => res.render('member/profile', {
+  title: 'Edit profile', saved, areas: details.NAMES, at: await details.of(req.user), photo: await photoOf(req.user),
+  photoSays: PHOTO_SAYS[req.query.photo] || null, photoBad: req.query.photo === 'bad'
+});
+router.get('/profile', (req, res) => profilePage(req, res, false));
+
+/* The browser has already made the photograph small (assets/js/member-photo.js);
+   it is checked again here before it is kept. */
+router.post('/photo', async (req, res) => {
+  const remove = req.body.remove === '1';
+  const name = remove ? null : await brand.saveJpeg('member', req.body.photo);
+  if (!remove && !name) return res.redirect('/portal/member/profile?photo=bad');
+  await keepPhoto(req.user, name);
+  res.redirect('/portal/member/profile?photo=' + (remove ? 'removed' : 'saved'));
+});
+
 router.post('/profile', async (req, res) => {
   const { name, phone, address, city, pan, password } = req.body;
   if (name) req.user.name = name;
@@ -153,7 +238,9 @@ router.post('/profile', async (req, res) => {
   req.user.address = address; req.user.city = city; req.user.pan = pan;
   if (password && password.length >= 6) req.user.passwordHash = await bcrypt.hash(password, 10);
   await req.user.save();
-  res.render('member/profile', { title: 'Edit profile', saved: true, error: null });
+  const area = details.area(req.body);
+  if (area) await details.saveArea(req.user, area);
+  await profilePage(req, res, true);
 });
 
 /* ==========================================================================

@@ -1,0 +1,2 @@
+<%# The office's signature on a receipt or certificate shown on screen, as on the PDF. %>
+<% var pic = signPicture(); %><div class="m-signed"><span><% if (pic) { %><img src="<%= pic %>" alt="Signature"><% } %></span><b><%= org.signatory || 'Authorised Signatory' %></b><small><%= org.signatory && org.signatoryRole ? org.signatoryRole : org.name %></small></div>

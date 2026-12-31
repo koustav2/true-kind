@@ -138,7 +138,7 @@
   <td><span class="nt-pills"><% if (n.active) { %><span class="pill ok">showing</span><% } else { %><span class="pill warn">switched off</span><% } %><% if (n.pinned) { %><span class="pill info">pinned</span><% } %></span></td>
   <td><span class="acts">
     <form method="post" action="/portal/admin/notices/<%= n.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit"><%= n.active ? 'Switch off' : 'Switch on' %></button></form>
-    <% if (typeof isAdmin === 'undefined' || isAdmin) { %><form method="post" action="/portal/admin/notices/<%= n.id %>/delete" onsubmit="return confirm('Delete this notice permanently?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Delete</button></form><% } %>
+    <% if (typeof isAdmin === 'undefined' || isAdmin) { %><form method="post" action="/portal/admin/notices/<%= n.id %>/delete" data-ask="Delete this notice permanently?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Delete</button></form><% } %>
   </span></td>
 </tr>
 <% }) %>

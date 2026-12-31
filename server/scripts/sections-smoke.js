@@ -436,7 +436,7 @@ const base = 'http://127.0.0.1:3993';
   side = sideOf(await (await get('/portal/admin/notices')).text());
   const openGroup = (side.match(/<details[^>]* open>[\s\S]*?<\/details>/) || [''])[0];
   check('a plain total is not dressed as an alert',
-    /<span>Members<\/span><span class="t">\d+<span class="sr-only"> in total<\/span><\/span>/.test(openGroup));
+    /<span>Notices<\/span><span class="t">\d+<span class="sr-only"> in total<\/span><\/span>/.test(openGroup));
 
   /* ==================================================================== */
   /* ---- THE PERMISSION SWEEP ------------------------------------------ */

@@ -1,8 +1,6 @@
-<%- include('partials/head') %><%- include('partials/nav') %>
-<div class="auth-wrap"><div class="card" style="text-align:center">
-<p class="eyebrow">Mock gateway (dev mode)</p>
-<h2>Razorpay is not configured</h2>
-<p class="muted">No API keys in .env, so this simulates the gateway. Nothing is charged.</p>
+<%- include('partials/member-open', { eyebrow: 'Mock gateway (dev mode)', heading: 'Razorpay is not configured' }) %>
+<div class="m-slim narrow"><div class="m-card m-mid">
+<p class="m-sub">No API keys in .env, so this simulates the gateway. Nothing is charged.</p>
 <form method="post" action="/portal/pay/verify">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
   <input type="hidden" name="txnId" value="<%= txnId %>">
@@ -11,6 +9,7 @@
   <input type="hidden" name="razorpay_order_id" value="<%= orderId %>">
   <input type="hidden" name="razorpay_payment_id" value="MOCK-<%= txnId %>">
   <input type="hidden" name="razorpay_signature" value="MOCK">
-  <button class="btn btn-primary" type="submit">Simulate successful payment</button>
+  <button class="btn don" type="submit">Simulate successful payment</button>
 </form>
-</div></div></body></html>
+</div></div>
+<%- include('partials/member-close') %>

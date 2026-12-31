@@ -27,7 +27,7 @@
       <p class="of-hint" id="fxSay" role="status">Upload every page as one PDF. A photo becomes a one-page PDF.</p>
       <div class="of-acts"><button class="btn btn-purple" id="fxGo" disabled><%= form ? 'Replace it' : 'Upload' %></button></div>
     </form>
-    <% if (form) { %><form method="post" action="/portal/admin/form-10ac/remove" onsubmit="return confirm('Remove Form 10AC? Donation emails will go out without it.')" style="margin-top:10px"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm">Remove it</button></form><% } %>
+    <% if (form) { %><form method="post" action="/portal/admin/form-10ac/remove" data-ask="Remove Form 10AC? Donation emails will go out without it." style="margin-top:10px"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm">Remove it</button></form><% } %>
     <ol class="of-steps fx-steps"><li>You upload the form here once.</li><li>A donation is received, online or entered by hand.</li><li>The donor gets one email with the receipt, the certificate and Form 10AC.</li></ol>
   </section>
   <section class="card"><div class="fx-bar"><h2 style="margin:0"><%= form ? 'Your Form 10AC' : 'The document (sample page)' %></h2><a class="btn btn-ghost btn-sm" href="/portal/admin/form-10ac/file.pdf?v=<%= version %>" target="_blank" rel="noopener" data-doc="Form 10AC<%= form ? '' : ' (sample page)' %>">Open large</a></div>
@@ -37,7 +37,7 @@
   <div class="fx-frame"><iframe title="Preview of the donation email" sandbox="allow-same-origin" srcdoc="<%= preview.html %>"></iframe></div></section>
 <% if (form) { %><section class="card fx-past" id="past"><h2>Send it to earlier donors</h2>
   <p class="of-hint" style="margin:0 0 14px;max-width:70ch">New donors get it by themselves. For people who gave before today, send it once from here. Each donor gets their own email with their own name.</p>
-  <form method="post" action="/portal/admin/form-10ac/send" class="of-form" onsubmit="return confirm('Send Form 10AC to <%= donors %> donor<%= donors === 1 ? '' : 's' %> now?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <form method="post" action="/portal/admin/form-10ac/send" class="of-form" data-ask="Send Form 10AC to <%= donors %> donor<%= donors === 1 ? '' : 's' %> now?"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <label for="fx-t">Subject</label><input id="fx-t" name="title" maxlength="160" required value="<%= words.title %>">
     <label for="fx-b">Message</label><textarea id="fx-b" name="body" rows="7" maxlength="4000" required><%= words.body %></textarea>
     <div class="of-acts"><button class="btn btn-purple"<%= ready && donors ? '' : ' disabled' %>>Send to <%= donors %> donor<%= donors === 1 ? '' : 's' %></button><a href="/portal/admin/notices#emails">See emails sent to many</a></div>

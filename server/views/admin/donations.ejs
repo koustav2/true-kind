@@ -21,12 +21,13 @@
 <div class="ld-tiles">
 <% [['Received in all', totals.all, '#3b7a00', 'chart', '/portal/admin/donation-report?period=all'], ['This month', totals.month, '#6a3a9e', 'heart', '/portal/admin/donation-report'], ['From members', totals.member, '#0276AC', 'people', '/portal/admin/donations?kind=member'], ['From visitors', totals.guest, '#c22437', 'visitor', '/portal/admin/donations?kind=guest']].map(function (t) { return [t[0] + ' (' + t[1].n + ')', '₹' + (t[1].sum / 100).toLocaleString('en-IN')].concat(t.slice(2)); }).forEach(function (t) { %><<%- t[4] ? 'a href="' + t[4] + '"' : 'div' %> class="ld-tile" style="--c:<%= t[2] %>"><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= t[1] %></b><small><%= t[0] %></small></span></<%= t[4] ? 'a' : 'div' %>><% }) %>
 </div>
-<% if (saved) { %><div class="alert ok">Recorded — receipt <span class="serial"><%= saved %></span>.</div><% } %>
+<% if (saved === 'deleted') { %><div class="alert ok">The cash donation was deleted.</div><% } else if (saved) { %><div class="alert ok">Recorded — receipt <span class="serial"><%= saved %></span>.</div><% } %>
+<% if (['missing', 'notcash', 'taxsent'].includes(error)) { %><div class="alert err"><%= { missing: 'That donation was already deleted.', notcash: 'Only a cash donation entered by hand can be deleted. The others must match the bank.', taxsent: 'The donor already has a tax certificate for this donation, so it cannot be deleted.' }[error] %></div><% } %>
 <% if (error === 'mode') { %><div class="alert err">Pick how the donation was received. "Online" cannot be entered by hand — that is only ever set by the payment gateway.</div><% } %>
 <% if (error === 'amount') { %><div class="alert err">Enter an amount of at least ₹1.</div><% } %>
 <% if (error === 'name') { %><div class="alert err">A donor name is required — it goes on the receipt.</div><% } %>
 
-<details class="od-panel"<%= error ? ' open' : '' %>>
+<details class="od-panel"<%= ['mode', 'amount', 'name'].includes(error) ? ' open' : '' %>>
   <summary><%- include('../partials/icon', { name: 'plus' }) %><span>Record a donation taken offline <small>cash, bank transfer, UPI or cheque</small></span></summary>
   <form method="post" action="/portal/admin/donations/offline" class="od-body">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">

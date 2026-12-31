@@ -20,7 +20,7 @@
   <label for="g-hook">Webhook secret</label><input id="g-hook" name="webhookSecret" type="password" maxlength="120" autocomplete="new-password">
   <p class="of-hint"><%= hasHook ? 'A webhook secret is saved. Leave this empty to keep it.' : 'Without it, a donor who closes the page too early may pay and get no receipt.' %></p>
   <div class="of-acts"><button class="btn btn-purple" type="submit">Check and save</button>
-    <% if (from === 'saved') { %><button class="btn btn-ghost" name="do" value="remove" formnovalidate onclick="return confirm('Remove the saved Razorpay keys? Online payment stops until new keys are added.')">Remove keys</button><% } %></div>
+    <% if (from === 'saved') { %><button class="btn btn-ghost" name="do" value="remove" formnovalidate data-ask="Remove the saved Razorpay keys? Online payment stops until new keys are added.">Remove keys</button><% } %></div>
   <% if (from === 'env') { %><p class="of-hint">These keys come from the server’s own settings file. Keys saved here are used instead.</p><% } %>
 </form>
 <div>

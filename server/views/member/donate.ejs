@@ -1,88 +1,33 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
 <%#
-  Signed-in member donation. Same programme cards, amount cards and running
-  summary as the guest page (shared partials), minus the donor-details step —
-  we already hold those on the account and the receipt is built from them.
+  Signed-in member donation: the same three-step form as the guest page (shared
+  parts give-choose, give-extra, give-ticket and assets/js/give.js). The third step
+  shows the details we already hold instead of asking for them again.
 %>
-<%- include('../partials/donate-css') %>
-
-<div class="don-wrap">
-<p class="eyebrow">Add donation</p>
-<h1 style="margin-bottom:6px">Support a programme</h1>
-<p class="muted" style="margin:0 0 22px">Your receipt details come from your profile, so there is nothing to retype.</p>
-
-<form method="post" action="/portal/pay/donation" class="don-grid" id="donform">
+<%- include('../partials/member-open', { active: 'donate', give: true, eyebrow: 'Add donation', heading: 'Give once. Help change a life.',
+  lead: 'Choose the programme you care about and any amount you like. Your receipt is filled in from your profile.' }) %>
+<% if (payClosed) { %><p class="note bad">Online payment is closed at the moment. You can give by bank transfer: the details are on the <a href="/portal/donate#bank">Donate page</a>.</p><% } %>
+<% if (error) { %><p class="note bad" role="alert"><%= error %></p><% } %>
+<form method="post" action="/portal/pay/donation" class="gform" id="donform">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="steps">
+    <%- include('../partials/give-choose') %>
 
-  <div>
-    <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">1</span> Choose a programme</h2>
-      <p class="muted">Pick where this should go, or leave it to us.</p>
-      <div class="cause-grid">
-        <% categories.forEach((c, i) => { %>
-          <label class="cause">
-            <input type="radio" name="category" value="<%= c %>" <%= i === 0 ? 'checked' : '' %>>
-            <b><%= c %></b>
-            <% if (blurbs[c]) { %><span><%= blurbs[c] %></span><% } %>
-          </label>
-        <% }) %>
-      </div>
-    </section>
-
-    <section class="don-step">
-      <h2><span class="don-num" aria-hidden="true">2</span> Choose an amount</h2>
-      <p class="muted">Tap a figure or type your own.</p>
-      <div class="amt-grid">
-        <% presets.forEach(a => { %>
-          <button type="button" class="amt-card" data-amt="<%= a %>" aria-pressed="false">
-            <b>₹<%= a.toLocaleString('en-IN') %></b>
-            <% if (impact[a]) { %><span><%= impact[a] %></span><% } %>
-          </button>
-        <% }) %>
-      </div>
-      <div class="amt-custom">
-        <label for="amount">Amount in ₹ *</label>
-        <input type="number" name="amount" id="amount" min="1" step="1" required
-               inputmode="numeric" placeholder="Any amount">
-      </div>
-      <p class="amt-note">Cost figures above are indicative — they are how these programmes are currently budgeted, not a claim about where one particular donation ends up.</p>
-    </section>
-
-    <% if (extraFields.length) { %>
-      <section class="don-step">
-        <h2><span class="don-num" aria-hidden="true">3</span> A few more questions</h2>
-        <% extraFields.forEach((f, i) => { %>
-          <label for="x-<%= i %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
-          <% if (f.type === 'select') { %>
-            <select id="x-<%= i %>" name="x_<%= f.name %>" <%= f.required?'required':'' %>><% f.options.forEach(o => { %><option><%= o %></option><% }) %></select>
-          <% } else if (f.type === 'textarea') { %>
-            <textarea id="x-<%= i %>" name="x_<%= f.name %>" rows="3" <%= f.required?'required':'' %>></textarea>
-          <% } else { %>
-            <input id="x-<%= i %>" type="<%= f.type %>" name="x_<%= f.name %>" <%= f.required?'required':'' %>>
-          <% } %>
-        <% }) %>
-      </section>
-    <% } %>
-  </div>
-
-  <aside class="don-side">
-    <div class="don-sum">
-      <h3>Your donation</h3>
-      <dl>
-        <div><dt>Programme</dt><dd data-sum="cause">—</dd></div>
-        <div><dt>Amount</dt><dd class="big" data-sum="amount">₹—</dd></div>
+    <fieldset class="pane"><legend tabindex="-1">Your details</legend>
+      <p class="sub">Your receipt will carry these. Something wrong? <a href="/portal/member/profile">Edit your profile</a> first.</p>
+      <dl class="m-dl m-mine">
+        <div><dt>Full name</dt><dd><%= user.name %></dd></div>
+        <div><dt>Email</dt><dd><%= user.email %></dd></div>
+        <div><dt>Mobile</dt><dd><%= user.phone || '—' %></dd></div>
+        <div><dt>Address</dt><dd><%= [user.address, user.city].filter(Boolean).join(', ') || 'Not added yet' %></dd></div>
+        <div><dt>PAN</dt><dd><%= user.pan || 'Not added yet (needed for an 80G tax certificate)' %></dd></div>
       </dl>
-      <hr>
-      <button class="btn btn-primary" type="submit">Proceed to payment</button>
-      <p class="don-secure">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"></rect><path d="M8 10V7a4 4 0 018 0v3"></path></svg>
-        Card, UPI and netbanking via Razorpay. We never see your card details.
-      </p>
-      <p class="fine">The receipt is issued the moment the payment clears and is filed under <a href="/portal/member/donations">Your donations</a>.</p>
-    </div>
-  </aside>
-</form>
-</div>
+      <%- include('../partials/give-extra') %>
+    </fieldset>
 
-<%- include('../partials/donate-js') %>
-</body></html>
+    <p class="said" role="status" id="sd"></p>
+    <div class="go-row"><button class="btn o" type="button" id="prev" hidden>Back</button><button class="btn go" type="button" id="next" hidden>Continue</button><button class="btn don" type="submit" id="go">Proceed to payment</button></div>
+  </div>
+  <%- include('../partials/give-ticket') %>
+</form>
+<p class="tiny foot">Every receipt is kept under <a href="/portal/member/donations">Your donations</a>.</p>
+<%- include('../partials/member-close', { give: true }) %>

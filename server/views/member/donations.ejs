@@ -1,20 +1,23 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap">
-<p class="eyebrow">Your donations</p><h1>Donations & certificates</h1>
-<div class="card" style="padding:0;overflow-x:auto">
-<table>
-<tr><th>Date</th><th>Program</th><th>Amount</th><th>Status</th><th>Receipt</th><th>Certificate</th></tr>
-<% if (!donations.length) { %><tr><td colspan="6" class="muted">No donations yet — <a href="/portal/member/donate">add one</a>.</td></tr><% } %>
+<%- include('../partials/member-open', { active: 'mydonations', eyebrow: 'Your donations', heading: 'Donations & certificates',
+  lead: 'Every gift made with your email and mobile number, with its receipt and certificate.' }) %>
+<div class="m-card">
+<% if (!donations.length) { %>
+  <p class="m-none">No donations yet. <a href="/portal/member/donate">Add your first one</a>.</p>
+<% } else { const WORD = { paid: 'ok', failed: 'warn' }; %>
+<div class="m-head"><div><h2>Your gifts</h2><p class="m-sub">Donations made without signing in are here too, when the email and the mobile number are both the same as in your profile.</p></div><% if (typeof viewAs === 'undefined') { %><a class="btn don s" href="/portal/member/donate">Add a donation</a><% } %></div>
+<table class="m-table">
+<thead><tr><th>Date</th><th>Programme</th><th>Amount</th><th>Status</th><th>Receipt</th><th>Certificate</th></tr></thead><tbody>
 <% donations.forEach(d => { const c = certByDonation[String(d._id)]; %>
 <tr>
-  <td><%= onDay(d.createdAt) %></td>
-  <td><%= d.category %></td>
-  <td>₹<%= (d.amount/100).toLocaleString('en-IN') %></td>
-  <td><span class="pill <%= d.status==='paid'?'ok':(d.status==='failed'?'warn':'info') %>"><%= d.status %></span></td>
-  <td><% if (d.status==='paid') { %><a href="/portal/member/receipt/<%= d._id %>">view</a><% } else { %>—<% } %></td>
-  <td><% if (c) { %><a href="/portal/member/certificate/<%= c.cert._id %>/<%= c.issuance.serial %>">view</a><% } else { %><span class="muted">not issued</span><% } %></td>
+  <td data-l="Date"><%= onDay(d.paidAt || d.createdAt) %></td>
+  <td data-l="Programme"><%= d.category %></td>
+  <td data-l="Amount"><b>₹<%= (d.amount/100).toLocaleString('en-IN') %></b></td>
+  <td data-l="Status"><span class="m-pill <%= WORD[d.status] || 'info' %>"><%= d.status %></span></td>
+  <td data-l="Receipt"><% if (d.status==='paid') { %><a class="m-btn" href="/portal/member/receipt/<%= d._id %>">View receipt</a><% } else { %>—<% } %></td>
+  <td data-l="Certificate"><% if (c) { %><a class="m-btn" href="/portal/member/certificate/<%= c.cert._id %>/<%= c.issuance.serial %>">View certificate</a><% } else if (donorCert.has(d.id)) { %><a class="m-btn" href="/portal/member/donor-certificate/<%= d._id %>/pdf" data-doc="Donation certificate" target="_blank" rel="noopener">View certificate</a><% } else { %><span class="m-soft">Not issued</span><% } %></td>
 </tr>
 <% }) %>
-</table>
+</tbody></table>
+<% } %>
 </div>
-</div></body></html>
+<%- include('../partials/member-close') %>

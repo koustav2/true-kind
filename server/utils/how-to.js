@@ -8,7 +8,7 @@ module.exports = {
   newmem: ['These people have registered but not paid the fee.', 'When you receive the fee, press Record payment.', 'The person becomes a member at once and gets a Member ID and a receipt.'],
   vols: ['Read the application and call or write to the person.', 'Change the status after you speak to them, so others know.'],
   enq: ['These messages come from the Contact page of the website.', 'Reply by email or phone, then change the status to Replied or Closed.'],
-  members: ['Press a name to open that member’s page.', 'From there you can print the ID card, receipt and certificates.', 'Use Record renewal when a member pays again.'],
+  members: ['Press a coloured box to see only members, only volunteers, or people whose fee has not come.', 'Type a name, mobile number, email, Member ID or district in the search box.', 'At the bottom, choose how many people to show on a page, and go to the next page.', 'List shows more people at once. Cards show more about each person.', 'Renew is for a member who pays again. The three dots, or More, have the ID card, receipt, volunteer form, sign-in details and Delete.'],
   notices: ['Write a title and a message.', 'Choose who should see it on their member page.', 'You can also send it by email. Each person gets their own email with their own name.'],
   leadsnow: ['These are the people to call today.', 'Press Call or WhatsApp, then write what they said.', 'Choose the next call date. The person comes back to this list on that day.'],
   leadsall: ['Every person who showed interest is here. The list refreshes by itself.', 'Search by name or phone, or choose a status at the top.', 'Press a name to see the calls and to send a donation link.'],
@@ -22,7 +22,7 @@ module.exports = {
   memreceipts: ['Choose a period, a plan or a way to pay in the dropdowns.', 'One receipt is made for every membership fee.', 'Press PDF to open, print or save it.'],
   tax10bd: ['Do this once a year, after 31 March and before 31 May.', 'Follow the four steps on the page from left to right.', 'If a PAN is missing, ask the donor with the WhatsApp or Email button.', 'After filing, send each donor their certificate from the same page.', 'Nothing is sent to the government from here. You or your accountant file it on the Income Tax website.'],
   form10ac: ['Upload your Form 10AC once.', 'After that, every donor gets it by email with the receipt and certificate.', 'Upload again only when you receive a new order.'],
-  payevents: ['Choose a period or a status in the dropdowns.', 'This is the record of what the payment company told us.', 'If a donor says “I paid”, search for the payment number here.', 'Failed means no money was received.'],
+  payevents: ['People to call shows everybody whose payment failed, was cancelled or was not finished. Press Call or WhatsApp.', 'Choose a period or a status in the dropdowns.', 'This is the record of what the payment company told us.', 'If a donor says “I paid”, search for the payment number here.', 'Failed means no money was received.'],
   donreport: ['Choose the period, who gave, the programme and the way it was paid in the dropdowns.', 'The boxes, the graph, the list and the Excel file all follow your choice.', 'Press Print or save PDF to share it.'],
   certtypes: ['Each card is one kind of certificate. Open it to change its words and design.', 'Then use Give to members to issue it.'],
   certgen: ['Choose the member and the kind of certificate.', 'Press the button. The certificate gets its own number and QR code.'],
@@ -48,7 +48,7 @@ module.exports = {
   gallery: ['Upload the photo and write a short line about it.', 'Use the arrows to change the order.'],
   press: ['Add the newspaper name, headline, date and link.', 'It appears on the Press page of the website.'],
   board: ['Add the photo, name and role of each board member.', 'Use a clear photo of the face for the best look.'],
-  places: ['Type the name of a town or state where you work.', 'It appears on the India map on the website.'],
+  places: ['Choose the state, then the district.', 'Say what is there, such as a branch office, and add its address and phone.', 'It appears on the India map and in the list on the website.'],
   partners: ['Add the partner’s name and logo.', 'It appears in the moving row on the home page.', 'With six or more partners the row moves on a computer screen.'],
   social: ['Open your page on Facebook, Instagram or another site and copy its link.', 'Paste it here and press Save links. The coloured logo appears at the bottom of every page.', 'Untick Show to hide a logo and keep its link.']
 };

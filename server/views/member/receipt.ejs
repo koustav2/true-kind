@@ -1,17 +1,19 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap" style="max-width:640px">
-<p class="eyebrow">Donation receipt</p>
-<div class="card">
-  <h2>Receipt <span class="serial"><%= d.receiptNo %></span></h2>
-  <table>
-    <tr><td>Date</td><td><%= onDay((d.paidAt || d.createdAt)) %></td></tr>
-    <tr><td>Program</td><td><%= d.category %></td></tr>
-    <tr><td>Amount</td><td><strong>₹<%= (d.amount/100).toLocaleString('en-IN') %></strong></td></tr>
-    <tr><td>Transaction</td><td class="serial"><%= d.gatewayRef || d.txnId %></td></tr>
-  </table>
-  <div class="codebox"><img src="<%= qr %>" alt="QR"></div>
-  <p style="margin-top:18px">
-    <a class="btn btn-primary btn-sm" href="<%= d.user ? `/portal/member/receipt/${d._id}/pdf` : `/portal/receipt/${d.txnId}/pdf` %>">Download PDF</a>
-  </p>
+<%- include('../partials/member-open', { active: 'mydonations', eyebrow: 'Donation receipt', heading: 'Thank you for your gift' }) %>
+<div class="m-slim">
+<div class="m-card m-rec">
+  <p class="lbl">Receipt <b class="m-id"><%= d.receiptNo %></b></p>
+  <p class="sum-b">₹<%= (d.amount/100).toLocaleString('en-IN') %></p>
+  <dl class="m-dl">
+    <div><dt>Date</dt><dd><%= onDay((d.paidAt || d.createdAt)) %></dd></div>
+    <div><dt>Programme</dt><dd><%= d.category %></dd></div>
+    <div><dt>Transaction</dt><dd class="m-id"><%= d.gatewayRef || d.txnId %></dd></div>
+  </dl>
+  <div class="m-qr"><img src="<%= qr %>" alt="QR code that checks this receipt"><p>Scan this code to check that the receipt is genuine.</p></div>
+  <%- include('../partials/signed') %>
+  <div class="m-do">
+    <a class="btn" href="<%= d.user ? `/portal/member/receipt/${d._id}/pdf` : `/portal/receipt/${d.txnId}/pdf` %>" data-doc="Donation receipt <%= d.receiptNo %>" target="_blank" rel="noopener">Open receipt PDF</a>
+    <% if (session && session.userId) { %><a class="btn o" href="/portal/member/donations">All your donations</a><% } %>
+  </div>
 </div>
-</div></body></html>
+</div>
+<%- include('../partials/member-close') %>

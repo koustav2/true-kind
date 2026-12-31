@@ -47,6 +47,7 @@ router.post('/membership', async (req, res) => {
   const user = await User.findByPk(req.session.userId);
   const txnId = txn();
   if (!user) return res.redirect('/portal/signin');
+  if (await require('../utils/member-details').mustFill(user)) return res.redirect('/portal/member/welcome');      // the details come first
   const order = await startOrder(res, { amount: config.plans[plan].amount, txnId, type: 'membership', plan, userId: user.id });
   if (!order) return;
   if (order.mock) {
@@ -75,7 +76,7 @@ router.post('/donation', async (req, res) => {
      have nobody to send it to. A rejected guest submission goes back to the form
      with a message instead of a bare 400 page. */
   const reject = () => isMember
-    ? res.status(400).send('Enter a valid amount (min ₹1).')
+    ? res.redirect('/portal/member/donate?error=invalid')
     : res.redirect(link ? `/give/${link.code}?error=invalid` : '/portal/donate?error=invalid');
 
   const rupees = parseFloat(amount);
@@ -203,6 +204,20 @@ router.post('/verify', async (req, res, next) => {
     const result = await finalize({ orderId, paymentId });
     if (!result) return res.status(404).render('error', { title: 'Not found', message: 'Unknown transaction.' });
     res.render('pay-result', result);
+  } catch (e) { next(e); }
+});
+
+/* The person closed the payment window. Only noted, for the office to call them:
+   it changes nothing about the donation, and a paid order is never touched. */
+router.post('/cancelled', async (req, res, next) => {
+  try {
+    const orderId = String(req.body.orderId || '').slice(0, 80);
+    const order = orderId && await PaymentOrder.findOne({ where: { orderId, doneAt: null } });
+    if (order && !await PaymentEvent.findOne({ where: { orderId, status: 'cancelled' } })) {
+      await PaymentEvent.create({ event: 'checkout.closed', mode: razorpay.mode(), txnId: order.txnId, orderId, amount: order.amount,
+        status: 'cancelled', errorDescription: 'Closed the payment window', payload: {} });
+    }
+    res.sendStatus(204);
   } catch (e) { next(e); }
 });
 

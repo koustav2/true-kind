@@ -1,0 +1,7 @@
+<%# The questions an administrator added to the donation form. %>
+<% if (extraFields.length) { %><div class="g2"><% extraFields.forEach((f, i) => { %>
+        <div><label for="x-<%= i %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
+        <% if (f.type === 'select') { %><select id="x-<%= i %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% (f.options || []).forEach(o => { %><option><%= o %></option><% }) %></select>
+        <% } else if (f.type === 'textarea') { %><textarea id="x-<%= i %>" name="x_<%= f.name %>" rows="3" <%= f.required ? 'required' : '' %>></textarea>
+        <% } else { %><input id="x-<%= i %>" type="<%= f.type %>" name="x_<%= f.name %>" <%= f.required ? 'required' : '' %>><% } %></div>
+      <% }) %></div><% } %>

@@ -297,7 +297,7 @@
 
     <% if (editedIds.length) { %>
     <form method="post" action="/portal/admin/cms/reset/<%= page.name %>" style="margin-top:20px"
-          onsubmit="return confirm('Put every edited field on this page back to the original wording? This cannot be undone.')">
+          data-ask="Put every edited field on this page back to the original wording? This cannot be undone.">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <% editedIds.forEach(function(id){ %><input type="hidden" name="id" value="<%= id %>"><% }) %>
       <button class="btn btn-ghost btn-sm" type="submit">Put back the original wording:  <%= editedIds.length %> edited field<%= editedIds.length===1?'':'s' %></button>

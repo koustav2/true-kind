@@ -35,6 +35,8 @@ module.exports = {
   "Delhi":[28.61,77.21],
   "Puducherry":[11.94,79.81],
   "Chandigarh":[30.73,76.78],
+  "Dadra and Nagar Haveli and Daman and Diu":[20.3,72.95],
+  "Lakshadweep":[10.57,72.64],
   "Andaman and Nicobar Islands":[12,92.9],
   "Bhadrak":[21.06,86.5],
   "Bhubaneswar":[20.3,85.82],

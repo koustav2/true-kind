@@ -23,6 +23,7 @@
     "banner:render": "node server/scripts/banner-smoke.js",
     "simplify:smoke": "node server/scripts/simplify-smoke.js",
     "cert:smoke": "node server/scripts/cert-templates-smoke.js",
+    "area:smoke": "node server/scripts/member-area-smoke.js",
     "gallery:smoke": "node server/scripts/gallery-smoke.js"
   },
   "dependencies": {

@@ -1,0 +1,55 @@
+<%#
+  Top of every page a member sees: the website's own stylesheet, bar and curved
+  heading, with the member's menu in the bar. member-close.ejs ends the page.
+
+  heading / eyebrow / lead   the words in the heading band
+  active                     which menu item is lit: profile, donate, mydonations, editprofile
+  give                       true on the donation form, which has a stylesheet of its own
+
+  bare                       true on the first step after a new account: no menu, only Sign out
+  viewAs                     set while an administrator looks at a member's pages: view only
+
+  Somebody who is not signed in (a guest paying a donation) gets the website's
+  normal bar. Staff changing their password get a way back to the dashboard.
+%>
+<%
+  var shell = siteShell(), on = typeof active !== 'undefined' ? active : '';
+  var inside = !!(session && session.userId), seen = typeof viewAs !== 'undefined' && viewAs, staff = inside && !seen && session.role === 'admin';
+  var menu = staff ? [['', '/portal', 'Back to the dashboard']] : [
+    ['profile', '/portal/member', 'Profile'], ['donate', '/portal/member/donate', 'Add donation'],
+    ['mydonations', '/portal/member/donations', 'Your donations'], ['editprofile', '/portal/member/profile', 'Edit profile']].filter(function (m) { return !seen || m[0] !== 'donate'; });
+  if (typeof bare !== 'undefined' && bare) menu = [];
+%>
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><%= title %> | True Kind Foundation: Together, We Can</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2c1a48">
+<link rel="icon" type="image/png" href="/assets/img/favicon.png">
+<script src="/assets/js/loader.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/assets/css/select.css">
+<link rel="stylesheet" href="/assets/css/site.css">
+<% if (typeof give !== 'undefined' && give) { %><link rel="stylesheet" href="/assets/css/give.css"><% } %>
+<link rel="stylesheet" href="/assets/css/member.css">
+</head>
+<body class="s2 mem" data-shared-only>
+<a href="#main-content" class="skip-link">Skip to content</a>
+<% if (!inside) { %><%- shell.header %><% } else { %>
+<%- shell.header.slice(0, shell.header.indexOf('<header')) %>
+<header class="site bar"><div class="w"><a class="logo" href="/"><img src="/assets/img/logo-lockup.png" width="172" height="47" alt="True Kind Foundation" data-cms="global.header.img.1"></a>
+<% if (menu.length) { %><nav id="navlinks" aria-label="Your account"><% menu.forEach(function (m) { %><a href="<%= m[1] %>"<%- m[0] && m[0] === on ? ' class="on" aria-current="page"' : '' %>><%= m[2] %></a><% }) %></nav><% } %>
+<% if (seen) { %><a class="btn o s m-shut" href="/portal/member/close-view">Close</a><% } else { %><form class="m-out" method="post" action="/portal/signout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn o s" type="submit">Sign out</button></form><% } %>
+<% if (menu.length) { %><button class="me" id="menubtn" aria-label="Open menu" aria-expanded="false" aria-controls="navlinks" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><% } %></div></header>
+<% } %>
+<main id="main-content">
+<% if (seen) { %><p class="m-seen" role="status">You are looking at the profile of <b><%= seen.name %></b> as an administrator. View only. <a href="/portal/member/close-view">Back to the dashboard</a></p><% } %>
+<section class="hero in m-hero"><div class="w"><div>
+  <p class="eye"><%= eyebrow %></p>
+  <h1><%= heading %></h1>
+  <% if (typeof lead !== 'undefined' && lead) { %><p class="lead"><%= lead %></p><% } %>
+</div></div><svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48C240 76 420 10 700 22s420 56 740 14v44H0z"/></svg></section>
+<section class="p m-body<%= typeof give !== 'undefined' && give ? ' gv' : '' %>"><div class="w">

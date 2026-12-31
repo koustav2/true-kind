@@ -4,7 +4,7 @@ const { requireAdmin, adminOnly } = require('../middleware/auth');
 const { SECTIONS: STAFF_SECTIONS, cleanSections } = require('../middleware/staff');
 const { User, Donation, Certificate, CertificateIssue, SiteContent, FormConfig, Volunteer, Enquiry,
         UserAccess, VolunteerLogin, CertificateFile, BoardMember,
-        MembershipPayment, IdCardProfile, Revocation, VerificationScan,
+        MembershipPayment, IdCardProfile, MemberDetail, Revocation, VerificationScan,
         CertificateStyle, VisitorCertificate, OfflineDonation, Notice,
         ManagerAccess, AppointmentLetter, AppointmentSubject, PressItem, GalleryItem, PaymentEvent,
         DonationLink, Lead, MailLog
@@ -13,6 +13,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const config = require('../config');
 const membership = require('../utils/membership');
+const people = require('../utils/people');
 const org = require('../utils/org');
 const brand = require('../utils/brand');
 const { donationReport, isoDay } = require('../utils/donation-report');
@@ -139,7 +140,7 @@ router.get('/', async (req, res) => {
   const givers = ids.length ? await User.findAll({ where: { id: ids }, attributes: ['id', 'name'] }) : [];
   const nameOf = d => (givers.find(u => u.id === d.userId) || d.guest || {}).name || 'Name not given';
   res.render('admin/dashboard', {
-    title: 'Dashboard', waiting, report,
+    title: 'Dashboard', waiting, report, unsigned: isAdmin && !brand.own('signature'),
     latest: latest.map(d => ({ name: nameOf(d), kind: d.kind === 'member' ? 'Member' : 'Visitor', amount: d.amount, paidAt: d.paidAt, txnId: d.txnId })),
     today: now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
     months: money ? months : null
@@ -274,36 +275,37 @@ router.use(require('./tax'));
 // "Guest" is a registration whose membership fee has not been received. The tab
 // is labelled New Memberships for that reason, and every row on it carries an
 // Unpaid pill and the action that turns it into a paid, active member.
-router.get('/members', async (req, res) => {
-  const status = req.query.status === 'guest' ? 'guest' : 'active';
-  const members = await User.findAll({ where: { role: 'member', status }, order: [['createdAt', 'DESC']] });
-
-  // Three queries for the whole page rather than three per row.
-  const ids = members.map(m => m.id);
-  const [blocks, payments, issues, certs] = await Promise.all([
-    UserAccess.findAll({ where: { blocked: true }, attributes: ['userId'] }),
-    ids.length ? MembershipPayment.findAll({ where: { userId: ids }, order: [['paidAt', 'DESC']] }) : [],
-    ids.length ? CertificateIssue.findAll({ where: { userId: ids } }) : [],
-    // The dropdown on each row needs the list of certificates that can be issued.
-    status === 'active' ? Certificate.findAll({ order: [['title', 'ASC']] }) : []
-  ]);
-
-  // userId -> most recent payment, and userId -> how many certificates issued.
-  const lastPayment = {};
-  payments.forEach(p => { if (!lastPayment[p.userId]) lastPayment[p.userId] = p; });
-  const certCount = {};
-  issues.forEach(i => { certCount[i.userId] = (certCount[i.userId] || 0) + 1; });
-
+/* view: 'all' the whole list, 'guest' only fees not received, 'volunteers' only
+   the forms. A manager sees the kinds of people their sections allow. The list
+   itself, one page at a time, is utils/people.js. */
+async function showPeople(req, res, view) {
+  const may = key => res.locals.isAdmin || (res.locals.managerSections || []).includes(key);
+  const pick = (v, list, or) => list.includes(v) ? v : or, said = req.query, was = req.session.people || {};
+  /* Cards or list, how many on a page and the order stay chosen while signed in. */
+  const keep = { look: pick(said.look, ['list', 'cards'], was.look || 'list'), per: pick(Number(said.per), people.PER, was.per || 25), sort: pick(said.sort, ['new', 'old', 'name'], was.sort || 'new') };
+  if (['look', 'per', 'sort'].some(k => keep[k] !== was[k])) req.session.people = keep;
+  const q = String(said.q || '').trim().slice(0, 80);
+  const show = view === 'volunteers' ? pick(said.status, VOL_STATUSES, 'all') : view === 'all' ? pick(said.show, ['member', 'volunteer', 'unpaid', 'soon', 'over', 'out'], 'all') : 'all';
+  const list = await people.page(view, { forms: may('volunteers'), q, show, sort: keep.sort, per: keep.per, at: parseInt(said.page, 10) || 1 });
   res.render('admin/members', {
-    title: status === 'guest' ? 'New memberships' : 'Active members',
-    members, status,
-    blockedIds: blocks.map(b => b.userId),
-    lastPayment, certCount, certs,
-    plans: config.plans,
-    modes: membership.OFFLINE_MODES,
-    saved: req.query.saved, error: req.query.error
+    title: { guest: 'New memberships', volunteers: 'Volunteers' }[view] || 'Members and volunteers',
+    list, view, q, show, ...keep, pers: people.PER, statuses: VOL_STATUSES, seesForms: may('volunteers'),
+    plans: config.plans, modes: membership.OFFLINE_MODES,
+    saved: said.saved, error: said.error
   });
-});
+}
+/* Back to the same page of the list after a button on it, with the choices made there. */
+function listBack(req, or, saved) {
+  try {
+    const u = new URL(req.get('referer'));
+    if (u.host === req.get('host') && /^\/portal\/admin\/(members|volunteers)$/.test(u.pathname)) {
+      u.searchParams.delete('saved'); u.searchParams.delete('error'); if (saved) u.searchParams.set('saved', saved);
+      return u.pathname + u.search;
+    }
+  } catch (e) { /* no address was sent along */ }
+  return or;
+}
+router.get('/members', (req, res, next) => showPeople(req, res, req.query.status === 'guest' ? 'guest' : 'all').catch(next));
 
 /* Record a membership fee taken offline, and activate the member.
    This is the other half of "registered but has not paid": the fee usually
@@ -353,17 +355,18 @@ router.get('/members/:id', async (req, res) => {
   if (!user || user.role !== 'member') return res.status(404).render('error',
     { title: 'Not found', message: 'No such member.' });
 
-  const [payments, issues, donations, access, certs, card] = await Promise.all([
+  const [payments, issues, donations, access, certs, card, home] = await Promise.all([
     MembershipPayment.findAll({ where: { userId: user.id }, order: [['paidAt', 'DESC']] }),
     CertificateIssue.findAll({
       where: { userId: user.id },
       include: [{ model: Certificate, as: 'certificate', attributes: ['id', 'title'] }],
       order: [['issuedAt', 'DESC']]
     }),
-    Donation.findAll({ where: { userId: user.id, status: 'paid' }, order: [['paidAt', 'DESC']] }),
+    require('../utils/my-donations').donationsOf(user, { paidOnly: true }),
     UserAccess.findOne({ where: { userId: user.id } }),
     Certificate.findAll({ order: [['title', 'ASC']] }),
-    IdCardProfile.findOne({ where: { userId: user.id } })
+    IdCardProfile.findOne({ where: { userId: user.id } }),
+    MemberDetail.findOne({ where: { userId: user.id } })
   ]);
 
   /* Which of this person's codes have been withdrawn. One query for the page,
@@ -375,9 +378,13 @@ router.get('/members/:id', async (req, res) => {
       }, {})
     : {};
 
+  const newPassword = req.session.newPassword && req.session.newPassword.id === user.id ? req.session.newPassword.password : null;
+  delete req.session.newPassword;                   // shown once
+
   res.render('admin/member-detail', {
+    newPassword, mustChange: !!(access && access.mustChangePassword),
     title: user.name, member: user, payments, issues, donations, certs,
-    card, revoked, bloodGroups: BLOOD_GROUPS,
+    card, home, revoked, bloodGroups: BLOOD_GROUPS,
     verifyUrl: user.memberId ? require('../utils/verify').verifyUrl(user.memberId) : null,
     blocked: !!(access && access.blocked),
     plans: config.plans, modes: membership.OFFLINE_MODES,
@@ -1049,7 +1056,9 @@ router.get('/payment-events', adminOnly, async (req, res) => {
   const where = { ...filter.where('receivedAt'), ...(mode && { mode }) };
   const other = { [Op.or]: [{ [Op.notIn]: ['captured', 'failed'] }, { [Op.is]: null }] };
   const { rows: events, count } = await PaymentEvent.findAndCountAll({ where: { ...where, ...(status && { status: status === 'other' ? other : status }) }, order: [['receivedAt', 'DESC']], limit: 500 });
+  const { unpaid, peopleFor } = require('../utils/unpaid');
   res.render('admin/payment-events', { title: 'Payment log', events, count, filter,
+    toCall: await unpaid(filter.where('createdAt')), who: await peopleFor(events.map(e => e.txnId)),
     tally: (await PaymentEvent.findAll({ where, attributes: ['status', 'amount'] })).reduce((t, e) => {
       const k = ['captured', 'failed'].includes(e.status) ? e.status : 'other'; t[k].n++; t[k].sum += e.amount || 0; return t;
     }, { captured: { n: 0, sum: 0 }, failed: { n: 0, sum: 0 }, other: { n: 0, sum: 0 } }) });
@@ -1074,31 +1083,12 @@ router.post('/content/:key', (req, res) => res.redirect('/portal/admin/cms'));
 
 // 6. Volunteer registrations (from the public site — no login for volunteers)
 const VOL_STATUSES = ['new', 'contacted', 'active', 'inactive'];
-router.get('/volunteers', async (req, res) => {
-  const status = VOL_STATUSES.includes(req.query.status) ? req.query.status : 'all';
-  const where = status === 'all' ? {} : { status };
-  const volunteers = await Volunteer.findAll({ where, order: [['createdAt', 'DESC']] });
-  const links = await VolunteerLogin.findAll({ attributes: ['volunteerId', 'userId'] });
-
-  // A freshly generated password is passed through the redirect and shown once.
-  // It is never persisted in plaintext — only its bcrypt hash reached the
-  // database — so this is the only moment it can be read.
-  let issued = { password: null, email: null, name: null };
-  if (req.query.pw && req.query.issued) {
-    const u = await User.findByPk(parseInt(req.query.issued, 10));
-    if (u) issued = { password: String(req.query.pw), email: u.email, name: u.name };
-  }
-
-  res.render('admin/volunteers', {
-    title: 'Volunteers', volunteers, status, statuses: VOL_STATUSES,
-    loginIds: links.map(l => l.volunteerId),
-    issuedPassword: issued.password, issuedEmail: issued.email, issuedFor: issued.name
-  });
-});
+router.get('/volunteers', (req, res, next) => showPeople(req, res, 'volunteers').catch(next));
 router.post('/volunteers/:id/status', async (req, res) => {
   if (VOL_STATUSES.includes(req.body.status))
     await Volunteer.update({ status: req.body.status }, { where: { id: req.params.id } });
   if (req.body.from === 'requests') return res.redirect('/portal/admin/requests?saved=1');
+  if (req.body.from === 'members') return res.redirect(listBack(req, '/portal/admin/members', 'status'));
   res.redirect('/portal/admin/volunteers' + (req.body.back ? '?status=' + req.body.back : ''));
 });
 router.get('/volunteers.csv', async (req, res) => {
@@ -1203,6 +1193,51 @@ function tempPassword() {
   return out.slice(0, 4) + '-' + out.slice(4, 8) + '-' + out.slice(8, 12);
 }
 
+/* Sets a one-time password. It must be changed at the first sign-in; until then
+   the account reaches nothing but that page (see middleware/auth.js). */
+async function issuePassword(user) {
+  const password = tempPassword();
+  user.passwordHash = await bcrypt.hash(password, 10);
+  await user.save();
+  const [access] = await UserAccess.findOrCreate({ where: { userId: user.id }, defaults: {} });
+  access.mustChangePassword = true;
+  access.passwordIssuedAt = new Date();
+  await access.save();
+  return password;
+}
+
+/* A member who lost their password. Shown once on the member's page. */
+router.post('/members/:id/password', adminOnly, async (req, res) => {
+  const user = await User.findByPk(req.params.id);
+  if (!user || user.role !== 'member') return res.status(404).render('error', { title: 'Not found', message: 'No such member.' });
+  req.session.newPassword = { id: user.id, password: await issuePassword(user) };
+  res.redirect(`/portal/admin/members/${user.id}#signin`);
+});
+
+/* Deleting. The name has to be typed, because this cannot be undone. */
+const removed = require('../utils/remove');
+router.post('/members/:id(\\d+)/delete', adminOnly, async (req, res) => {
+  const user = await User.findByPk(req.params.id);
+  if (!user || user.role !== 'member') return res.status(404).render('error', { title: 'Not found', message: 'No such member.' });
+  const same = v => String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (same(req.body.name) !== same(user.name)) return res.redirect(`/portal/admin/members/${user.id}?error=name#delete`);
+  if (req.session.viewAs === user.id) delete req.session.viewAs;
+  await removed.member(user, req.session.userId);
+  res.redirect(`/portal/admin/members?status=${user.status}&saved=deleted`);
+});
+router.post('/donations/:id(\\d+)/delete', adminOnly, async (req, res) => {
+  const why = await removed.donation(+req.params.id, req.session.userId);
+  res.redirect('/portal/admin/donations?' + (why ? 'error=' + why : 'saved=deleted'));
+});
+
+/* Look at the member's own pages. View only: see the top of routes/member.js. */
+router.post('/members/:id/open', adminOnly, async (req, res) => {
+  const user = await User.findByPk(req.params.id);
+  if (!user || user.role !== 'member') return res.status(404).render('error', { title: 'Not found', message: 'No such member.' });
+  req.session.viewAs = user.id;
+  res.redirect('/portal/member');
+});
+
 /* Create a login for a volunteer, or reissue its password.
 
    The generated password is returned to the admin ONCE, in this response, and
@@ -1221,6 +1256,9 @@ router.post('/volunteers/:id/login', async (req, res) => {
   let link = await VolunteerLogin.findOne({ where: { volunteerId: vol.id } });
   let user = link ? await User.findByPk(link.userId) : await User.findOne({ where: { email } });
 
+  /* The form on the website is open to anybody, so it must never reach the
+     password of an administrator who happens to have that email. */
+  if (user && user.role !== 'member') return res.status(400).render('error', { title: 'Not allowed', message: 'This email belongs to an administrator, so no volunteer login can be made with it.' });
   if (user) {
     user.passwordHash = hash;
     await user.save();
@@ -1240,9 +1278,16 @@ router.post('/volunteers/:id/login', async (req, res) => {
   access.passwordIssuedAt = new Date();
   await access.save();
 
-  const status = req.query.status || 'all';
-  res.redirect(`/portal/admin/volunteers?status=${encodeURIComponent(status)}` +
-               `&issued=${user.id}&pw=${encodeURIComponent(password)}`);
+  // Shown once on their page, and never written into an address.
+  req.session.newPassword = { id: user.id, password };
+  res.redirect(`/portal/admin/members/${user.id}#signin`);
+});
+
+router.post('/volunteers/:id(\\d+)/delete', adminOnly, async (req, res) => {
+  const where = { volunteerId: req.params.id };
+  await VolunteerLogin.destroy({ where });                   // the account itself, if there is one, stays
+  await Volunteer.destroy({ where: { id: req.params.id } });
+  res.redirect(listBack(req, '/portal/admin/members?saved=formgone', 'formgone'));
 });
 
 /* ==========================================================================
@@ -2042,15 +2087,17 @@ router.get('/members.csv', async (req, res) => {
   const { where, v: { status, plan } } = await reportFilter.read('members', req.query);
   const members = await User.findAll({ where: { role: 'member', ...where('createdAt'), ...(status && { status }), ...(plan && { membershipPlan: plan }) }, order: [['createdAt', 'DESC']] });
   const paid = new Set((await MembershipPayment.findAll({ attributes: ['userId'] })).map(p => p.userId));
+  const home = new Map((await MemberDetail.findAll()).map(h => [h.userId, h]));
   sendCsv(res, 'members.csv',
-    ['MemberId', 'Name', 'Email', 'Phone', 'City', 'State', 'Plan', 'PaidOn', 'ValidTill', 'FeeReceived', 'Registered'],
+    ['MemberId', 'Name', 'Email', 'Phone', 'City', 'Status', 'Plan', 'PaidOn', 'ValidTill', 'FeeReceived', 'Registered', 'Address', 'District', 'State'],
     members.map(u => [
       u.memberId || '', u.name, u.email, u.phone, u.city || '',
       u.status, u.membershipPlan || '',
       u.membershipPaidAt ? u.membershipPaidAt.toISOString().slice(0, 10) : '',
       u.membershipValidTill ? u.membershipValidTill.toISOString().slice(0, 10) : '',
       paid.has(u.id) ? 'yes' : 'no',
-      u.createdAt.toISOString().slice(0, 10)
+      u.createdAt.toISOString().slice(0, 10),
+      u.address || '', (home.get(u.id) || {}).district || '', (home.get(u.id) || {}).state || ''
     ]));
 });
 

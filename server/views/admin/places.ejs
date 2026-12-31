@@ -13,51 +13,78 @@
 @media(max-width:1000px){.pl-two{grid-template-columns:minmax(0,1fr);gap:24px}.pl-map{padding:10px}}
 </style>
 <div class="wrap">
-<h1 style="margin-bottom:6px">Places on the map</h1>
-<p class="of-lead">These pins are on the map of India on the <a href="/impact.html#places" target="_blank" rel="noopener">Our Impact</a> page. Type a place and its pin goes to the right spot by itself, or click on the map to put it anywhere.</p>
+<h1 style="margin-bottom:6px">Offices and branches</h1>
+<p class="of-lead">Choose a state and district to add an office or branch. Only the ones you add here are shown on the map and in the list on the <a href="/impact.html#places" target="_blank" rel="noopener">website</a>.</p>
 <% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>" role="status"><%= notice.text %></div><% } %>
 <div class="pl-two">
-  <div class="pl-map"><div class="im-map" id="plMap" data-places="<%= JSON.stringify(places.map(function (p) { return { id: p.id, name: p.name, note: p.note || '', lat: p.lat, lon: p.lon, main: p.main, visible: p.visible }; })) %>" data-known="<%= JSON.stringify(known) %>"></div></div>
+  <div class="pl-map"><div class="im-map" id="plMap" data-places="<%= JSON.stringify(places) %>" data-known="<%= JSON.stringify(known) %>" data-districts="<%= JSON.stringify(districts) %>"></div></div>
   <form method="post" action="/portal/admin/places" class="card" id="plForm" autocomplete="off">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id"><input type="hidden" name="lat"><input type="hidden" name="lon">
-    <h3 style="margin-top:0" id="plHead">Add a place</h3>
-    <label for="plName">Name of the place *</label>
-    <input id="plName" name="name" required maxlength="60" list="plKnown" placeholder="Bhubaneswar">
-    <datalist id="plKnown"><% Object.keys(known).sort().forEach(function (k) { %><option value="<%= k %>"></option><% }) %></datalist>
-    <label for="plNote">What is there (if you want)</label>
-    <input id="plNote" name="note" maxlength="80" placeholder="Training centre">
+    <h3 style="margin-top:0" id="plHead">Add an office or branch</h3>
+    <label for="plState">State *</label>
+    <select id="plState" name="state" required><option value="">Choose a state</option><% Object.keys(districts).forEach(function (s) { %><option><%= s %></option><% }) %></select>
+    <label for="plDist">District</label>
+    <select id="plDist" name="district" disabled><option value="">Choose the state first</option></select>
+    <label for="plNote">What is there</label>
+    <select id="plNote" name="note"><option value="">A place where we work</option><% kinds.forEach(function (k) { %><option><%= k %></option><% }) %></select>
+    <label for="plName">Name on the map *</label>
+    <input id="plName" name="name" required maxlength="60" placeholder="Bhadrak">
+    <label for="plAddr">Address (if you want)</label>
+    <input id="plAddr" name="address" maxlength="200">
+    <label for="plTel">Phone (if you want)</label>
+    <input id="plTel" name="phone" type="tel" maxlength="20">
     <p class="pl-where" id="plWhere" aria-live="polite"></p>
     <label class="pl-check"><input type="checkbox" name="main"> Main office (larger green pin)</label>
     <label class="pl-check"><input type="checkbox" name="visible" checked> Show on the website</label>
-    <div class="of-acts"><button class="btn btn-purple" type="submit" id="plGo">Add this place</button><button class="btn btn-ghost" type="button" id="plNew" hidden>Cancel</button></div>
+    <div class="of-acts"><button class="btn btn-purple" type="submit" id="plGo">Add to the map</button><button class="btn btn-ghost" type="button" id="plNew" hidden>Cancel</button></div>
   </form>
 </div>
-<h2 class="of-h">All places</h2>
+<h2 class="of-h">On the map</h2>
 <% if (!places.length) { %><p>No places yet. The map on the website is shown without pins.</p><% } %>
-<ul class="of-list"><% places.forEach(function (p) { %><li class="<%= p.visible ? '' : 'off' %>"><span class="pl-dot <%= p.main ? 'main' : '' %>"></span><div><b><%= p.name %></b><small><%= [p.main ? 'Main office' : '', p.note, p.visible ? '' : 'not shown on the website'].filter(Boolean).join(', ') %></small></div>
+<ul class="of-list"><% places.forEach(function (p) { %><li class="<%= p.visible ? '' : 'off' %>"><span class="pl-dot <%= p.main ? 'main' : '' %>"></span><div><b><%= p.name %></b><small><%= [p.main ? 'Main office' : '', p.note, [p.district, p.state].filter(function (a) { return a && a !== p.name; }).join(', '), p.address, p.phone, p.visible ? '' : 'not shown on the website'].filter(Boolean).join(', ') %></small></div>
   <button class="btn btn-ghost btn-sm" type="button" data-edit="<%= p.id %>">Edit</button>
-  <form method="post" action="/portal/admin/places/<%= p.id %>/delete" data-ask="Remove <%= p.name %> from the map?" onsubmit="return confirm(this.dataset.ask)"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></li><% }) %></ul>
+  <form method="post" action="/portal/admin/places/<%= p.id %>/delete" data-ask="Remove <%= p.name %> from the map?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Remove</button></form></li><% }) %></ul>
 </div>
 <script src="/assets/js/india-map.js"></script>
 <script>
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, map = $('plMap'), f = $('plForm').elements, list = JSON.parse(map.dataset.places), known = JSON.parse(map.dataset.known), low = {}, byHand = false;
+  var $ = function (i) { return document.getElementById(i); }, map = $('plMap'), f = $('plForm').elements, list = JSON.parse(map.dataset.places), known = JSON.parse(map.dataset.known), areas = JSON.parse(map.dataset.districts), low = {}, byHand = false, named = '';
   Object.keys(known).forEach(function (k) { low[k.toLowerCase()] = known[k]; });
   function show() {
     var id = f.id.value, here = f.lat.value !== '';
     var pins = list.filter(function (p) { return p.visible && String(p.id) !== id; });
     if (here) pins.push({ name: f.name.value.trim() || 'New place', lat: +f.lat.value, lon: +f.lon.value, main: f.main.checked, now: true });
     TKMap.draw(map, pins);
-    $('plWhere').textContent = here ? 'The purple pin shows where it will be. Click on the map to move it.' : f.name.value.trim() ? 'We do not know this place by name. Click on the map to show where it is.' : 'The pin appears when you type a name or click on the map.';
+    $('plWhere').textContent = here ? 'The purple pin shows where it will be. Click on the map to move it to the exact place.' : 'The pin appears when you choose the state and district.';
   }
   function put(lat, lon) { f.lat.value = lat; f.lon.value = lon; }
+  function districts(state, now) {
+    var d = f.district; d.textContent = ''; d.disabled = !state;
+    d.add(new Option(state ? 'Whole state' : 'Choose the state first', ''));
+    Object.keys(areas[state] || {}).forEach(function (n) { d.add(new Option(n, n)); });
+    d.value = now || '';
+  }
+  /* The district, or the state, moves the pin and fills in a name nobody typed. */
+  function choose() {
+    var s = f.state.value, d = f.district.value, at = d ? areas[s][d] : known[s], to = d || s;
+    if (at) { put(at[0], at[1]); byHand = false; }
+    if (!f.name.value.trim() || f.name.value === named) f.name.value = named = to;
+    show();
+  }
   function open(p) {
     $('plForm').reset(); byHand = !!p; f.id.value = p ? p.id : ''; put(p ? p.lat : '', p ? p.lon : '');
-    if (p) { f.name.value = p.name; f.note.value = p.note; f.main.checked = p.main; f.visible.checked = p.visible; }
-    $('plHead').textContent = p ? 'Edit ' + p.name : 'Add a place'; $('plGo').textContent = p ? 'Save changes' : 'Add this place'; $('plNew').hidden = !p; show();
-    if (p) { $('plForm').scrollIntoView({ block: 'nearest' }); f.name.focus({ preventScroll: true }); }
+    if (p) { f.name.value = p.name; if (p.note && ![].some.call(f.note.options, function (o) { return o.value === p.note; })) f.note.add(new Option(p.note, p.note)); f.note.value = p.note; f.address.value = p.address; f.phone.value = p.phone;
+      /* The first pins have no state saved, but most are named after one. */
+      f.state.value = p.state || (areas[p.name.replace('*', '')] ? p.name.replace('*', '') : ''); named = p.name === p.district || p.name === p.state ? p.name : ''; f.main.checked = p.main; f.visible.checked = p.visible; }
+    else named = '';
+    districts(f.state.value, p && p.district);
+    $('plHead').textContent = p ? 'Edit ' + p.name : 'Add an office or branch'; $('plGo').textContent = p ? 'Save changes' : 'Add to the map'; $('plNew').hidden = !p; show();
+    if (p) { $('plForm').scrollIntoView({ block: 'nearest' }); f.state.focus({ preventScroll: true }); }
   }
-  f.name.addEventListener('input', function () { var k = low[this.value.trim().toLowerCase()]; if (k) { put(k[0], k[1]); byHand = false; } else if (!byHand) put('', ''); show(); });
+  f.state.addEventListener('change', function () { districts(this.value); choose(); });
+  f.district.addEventListener('change', choose);
+  /* A town we know by name is a better spot than the middle of its district. */
+  f.name.addEventListener('input', function () { var k = low[this.value.trim().toLowerCase()]; if (k && !byHand && !areas[this.value.trim()]) put(k[0], k[1]); show(); });
   f.main.addEventListener('change', show);
   map.addEventListener('click', function (e) {
     var pin = e.target.closest('.im-pin'), p = pin && pin.dataset.id && list.find(function (x) { return String(x.id) === pin.dataset.id; });

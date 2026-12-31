@@ -1,0 +1,40 @@
+<%# "Are you sure?", in the middle of the screen instead of the browser's own box.
+    Put data-ask="Delete this? It cannot be undone." on a form, or on one button of
+    it. The first sentence becomes the heading. A script can call
+    TKAsk(words, whenYes, whenNo). Looks like the sign-out popup and uses its styles. %>
+<style>
+.so.ask .so-top{padding:26px 24px 20px}.so.ask .ask-ic{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:46% 20px 20px 40%/52% 20px 20px 36%;background:#6a3a9e;color:#fff}.so.ask .ask-ic .ico{width:32px;height:32px}.so.ask h2{overflow-wrap:anywhere;font-size:1.35rem}.so.ask p:empty{display:none}
+.so.ask.risk .so-top{background:linear-gradient(120deg,#fde3e6,#fdf1f2)}.so.ask.risk .ask-ic{background:#c22437}.so.ask.risk #askYes{background:#c22437;border-color:#c22437;color:#fff}.so.ask.risk #askYes:hover{background:#a81b2b}
+</style>
+<dialog class="so ask" id="askPop" aria-labelledby="askT" aria-describedby="askP">
+  <div class="so-top"><span class="ask-ic"><%- include('icon', { name: 'help' }) %></span></div>
+  <div class="so-in"><h2 id="askT"></h2><p id="askP"></p>
+    <div class="so-do"><button type="button" class="btn btn-ghost" id="askNo">No, go back</button><button type="button" class="btn btn-purple" id="askYes"></button></div></div>
+</dialog>
+<script>
+(function () {
+  var pop = document.getElementById('askPop'), yes = document.getElementById('askYes'), done = null, sure = null;
+  if (!pop.showModal) { window.TKAsk = function (t, y, n) { if (confirm(t)) y(); else if (n) n(); }; }
+  else {
+    window.TKAsk = function (words, whenYes, whenNo) {
+      var part = String(words).match(/^([\s\S]+?\?)(?:\s+([\s\S]*))?$/) || [0, words, ''], verb = (String(words).match(/^[A-Za-z]+/) || [''])[0].toLowerCase();
+      document.getElementById('askT').textContent = part[1]; document.getElementById('askP').textContent = part[2] || '';
+      pop.classList.toggle('risk', /^(delete|remove|withdraw|deactivate|stop)$/.test(verb));
+      yes.textContent = /^(delete|remove|withdraw|deactivate|stop|send|restore|reactivate|reinstate|create)$/.test(verb) ? 'Yes, ' + verb : 'Yes, go on';
+      done = { yes: whenYes, no: whenNo }; pop.showModal(); document.getElementById('askNo').focus();
+    };
+    document.getElementById('askNo').onclick = function () { pop.close(); };
+    pop.addEventListener('click', function (e) { if (e.target === pop) pop.close(); });
+    pop.addEventListener('close', function () { var d = done; done = null; if (d && d.no) d.no(); });
+    yes.onclick = function () { var d = done; done = null; pop.close(); if (d) d.yes(); };
+  }
+  /* Before any other script hears of the form being sent. */
+  addEventListener('submit', function (e) {
+    var form = e.target, by = e.submitter, words = (by && by.dataset.ask) || form.dataset.ask;
+    if (!words) return;
+    if (sure === form) { sure = null; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    TKAsk(words, function () { sure = form; form.requestSubmit(by || undefined); });
+  }, true);
+})();
+</script>

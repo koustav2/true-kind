@@ -12,3 +12,5 @@
   .im-pin span{ padding:2px 6px; font-size:.74rem; }
   .im-pin i{ transform:scale(.62); }
 }
+.footprint-list .fp-at{ display:block; font-size:.86em; line-height:1.45; }
+.footprint-list>div:has(.fp-at) .fp-dot{ align-self:flex-start; margin-top:.5em; }

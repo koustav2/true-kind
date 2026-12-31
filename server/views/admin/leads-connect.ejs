@@ -4,7 +4,7 @@
 <% if (notice) { %><div class="alert <%= notice.ok ? 'ok' : 'err' %>"><%= notice.text %></div><% } %>
 <% if (problem) { %><div class="alert err">The last lead could not be read. <%= problem %> Facebook tries again by itself. If this stays, make a new Page access token and save it below.</div><% } %>
 <div class="of-state"><span class="ld-av" style="background:<%= s.page ? '#3b7a00' : '#1668d9' %>;border-radius:13px"><%- include('../partials/icon', { name: 'link' }) %></span><div style="flex:1 1 260px"><strong><%= s.page ? 'Connected to ' + s.page : 'Not connected yet' %></strong><span><%= s.page ? (last ? 'Last lead: ' + last.name + ', ' + last.createdAt.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : 'No lead has arrived yet.') : 'Until then, download the leads from Facebook and add the file.' %></span></div>
-  <% if (s.page) { %><form method="post" action="/portal/admin/leads/connect"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" onclick="return confirm('Stop receiving leads from Facebook and Instagram?')">Disconnect</button></form>
+  <% if (s.page) { %><form method="post" action="/portal/admin/leads/connect"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost" name="do" value="remove" data-ask="Stop receiving leads from Facebook and Instagram?">Disconnect</button></form>
   <% } else { %><a class="btn btn-ghost" href="/portal/admin/leads/add">Add a file</a><% } %></div>
 <div class="ld-cols main">
 <div class="ld-card">

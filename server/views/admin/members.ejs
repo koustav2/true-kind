@@ -1,245 +1,176 @@
-<%- include('../partials/head') %><%- include('../partials/nav', {active: status === 'guest' ? 'newmem' : 'members'}) %>
+<%- include('../partials/head') %><%- include('../partials/nav', { active: { guest: 'newmem', volunteers: 'vols' }[view] || 'members' }) %><%- include('../partials/lead-style') %>
 <%#
-  Two genuinely different screens behind one set of tabs, because they are two
-  stages of the same thing:
-
-    New memberships  — registered, fee NOT received. Every row's job is to
-                       become paid, so the row carries the payment form.
-    Active members   — fee received. Every row's job is day-to-day admin, so the
-                       row carries the ID card, the receipt, and renewal.
-
-  Issuing a certificate is NOT here, deliberately — Certificates -> Generate is
-  the same list of people with a one-click issue per row, and it can grey out
-  what somebody already holds.
-
-  A fee is recorded in one popup for the whole page (partials/pay-popup.ejs), so
-  the list never moves and no row grows.
+  Everybody on one list: members, people whose fee has not come, and volunteers
+  from the website's form. The server sends one page of it (utils/people.js), so
+  it stays quick with ten thousand people. The same people as rows or as cards.
+  A fee is recorded in one popup (partials/pay-popup.ejs); what is needed less
+  often, and the volunteer form, are in partials/person-menu.ejs.
 %>
 <%
-  /* Dates were printed with toDateString(), which gives "Mon Oct 19 2026". The
-     weekday is noise in a table — nobody scans a member list by day of the week
-     — and it made the column wrap onto three lines. "19 Oct 2026" says the same
-     thing in one. */
-  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  function d(v) {
-    if (!v) return '—';
-    var t = v instanceof Date ? v : new Date(v);
-    if (isNaN(t)) return '—';
-    /* Hand-rolled rather than toLocaleDateString('en-GB', {month:'short'}),
-       which returns "Sept" for September and three letters for every other
-       month — so one row in twelve is a character wider than the rest. */
-    return ('0' + t.getDate()).slice(-2) + ' ' + MONTHS[t.getMonth()] + ' ' + t.getFullYear();
-  }
+  var COL = ['#0276AC', '#6a3a9e', '#3b7a00', '#c22437', '#b02a74', '#8a5a00'], n = function (x) { return (x || 0).toLocaleString('en-IN'); };
+  var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  var base = view === 'volunteers' ? '/portal/admin/volunteers' : '/portal/admin/members', key = view === 'volunteers' ? 'status' : 'show', asked = q || show !== 'all';
+  /* The address of this list with something changed. Every change starts at page 1. */
+  var link = function (more) {
+    var a = Object.assign(view === 'guest' ? { status: 'guest' } : {}, { q: q }, show !== 'all' && { [key]: show }, more), out = new URLSearchParams();
+    Object.keys(a).forEach(function (k) { if (a[k] && a[k] !== 'all') out.set(k, a[k]); });
+    return base + (String(out) ? '?' + out : '');
+  };
+  var tiles = view === 'all' ? [['all', 'Everybody', '#6a3a9e', 'people'], ['member', 'Members', '#0276AC', 'card']].concat(seesForms ? [['volunteer', 'Volunteers', '#3b7a00', 'heart']] : [], [['unpaid', 'Fee not received', '#c22437', 'receipt']]) : [];
+  var chips = view === 'all' ? [['soon', 'Ending in 30 days'], ['over', 'Membership ended'], ['out', 'Sign-in stopped']] : view === 'volunteers' ? [['all', 'All']].concat(statuses.map(function (s) { return [s, cap(s)]; })) : [];
+  /* 1 … 4 5 6 … 400 */
+  var nums = []; for (var i = 1; i <= list.pages; i++) if (i === 1 || i === list.pages || Math.abs(i - list.page) < 2) nums.push(i); else if (nums[nums.length - 1]) nums.push(0);
+  /* What to say about one person, the same in both views. */
+  var tell = function (p) {
+    var u = p.u, f = p.forms[0], who = u || f, plan = u && u.membership && u.membership.plan, till = plan && u.membership.validTill;
+    return { u: u, f: f, who: who, A: u || p.login ? '/portal/admin/members/' + (u ? u.id : p.login) : null, c: COL[(who.id + (u ? 0 : 2)) % COL.length], tel: 'tel:' + String(who.phone).replace(/[^+\d]/g, ''),
+      place: p.home ? p.home.district + ', ' + p.home.state : who.city || '', plan: plan ? (plans[plan] ? plans[plan].name : plan) : '', till: till ? onDay(till) : '',
+      state: p.out ? ['bad', 'Sign-in stopped'] : !u ? ['vol', cap(f.status)] : p.is.over ? ['warn', 'Expired'] : p.is.soon ? ['info', 'Ending soon'] : p.paid ? ['ok', 'Paid'] : p.is.unpaid ? ['warn', 'Unpaid'] : ['info', 'No receipt'] };
+  };
 %>
 <style>
-/* A serial is one token. Letting it break gave "TKF-M-2026-" / "D5AE0C" on two
-   lines: unreadable, and impossible to select in one go. */
-.mem-id{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--purple);
-  white-space:nowrap}
-.mem-who b{display:block;font-weight:500;line-height:1.5}
-.mem-who b .pill{margin-left:6px;vertical-align:1px}
-.mem-who span{font-size:.78rem;color:var(--text-soft)}
-.mem-plan{white-space:nowrap}
-.mem-fee{white-space:nowrap}
-/* Explicit widths. Left to the browser, Name took a third of the table and Fee —
-   the column with two pills in it — was squeezed until they wrapped, while the
-   action column was too narrow to put two buttons side by side so every one of
-   them stacked vertically. The action column is the widest thing here because it
-   holds the most, which is the opposite of how it was. */
-.mem-tbl th:nth-child(1){width:24%}
-.mem-tbl th:nth-child(2),.mem-tbl th:nth-child(3){width:13%}
-.mem-tbl th:nth-child(4){width:12%}
-.mem-tbl th:nth-child(5){width:9%}
-.mem-tbl th:last-child{width:25%}
+.mb-tiles{margin-bottom:18px}.mb-tiles .ld-tile{padding:12px 16px}.mb-tiles .ld-tile[aria-current]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--c)}.mb-tiles .ld-tile b{font-size:1.5rem}
+.mb-box{border:1px solid var(--rule);border-radius:20px;background:#fff;box-shadow:0 10px 30px -18px rgba(74,42,120,.35)}
+.mb-ask{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:18px 20px;margin:0}.mb-find{position:relative;flex:1 1 300px}.mb-find .ico{position:absolute;left:15px;top:50%;translate:0 -50%;color:var(--purple);pointer-events:none}.mb-find input{padding-left:46px;min-height:48px;margin:0;border-radius:14px}.mb-ask select{width:auto;min-height:48px;margin:0;border-radius:14px}
+.mb-view{display:inline-flex;padding:4px;border-radius:14px;background:var(--tint)}.mb-view a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:11px;color:#4a2a78;font-weight:600;text-decoration:none}.mb-view a:hover{background:#fff}.mb-view a[aria-current]{background:var(--purple-deep);color:#fff}.mb-view .ico{width:18px;height:18px}
+.mb-bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;padding:0 20px 16px}.mb-bar .ld-chips{margin:0}.mb-bar p{margin:0;color:var(--text-soft)}.mb-bar p b{color:var(--ink)}
+.mb-list{list-style:none;margin:0;padding:0}
+.mb{position:relative}.mb:has([open]){z-index:3}.wrap .mb h2{margin:0;font-size:1.04rem;line-height:1.35;font-family:'Work Sans',sans-serif;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb h2 a{color:var(--ink);text-decoration:none}.mb h2 a:hover{color:var(--purple-deep);text-decoration:underline}
+.mb-pic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:46% 14px 14px 40%/52% 14px 14px 36%;background:var(--c) 50% 20%/cover;color:#fff;font:600 1.1rem 'Fraunces',serif}
+.mb small{display:block;font-size:.92rem;line-height:1.5;color:var(--text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb small.id{font-family:'IBM Plex Mono',monospace;font-size:.84rem;letter-spacing:-.02em;color:#5B3480}
+.mb-to a{display:block;color:var(--text);text-decoration:none;line-height:1.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mb-to a:hover{color:var(--purple-deep);text-decoration:underline}.mb-to a+a{font-size:.92rem;color:var(--text-soft)}
+.mb .pill{white-space:nowrap}.pill.mem{background:#ece2f8;color:#4a2a78}.pill.vol{background:#e4f3dc;color:#2b5a00}.pill.bad{background:#3a3245;color:#fff}.mb-tags{display:flex;flex-wrap:wrap;gap:5px}
 
-/* ROW ACTIONS.
-   Was: five pills of identical weight, wrapping into three ragged lines, with
-   the rarest action (Record renewal) as the loudest filled purple button and the
-   destructive one (Deactivate) indistinguishable from the harmless View.
+/* rows */
+.mb-cols{display:none}.rows{border-top:1px solid var(--rule)}.rows .mb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:12px 20px}.rows .mb+.mb{border-top:1px solid #eee8f5}.rows .mb:hover{background:#fbf9fe}.rows .mb>*{min-width:0}
+.rows .who{display:flex;gap:12px;align-items:center}.rows .who>div{min-width:0}.rows .mb-do{display:flex;gap:6px;align-items:center;justify-content:flex-end}.rows .mb-do .btn{white-space:nowrap}
+@media(max-width:1149px){.rows .mb-to,.rows .kind,.rows .fee{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.rows .mb-do{grid-column:2;grid-row:1}}
+@media(max-width:520px){.rows .mb{padding:14px 16px}.rows .mb-do{grid-column:1/-1;grid-row:auto;justify-content:flex-start}}
+@media(min-width:1150px){.mb-cols,.rows .mb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.85fr) 188px;gap:0 18px}.mb-cols{padding:11px 20px;border-top:1px solid var(--rule);background:var(--tint);color:#4a2a78;font-weight:600;font-size:.95rem}.rows{border-top:0}}
 
-   Now there is a hierarchy, and it is two lines deep at most. The documents you
-   actually print sit on the first line as quiet outlined buttons; the two rare
-   actions — renewal, deactivation — drop to a small second line where
-   deactivation is the only thing that turns red. */
-.mem-acts{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-.mem-acts form{display:inline}
-.mem-minor{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:9px}
-.mem-minor form{display:inline}
-/* Text buttons, not pills — these are the things you reach for least. */
-.lnk{background:none;border:0;padding:0;cursor:pointer;font:400 .78rem 'Work Sans',sans-serif;
-  color:var(--text-mute);text-decoration:underline;text-underline-offset:2px}
-.lnk:hover{color:var(--ink)}
-/* The one destructive control on the row, and the only one that goes red. */
-.lnk-danger:hover{color:var(--clay-deep)}
+/* cards */
+.tiles{display:grid;gap:18px;padding:4px 20px 22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.tiles .mb{display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:20px;background:#fff}.tiles .mb:hover{border-color:color-mix(in srgb,var(--c) 45%,#fff);box-shadow:0 16px 32px -18px var(--c)}
+.tiles .band{display:flex;justify-content:flex-end;align-items:flex-start;height:66px;padding:12px 14px;border-radius:19px 19px 0 0;background:radial-gradient(circle at 12% 130%,#ffffff40 0 34%,transparent 35%),linear-gradient(115deg,var(--c),color-mix(in srgb,var(--c) 62%,#1d1030))}
+.tiles .band .pill{background:#fff}.tiles .mb-pic{width:68px;height:68px;margin:-38px 0 0 18px;border:4px solid #fff;font-size:1.5rem}.tiles .body{flex:1;padding:10px 18px 16px}.wrap .tiles .mb h2{font:600 1.18rem/1.35 'Fraunces',serif}.tiles .mb-tags{margin:9px 0 12px}
+.tiles .mb-to a{display:flex;gap:9px;align-items:center;min-height:30px;font-size:1rem;color:var(--text)}.tiles .mb-to a span{overflow:hidden;text-overflow:ellipsis}.tiles .mb-to .ico{flex:none;width:17px;height:17px;color:var(--c)}
+.tiles dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0 0;padding:13px 0 0;border-top:1px dashed var(--rule-strong)}.tiles dt{margin:0;font-size:.88rem;color:var(--text-soft)}.tiles dd{margin:0;font-weight:600;color:var(--ink);line-height:1.4;overflow-wrap:anywhere}.tiles dl .full{grid-column:1/-1}
+.tiles .mb-do{display:flex;gap:9px;padding:0 18px 18px}.tiles .mb-do>.btn{flex:1;justify-content:center}
 
+.mb-more{position:relative;flex:none}.mb-more summary{list-style:none;gap:6px;cursor:pointer}.mb-more summary::-webkit-details-marker{display:none}.mb-more summary .ico{width:17px;height:17px}.mb-more .mb-dots{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:#4a2a78}.mb-more .mb-dots .ico{width:22px;height:22px}.mb-more .mb-dots:hover,.mb-more[open] summary{background:#ece2f8}.mb-more .mb-dots:focus-visible{outline:3px solid var(--brand-blue)}
+.mb-more>div{position:absolute;right:0;top:calc(100% + 6px);width:230px;padding:8px;border:1px solid var(--rule);border-radius:16px;background:#fff;box-shadow:0 22px 46px -12px rgba(40,20,70,.4)}.mb-more.up>div{top:auto;bottom:calc(100% + 6px)}
+.mb-more form{margin:0}.mb-more>div a,.mb-more>div button{display:flex;gap:11px;align-items:center;width:100%;min-height:42px;padding:6px 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 .98rem 'Work Sans',sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+.mb-more>div :is(a,button):is(:hover,:focus-visible){background:var(--tint)}.mb-more>div .ico{flex:none;color:var(--purple)}.stop,.stop .ico{color:#a81b2b!important}.mb-more .stop:is(:hover,:focus-visible){background:#fdecee!important}.mb-more hr{margin:6px 8px;border:0;border-top:1px solid var(--rule)}
+@media(max-width:520px){.rows .mb-more>div{right:auto;left:0}}
+
+.vf-in{padding:8px 26px 24px}.vf dl{margin:0}.vf dl div{display:flex;gap:4px 18px;padding:11px 0;border-bottom:1px solid var(--rule)}.vf dt{flex:0 0 150px;margin:0;color:var(--text-soft)}.vf dd{flex:1;min-width:0;margin:0;font-weight:500;color:var(--ink);overflow-wrap:anywhere;white-space:normal}.pp form.vf-st{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:18px 0 14px}.vf-st label{margin:0!important}.vf-st select{flex:1 1 140px;width:auto}.pp.vf .vf-st [type=submit]{width:auto}.vf-end{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}.pp .vf-end form{padding:0;margin:0}.pp.vf .vf-end [type=submit]{width:auto;min-height:40px;font-size:.95rem}
+@media(max-width:520px){.vf dl div{flex-direction:column}.vf dt{flex:none}.vf-in{padding:8px 18px 20px}}
+
+.mb-foot{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:16px 20px;border-top:1px solid var(--rule)}.mb-foot form{display:flex;gap:10px;align-items:center;margin:0}.mb-foot label{margin:0;font-weight:400;color:var(--text-soft)}.mb-foot select{width:auto;min-height:44px;margin:0}
+.mb-pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mb-pages :is(a,span){display:grid;place-items:center;min-width:44px;height:44px;padding:0 8px;border-radius:12px;color:#4a2a78;font-weight:600;text-decoration:none;box-sizing:border-box}.mb-pages a{border:1px solid var(--rule-strong)}.mb-pages a:hover{border-color:var(--purple);background:var(--tint)}.mb-pages a[aria-current]{background:var(--purple-deep);border-color:var(--purple-deep);color:#fff}.mb-pages span{min-width:22px;padding:0;color:var(--text-soft)}.mb-pages .to{padding:0 16px}
+.mb-none{margin:0 20px 20px}#mbOut[aria-busy=true]{opacity:.55}
+@media(max-width:760px){.mb-ask>select,.mb-view{flex:1 1 auto}.mb-view a{flex:1;justify-content:center}.mb-pages{width:100%;justify-content:center}}
 </style>
 
 <div class="wrap">
-<p class="eyebrow">Members</p>
-<h1><%= status === 'guest' ? 'New membership requests' : 'Active members' %></h1>
-<% if (error === 'mode') { %><div class="alert err">Pick how the fee was paid. A payment cannot be recorded as "online" by hand — that mode is only ever set by the payment gateway.</div><% } %>
+<div class="ld-head"><div><h1><%= { guest: 'New membership requests', volunteers: 'Volunteer registrations' }[view] || 'Members and volunteers' %></h1>
+  <p><% if (view === 'guest') { %>They have registered, but the fee has not come yet. A fee paid online makes them a member by itself. For cash, UPI, bank or cheque, press Record payment.<% } else if (view === 'volunteers') { %>People who filled in the volunteer form on the website.<% } else { %>A <b>member</b> paid the fee. A <b>volunteer</b> filled in the form on the website to help. Somebody who is both is shown once.<% } %></p></div>
+  <div class="of-acts"><% if (view !== 'all') { %><a class="btn btn-ghost" href="/portal/admin/members">See everybody</a><% } else if (isAdmin) { %><a class="btn btn-ghost" href="/portal/admin/members.csv">Download members</a><% } %><% if (isAdmin && view !== 'guest') { %><a class="btn btn-ghost" href="/portal/admin/volunteers.csv">Download volunteers</a><% } %></div></div>
+
+<% if (saved === 'deleted') { %><div class="alert ok">The member was deleted. Their donations are kept in Donations.</div><% } %>
+<% if (saved === 'formgone') { %><div class="alert ok">The volunteer form was deleted.</div><% } %>
+<% if (saved === 'status') { %><div class="alert ok">The volunteer’s status is saved.</div><% } %>
+<% if (error === 'mode') { %><div class="alert err">Pick how the fee was paid. A payment cannot be recorded as "online" by hand. Only the payment gateway sets that.</div><% } %>
 <% if (error === 'amount') { %><div class="alert err">That amount is not a number. Leave it blank to use the plan price.</div><% } %>
 
-<% if (status === 'guest') { %>
-  <p class="muted" style="max-width:78ch">
-    These people have registered, but their <strong>fee has not been received</strong>. An online payment makes them
-    members by itself. If the fee came as cash, UPI, bank transfer or cheque, press <strong>Record payment</strong>.
-  </p>
+<% if (!list.count.all) { %><div class="ld-empty"><%= { guest: 'No pending registrations.', volunteers: 'No volunteer registrations yet.' }[view] || 'Nobody has registered yet.' %></div><% } else { %>
+<% if (tiles.length) { %><nav class="ld-tiles mb-tiles" id="mbTiles" aria-label="Show"><% tiles.forEach(function (t) { %><a class="ld-tile" style="--c:<%= t[2] %>" href="<%= link({ show: t[0] }) %>"<%- t[0] === show ? ' aria-current="true"' : '' %>><span class="sq"><%- include('../partials/icon', { name: t[3] }) %></span><span><b><%= n(list.count[t[0]]) %></b><small><%= t[1] %></small></span></a><% }) %></nav><% } %>
+
+<div class="mb-box">
+<form class="mb-ask" id="mbAsk" method="get" action="<%= base %>" role="search">
+  <% if (view === 'guest') { %><input type="hidden" name="status" value="guest"><% } else if (show !== 'all') { %><input type="hidden" name="<%= key %>" value="<%= show %>"><% } %>
+  <div class="mb-find"><%- include('../partials/icon', { name: 'search' }) %><input type="search" name="q" id="mbFind" value="<%= q %>" maxlength="80" placeholder="Name, mobile, email, Member ID or district" aria-label="Search" autocomplete="off"></div>
+  <select name="sort" aria-label="Order" data-now><% [['new', 'Newest first'], ['old', 'Oldest first'], ['name', 'Name A to Z']].forEach(function (o) { %><option value="<%= o[0] %>"<%= o[0] === sort ? ' selected' : '' %>><%= o[1] %></option><% }) %></select>
+  <div class="mb-view" id="mbLook" role="group" aria-label="How to show the people"><% [['list', 'List', 'list'], ['cards', 'Cards', 'grid']].forEach(function (o) { %><a href="<%= link({ look: o[0], page: list.page > 1 && list.page }) %>"<%- o[0] === look ? ' aria-current="true"' : '' %>><%- include('../partials/icon', { name: o[2] }) %><%= o[1] %></a><% }) %></div>
+</form>
+
+<div id="mbOut">
+<div class="mb-bar"><% if (chips.length) { %><div class="ld-chips"><% chips.forEach(function (c) { %><a href="<%= link({ [key]: c[0] === show ? 'all' : c[0] }) %>"<%- c[0] === show ? ' class="on" aria-current="true"' : '' %>><%= c[1] %> <b><%= n(list.count[c[0]]) %></b></a><% }) %></div><% } %>
+  <p role="status"><% if (list.total) { %>Showing <b><%= n(list.from) %> to <%= n(list.to) %></b> of <b><%= n(list.total) %></b><% } %><% if (asked) { %> <a href="<%= view === 'guest' ? base + '?status=guest' : base %>">Clear</a><% } %></p></div>
+
+<% if (!list.total) { %><div class="ld-empty mb-none">Nobody fits this choice.</div><% } else if (look === 'list') { %>
+<div class="mb-cols" aria-hidden="true"><span>Name</span><span>Contact</span><span>Type and place</span><span>Membership</span><span></span></div>
+<ul class="mb-list rows"><% list.people.forEach(function (p) { var t = tell(p), u = t.u, who = t.who; %>
+<li class="mb" style="--c:<%= t.c %>">
+  <div class="who"><span class="mb-pic" aria-hidden="true"<% if (p.photo) { %> style="background-image:url('<%= p.photo %>')"<% } %>><%= p.photo ? '' : who.name.charAt(0).toUpperCase() %></span>
+    <div><h2 title="<%= who.name %>"><% if (t.A) { %><a href="<%= t.A %>"><%= who.name %></a><% } else { %><%= who.name %><% } %></h2>
+    <% if (u && u.memberId) { %><small class="id"><%= u.memberId %></small><% } else { %><small>Since <%= onDay(who.createdAt) %></small><% } %></div></div>
+  <div class="mb-to"><a href="<%= t.tel %>"><%= who.phone %></a><a href="mailto:<%= who.email %>" title="<%= who.email %>"><%= who.email %></a></div>
+  <div class="kind"><div class="mb-tags"><% if (u && !p.is.unpaid) { %><span class="pill mem">Member</span><% } %><% if (t.f) { %><span class="pill vol">Volunteer</span><% } %><% if (p.is.unpaid && !t.f) { %><span class="pill mem">New account</span><% } %></div><% if (t.place) { %><small title="<%= t.place %>"><%= t.place %></small><% } %></div>
+  <div class="fee"><span class="pill <%= t.state[0] %>"><%= t.state[1] %></span><% if (t.plan) { %> <span class="muted"><%= t.plan %></span><% } %><small><%= t.plan ? (p.is.over ? 'Ended ' : 'Till ') + t.till : u ? 'No fee received' : t.f.interests || 'Volunteer only' %></small></div>
+  <div class="mb-do"><%- include('../partials/person-act', { p: p, t: t }) %><%- include('../partials/person-menu', { p: p, dots: true }) %></div>
+</li><% }) %></ul>
 <% } else { %>
-  <p class="muted" style="max-width:78ch">
-    Fee received, Member ID assigned. <strong>Access</strong> is a separate thing from membership:
-    deactivating an account blocks sign-in immediately, even for someone already logged in, and
-    paying again does not undo it.
-  </p>
-  <% if (members.some(function (u) { return !lastPayment[u.id]; })) { %>
-    <p class="muted" style="max-width:78ch">
-      <span class="pill info">No receipt</span> means the fee was received — that is what made them
-      a member — but it was recorded before this portal kept receipt rows, so there is no numbered
-      receipt to print. Recording a renewal for them creates one from that point on.
-    </p>
-  <% } %>
+<ul class="mb-list tiles"><% list.people.forEach(function (p) { var t = tell(p), u = t.u, who = t.who; %>
+<li class="mb" style="--c:<%= t.c %>">
+  <div class="band"><span class="pill <%= t.state[0] %>"><%= t.state[1] %></span></div>
+  <span class="mb-pic" aria-hidden="true"<% if (p.photo) { %> style="background-image:url('<%= p.photo %>')"<% } %>><%= p.photo ? '' : who.name.charAt(0).toUpperCase() %></span>
+  <div class="body"><h2 title="<%= who.name %>"><% if (t.A) { %><a href="<%= t.A %>"><%= who.name %></a><% } else { %><%= who.name %><% } %></h2>
+    <% if (u && u.memberId) { %><small class="id"><%= u.memberId %></small><% } else { %><small>Since <%= onDay(who.createdAt) %></small><% } %>
+    <div class="mb-tags"><% if (u && !p.is.unpaid) { %><span class="pill mem">Member</span><% } %><% if (t.f) { %><span class="pill vol">Volunteer</span><% } %><% if (p.is.unpaid && !t.f) { %><span class="pill mem">New account</span><% } %></div>
+    <div class="mb-to"><a href="<%= t.tel %>"><%- include('../partials/icon', { name: 'phone' }) %><span><%= who.phone %></span></a><a href="mailto:<%= who.email %>" title="<%= who.email %>"><%- include('../partials/icon', { name: 'letter' }) %><span><%= who.email %></span></a></div>
+    <dl><% if (t.plan) { %><div><dt>Plan</dt><dd><%= t.plan %></dd></div><div><dt><%= p.is.over ? 'Ended on' : 'Valid till' %></dt><dd><%= t.till %></dd></div>
+      <div><dt>Last fee</dt><dd><%= p.paid ? '₹' + (p.paid.amount / 100).toLocaleString('en-IN') : 'None' %></dd></div><div><dt>Certificates</dt><dd><%= p.certs ? p.certs + ' given' : 'None' %></dd></div><% } %>
+      <% if (!u && t.f.interests) { %><div class="full"><dt>Wants to help with</dt><dd><%= t.f.interests %></dd></div><% } %>
+      <div class="full"><dt>Place</dt><dd><%= t.place || 'Not given' %></dd></div></dl></div>
+  <div class="mb-do"><%- include('../partials/person-act', { p: p, t: t }) %><%- include('../partials/person-menu', { p: p, dots: false }) %></div>
+</li><% }) %></ul>
 <% } %>
 
-<div class="card" style="padding:0;overflow-x:auto">
-<table class="mem-tbl" data-face="0">
-<% if (status === 'guest') { %>
-  <%#
-    No Access column. It held a green "Active" pill on every row — no
-    information, and a second green pill beside the green "Paid" one — and a red
-    "Deactivated" pill on the rare row that mattered. That one case is now a pill
-    beside the person's name, where it belongs: being locked out is a fact about
-    the person, not a column you scan. It also gave a whole column's width back
-    to the actions, which needed it.
-  %>
-  <tr><th>Name / contact</th><th>Registered</th><th>Fee</th><th>Action</th></tr>
-<% } else { %>
-  <tr><th>Name / contact</th><th>Member ID</th><th>Plan / valid till</th><th>Fee</th><th>Certificates</th><th>Action</th></tr>
+<% if (list.total) { %><div class="mb-foot">
+  <form method="get" action="<%= base %>"><% if (view === 'guest') { %><input type="hidden" name="status" value="guest"><% } else if (show !== 'all') { %><input type="hidden" name="<%= key %>" value="<%= show %>"><% } %><input type="hidden" name="q" value="<%= q %>">
+    <label for="mbPer">Show</label><select name="per" id="mbPer" data-now><% pers.forEach(function (x) { %><option<%= x === per ? ' selected' : '' %>><%= x %></option><% }) %></select><label for="mbPer">people on a page</label></form>
+  <% if (list.pages > 1) { %><nav class="mb-pages" aria-label="Pages">
+    <% if (list.page > 1) { %><a class="to" rel="prev" href="<%= link({ page: list.page - 1 }) %>">Previous</a><% } %>
+    <% nums.forEach(function (x) { if (!x) { %><span aria-hidden="true">…</span><% } else { %><a href="<%= link({ page: x }) %>" aria-label="Page <%= x %>"<%- x === list.page ? ' aria-current="page"' : '' %>><%= n(x) %></a><% } }) %>
+    <% if (list.page < list.pages) { %><a class="to" rel="next" href="<%= link({ page: list.page + 1 }) %>">Next</a><% } %></nav><% } %>
+</div><% } %>
+</div></div>
 <% } %>
-
-<% if (!members.length) { %>
-  <tr><td colspan="6" class="muted"><%= status === 'guest' ? 'No pending registrations.' : 'No active members yet.' %></td></tr>
-<% } %>
-
-<% members.forEach(u => { %>
-<% var blocked = blockedIds.indexOf(u.id) !== -1;
-   var paid = lastPayment[u.id];
-   var self = u.id === session.userId; %>
-<tr>
-  <td class="mem-who">
-    <b><a href="/portal/admin/members/<%= u.id %>"><%= u.name %></a><%
-      if (blocked) { %> <span class="pill warn">Deactivated</span><% } %></b>
-    <span><%= u.email %> · <%= u.phone %></span>
-  </td>
-
-  <% if (status === 'guest') { %>
-    <td class="mem-plan"><%= d(u.createdAt) %></td>
-  <% } else { %>
-    <td class="mem-id"><%= u.memberId || '—' %></td>
-    <td class="mem-plan">
-      <% if (u.membership && u.membership.plan) { %>
-        <%= plans[u.membership.plan] ? plans[u.membership.plan].name : u.membership.plan %><br>
-        <span class="muted"><%= d(u.membership.validTill) %></span>
-        <% if (!u.membershipValid) { %><br><span class="pill warn">Expired</span><% } %>
-      <% } else { %>—<% } %>
-    </td>
-  <% } %>
-
-  <%#
-    THREE states, not two.
-
-    This cell used to be a boolean: a MembershipPayment row meant Paid, no row
-    meant Unpaid. On the Active tab that produced a flat contradiction — a member
-    with a Member ID and cover running to 2027, sitting on a tab whose own
-    description says "fee received", labelled Unpaid in red.
-
-    The cause is not a logic error, it is history: MembershipPayment was added
-    later, so anyone activated before it exists has the membership fields on
-    their User row and no receipt row to go with them. The fee WAS received —
-    that is what made them active — there is simply no receipt on file for it.
-
-    So: Paid (we have the receipt), No receipt (active, but nothing to print),
-    Unpaid (guest — the fee genuinely has not arrived). Being on the Active tab
-    means Unpaid is never a truthful answer, and it is no longer reachable there.
-  %>
-  <td class="mem-fee">
-    <% if (paid) { %>
-      <span class="pill ok">Paid</span><br>
-      <span class="muted" style="font-size:.74rem">₹<%= (paid.amount/100).toLocaleString('en-IN') %> · <%= paid.mode %></span>
-    <% } else if (status === 'active') { %>
-      <%# The pill alone. The first version spelled out "activated before receipts
-          were recorded" in the cell, which wrapped to six lines and made the row
-          twice as tall as the others. It is explained once above the table
-          instead — a table cell is not the place for a sentence. %>
-      <span class="pill info" title="Active, but no receipt row exists to print">No receipt</span>
-    <% } else { %>
-      <span class="pill warn">Unpaid</span>
-    <% } %>
-  </td>
-
-  <% if (status === 'active') { %>
-    <td>
-      <% if (certCount[u.id]) { %>
-        <a href="/portal/admin/members/<%= u.id %>"><%= certCount[u.id] %> issued</a>
-      <% } else { %><span class="muted" style="font-size:.78rem">—</span><% } %>
-    </td>
-  <% } %>
-
-  <%#
-    Only the exception gets a pill. Every row used to carry a green "Active"
-    badge that said nothing — the rows are all active, that is what the tab is —
-    while sitting immediately beside a green "Paid" badge, so the two read as one
-    repeated smear of green and neither got noticed. A deactivated account is the
-    thing worth spotting from across the table, so it is the only thing marked.
-  %>
-
-  <td>
-    <%#
-      "View" used to be the first button here. It is gone: the person's name in
-      the first column is already a link to exactly the same page, so the button
-      was a second copy of the row's most obvious affordance, taking the primary
-      slot and pushing the actual documents onto a second line.
-    %>
-    <div class="mem-acts">
-      <% if (status === 'active') { %>
-        <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= u.id %>/idcard.pdf" data-doc="ID card of <%= u.name %>" target="_blank" rel="noopener">ID card</a>
-        <% if (paid) { %>
-          <a class="btn btn-ghost btn-sm" href="/portal/admin/members/<%= u.id %>/receipt.pdf" data-doc="Membership receipt of <%= u.name %>" target="_blank" rel="noopener">Receipt</a>
-        <% } %>
-        <button class="btn btn-ghost btn-sm" type="button" data-pay="<%= u.id %>" data-name="<%= u.name %>">Renew</button>
-      <% } else { %>
-        <button class="btn btn-purple btn-sm" type="button" data-pay="<%= u.id %>" data-name="<%= u.name %>" data-new="1">Record payment</button>
-      <% } %>
-    </div>
-    <%#
-      The certificate dropdown used to live here, on every row. Two problems.
-      It made every action cell two rows taller whether or not anybody was
-      issuing anything, and it was a second copy of a screen that already exists:
-      Certificates -> Generate is precisely this list of people with a
-      one-click issue per row, and it also greys out certificates somebody
-      already holds, which this inline version could not.
-      One place to issue a certificate. It is that page.
-    %>
-
-    <%#
-      Rare, so on its own quiet line.
-    %>
-    <div class="mem-minor">
-    <% if (!self) { %>
-      <form method="post" action="/portal/admin/members/<%= u.id %>/access"
-            data-ask="<%= blocked ? 'Reactivate' : 'Deactivate' %> <%= u.name %>?<%= blocked ? '' : ' They will be signed out immediately.' %>" onsubmit="return confirm(this.dataset.ask)">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" name="action" value="<%= blocked ? 'unblock' : 'block' %>">
-        <button class="lnk <%= blocked ? '' : 'lnk-danger' %>" type="submit"><%= blocked ? 'Reactivate' : 'Deactivate' %></button>
-      </form>
-    <% } else { %>
-      <span class="muted" style="font-size:.78rem">this is you</span>
-    <% } %>
-    </div>
-  </td>
-</tr>
-<% }) %>
-</table>
-</div>
 </div>
 <%- include('../partials/pay-popup') %>
+<script>
+(function () {
+  var ask = document.getElementById('mbAsk'); if (!ask) return;
+  var find = document.getElementById('mbFind'), out = document.getElementById('mbOut'), last = find.value.trim(), wait, turn = 0;
+  document.addEventListener('change', function (e) { if (e.target.matches('[data-now]')) e.target.form.submit(); });
+  /* The list follows the typing: the server is asked for the new page, and only the list is replaced. */
+  function look() {
+    var words = find.value.trim(), mine = ++turn, to; if (words === last) return; last = words;
+    to = ask.getAttribute('action') + '?' + new URLSearchParams(new FormData(ask)); out.setAttribute('aria-busy', 'true');
+    fetch(to, { credentials: 'same-origin' }).then(function (r) { if (!r.ok || r.redirected) throw 0; return r.text(); }).then(function (html) {
+      if (mine !== turn) return;
+      var page = new DOMParser().parseFromString(html, 'text/html');
+      ['mbTiles', 'mbLook', 'mbOut'].forEach(function (id) { var a = document.getElementById(id), b = page.getElementById(id); if (a && b) a.innerHTML = b.innerHTML; });
+      out.removeAttribute('aria-busy'); history.replaceState(null, '', to);
+    }).catch(function () { if (mine === turn) ask.submit(); });
+  }
+  find.addEventListener('input', function () { clearTimeout(wait); wait = setTimeout(look, 350); });
+  ask.addEventListener('submit', function (e) { e.preventDefault(); clearTimeout(wait); look(); });
+  /* One More menu at a time; a click elsewhere or Escape closes it. It opens upwards when there is no room below. */
+  function shut(but) { document.querySelectorAll('.mb-more[open]').forEach(function (d) { if (d !== but) d.open = false; }); }
+  document.addEventListener('toggle', function (e) {
+    var d = e.target; if (!d.matches || !d.matches('.mb-more') || !d.open) return;
+    d.classList.remove('up'); var r = d.lastElementChild.getBoundingClientRect(), top = d.getBoundingClientRect().top;
+    if (r.bottom > innerHeight && top - r.height > 80) d.classList.add('up');
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-form]'), pop = e.target.closest('dialog.vf');
+    shut(b ? null : e.target.closest('.mb-more'));
+    if (b) { if (pop) pop.close(); document.getElementById(b.dataset.form).showModal(); }
+    else if (pop && (e.target === pop || e.target.closest('[data-shut]'))) pop.close();
+  });
+  document.addEventListener('keydown', function (e) { var d = e.key === 'Escape' && document.querySelector('.mb-more[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
+})();
+</script>
 </body></html>

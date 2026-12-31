@@ -10,6 +10,9 @@ const PORT = process.env.PORT || 3000;
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.locals.onDay = require('./utils/pdf-kit').fmtDate;            // "26 Dec 2026", the same on screen as on paper
+app.locals.siteShell = require('./utils/site-shell').shell;   // the website's bar and footer, for the member pages
+app.locals.org = require('./config').org;
+app.locals.signPicture = () => { const p = require('./utils/brand').own('signature'); return p && '/uploads/' + encodeURIComponent(path.basename(p)); };   // null until uploaded
 app.locals.howTo = require('./utils/how-to');                 // the help on each admin page
 app.locals.navNumbers = require('./utils/admin-nav').navNumbers;
 app.locals.adminNav = require('./utils/admin-nav').adminNav;   // sidebar + dashboard cards
@@ -100,35 +103,16 @@ const { User, Donation, FormConfig, SiteContent, Volunteer, Enquiry, BoardMember
 const { qrDataUrl } = require('./utils/codes');
 const verify = require('./utils/verify');
 const { receiptPdf } = require('./utils/pdf');
+const { donateForm } = require('./utils/donate-form');
 async function donatePage(req, res, link) {
-  let extraFields = [];
-  try { const f = await FormConfig.findOne({ where: { formKey: 'donation' } }); extraFields = f ? f.fields : []; } catch (e) {}
-  // A link may carry ?amount= and ?category=, so that they arrive filled in. Both are validated: an out-of-range amount or
-  // an unknown category is simply ignored rather than trusted into the form.
-  const amt = parseInt(req.query.amount, 10);
-  const preset = {
-    amount: Number.isFinite(amt) && amt > 0 && amt <= 10000000 ? amt : '',
-    category: config.donationCategories.includes(req.query.category) ? req.query.category : ''
-  };
+  const form = await donateForm(req.query);
   if (link) {
-    if (link.amount) preset.amount = link.amount / 100;
-    if (link.category) preset.category = link.category;
+    if (link.amount) form.preset.amount = link.amount / 100;
+    if (link.category) { form.preset.category = link.category; form.categories = [link.category]; }
   }
-  // The bank details and programme photographs are the ones of the home page.
-  let home = {};
-  try { home = (await require('./cms').valuesForPage(SiteContent, 'index')).values; } catch (e) { console.error('Home page texts not read:', e.message); }
-  const photos = {};
-  for (const k of ['skilling', 'livelihoods', 'education', 'health', 'environment']) photos[k] = (home[`index.photo.${k}`] || {}).src;
   res.render('guest-donate', {
-    site: require('./utils/site-shell').shell(), photos,
-    bank: [1, 2, 3, 4].map(n => home[`index.dd.${n}`] || ''),
-    title: link ? link.title : 'Donate', link: link || null, extraFields, preset,
-    categories: link && link.category ? [link.category] : config.donationCategories,
-    payClosed: require('./utils/razorpay').closed(),
-    presets: config.donationPresets,
-    blurbs: config.donationCategoryBlurbs || {},
-    impact: config.donationImpact || {},
-    org: config.org,
+    ...form, site: require('./utils/site-shell').shell(),
+    title: link ? link.title : 'Donate', link: link || null,
     // Set when the server rejected a submission (see routes/payment.js), so the
     // donor comes back to a form that says what went wrong rather than a bare
     // 400 page.
@@ -497,7 +481,7 @@ app.get('/api/places', async (req, res) => {
   try {
     const rows = await require('./utils/places').all({ visible: true });
     res.set('Cache-Control', 'no-cache');
-    res.json({ ok: true, places: rows.map(p => ({ name: p.name, note: p.note || '', lat: p.lat, lon: p.lon, main: p.main })) });
+    res.json({ ok: true, places: rows.map(p => ({ name: p.name, note: p.note, lat: p.lat, lon: p.lon, main: p.main, state: p.state, district: p.district, address: p.address, phone: p.phone })) });
   } catch (e) { res.status(500).json({ ok: false, places: [] }); }
 });
 

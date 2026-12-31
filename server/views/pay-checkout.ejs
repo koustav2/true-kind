@@ -1,4 +1,4 @@
-<%- include('partials/head') %><%- include('partials/nav') %>
+<%- include('partials/member-open', { eyebrow: 'Payment', heading: 'Opening secure payment…' }) %>
 <%#
   Opens the Razorpay Checkout.js modal on top of this page — the donor/member
   never leaves the site. This page renders once (from POST /membership or
@@ -7,14 +7,12 @@
   gateway is unconfigured — that path redirects straight to /portal/pay/mock
   instead of ever reaching this view.
 %>
-<div class="auth-wrap"><div class="card" style="text-align:center">
+<div class="m-slim narrow"><div class="m-card m-mid">
 <% if (testMode) { %>
-  <p class="pill warn" style="display:inline-block;margin-bottom:10px">Test mode — no real money moves</p>
+  <p class="m-pill warn">Test mode — no real money moves</p>
 <% } %>
-<p class="eyebrow">Payment</p>
-<h2>Opening secure payment…</h2>
-<p class="muted">A Razorpay window should open in a moment. If it does not, use the button below.</p>
-<button class="btn btn-primary" id="pay-open" type="button">Pay ₹<%= (amount/100).toLocaleString('en-IN') %></button>
+<p>A Razorpay window should open in a moment. If it does not, use the button below.</p>
+<button class="btn don" id="pay-open" type="button">Pay ₹<%= (amount/100).toLocaleString('en-IN') %></button>
 
 <form method="post" action="/portal/pay/verify" id="verify-form" style="display:none">
   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -54,6 +52,8 @@
     handler: submitVerify,
     modal: {
       ondismiss: function () {
+        try { fetch('/portal/pay/cancelled', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ _csrf: form.elements._csrf.value, orderId: options.order_id }).toString() }).catch(function () {}); } catch (e) {}
         if (window.history.length > 1) history.back();
         else window.location = '/portal';
       }
@@ -70,4 +70,4 @@
   rzp.open();
 })();
 </script>
-</body></html>
+<%- include('partials/member-close') %>

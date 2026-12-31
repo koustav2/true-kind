@@ -1,0 +1,17 @@
+<%- include('../partials/auth-open') %>
+  <h1>Forgot your password?</h1>
+<% if (closed) { %>
+  <div class="alert err" role="alert">We cannot send emails at the moment. Please call <a href="tel:<%= org.phone.replace(/[^+\d]/g, '') %>"><%= org.phone %></a> or write to <a href="mailto:<%= org.email %>"><%= org.email %></a>, and we will give you a new password.</div>
+<% } else if (sent) { %>
+  <p role="status">If there is an account for <b><%= login %></b>, we have sent a link to its email address. Open it within one hour to choose a new password.</p>
+  <p style="margin-top:12px">No email? Look in the spam folder, or call us on <a href="tel:<%= org.phone.replace(/[^+\d]/g, '') %>"><%= org.phone %></a>.</p>
+<% } else { %>
+  <p>Enter your email or mobile number. We send a link to your email address.</p>
+  <% if (error) { %><div class="alert err" role="alert"><%= error %></div><% } %>
+  <form method="post" action="/portal/forgot" data-once novalidate><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="au-box"><label class="sr-only" for="au-email">Email or mobile number</label><%- include('../partials/icon', { name: 'letter' }) %><input id="au-email" placeholder="Email or mobile number" required data-need="Enter your email or mobile number." name="login" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" value="<%= login %>"></div>
+    <button class="au-go" type="submit">Send the link <%- include('../partials/icon', { name: 'arrow' }) %></button>
+  </form>
+<% } %>
+  <div class="au-more"><a href="/portal/signin"><%- include('../partials/icon', { name: 'user' }) %>Back to sign in</a></div>
+<%- include('../partials/auth-close') %>

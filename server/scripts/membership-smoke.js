@@ -143,7 +143,7 @@ const base = 'http://127.0.0.1:3995';
   check('the row has left the New memberships tab', !html.includes('Cash Payer'));
   html = await (await get('/portal/admin/members')).text();
   check('...and appears under Active members', html.includes('Cash Payer'));
-  check('...marked Paid', /Cash Payer[\s\S]{0,900}?pill ok">Paid/.test(html));
+  check('...marked Paid', /Cash Payer[\s\S]{0,2500}?pill ok">Paid/.test(html));
   check('...showing the Member ID', html.includes(cashUser.memberId));
 
   /* Card + receipt now work. */
@@ -202,6 +202,7 @@ const base = 'http://127.0.0.1:3995';
   await post('/portal/signup', {
     name: 'Online Payer', email: 'online@test.org', phone: '9000000002', password: 'secret1'
   }, 'online');
+  await require('./ready-member')('online@test.org');
   r = await post('/portal/pay/membership', { plan: 'annual' }, 'online');
   const mockUrl = r.headers.get('location') || '';
   check('membership checkout reaches the gateway', /\/portal\/pay\/mock\?/.test(mockUrl) &&
@@ -276,8 +277,8 @@ const base = 'http://127.0.0.1:3995';
   r = await get(`/portal/admin/members/${onlineUser.id}/certificate/${issue.id}.pdf`);
   check('a certificate cannot be fetched under the wrong member', r.status === 404, String(r.status));
 
-  html = await (await get('/portal/admin/members')).text();
-  check('the active-members table shows the certificate count', /2 issued/.test(html));
+  html = await (await get('/portal/admin/members?look=cards')).text();
+  check('the active-members table shows the certificate count', /2 given/.test(html));
 
   /* ---- member detail page --------------------------------------------- */
 
@@ -341,6 +342,7 @@ const base = 'http://127.0.0.1:3995';
   await post('/portal/signup', {
     name: 'Not Paid Yet', email: 'unpaid@test.org', phone: '9000000003', password: 'secret1'
   }, 'unpaid');
+  await require('./ready-member')('unpaid@test.org');
   html = await (await get('/portal/member', 'unpaid')).text();
   check('an unpaid member is told the fee has not arrived',
     html.includes('Membership fee not received yet'));

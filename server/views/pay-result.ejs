@@ -1,7 +1,9 @@
-<%- include('partials/head') %><%- include('partials/nav') %>
-<div class="auth-wrap"><div class="card" style="text-align:center">
-<h2 style="color:<%= ok ? 'var(--green)' : 'var(--red)' %>"><%= title %></h2>
-<p class="muted"><%= message %></p>
-<% if (ok && typeof cta !== 'undefined' && cta) { %><a class="btn btn-purple" href="<%= cta.href %>"><%= cta.label %></a><% } %>
-<% if (!ok) { %><a class="btn btn-ghost" href="/portal">Back</a><% } %>
-</div></div></body></html>
+<%- include('partials/member-open', { eyebrow: 'Payment', heading: title }) %>
+<div class="m-slim narrow"><div class="m-card m-mid">
+<svg class="i m-mark <%= ok ? 'ok' : 'bad' %>" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= ok ? 'M5 12.500l4.500 4.500L19 7.500' : 'M12 6v8M12 18v.01' %>"/></svg>
+<p><%= message %></p>
+<div class="m-do">
+<% if (ok && typeof cta !== 'undefined' && cta) { %><a class="btn" href="<%= cta.href %>"><%= cta.label %></a><% } %>
+<% if (!ok) { %><a class="btn o" href="/portal">Back</a><% } %>
+</div></div></div>
+<%- include('partials/member-close') %>

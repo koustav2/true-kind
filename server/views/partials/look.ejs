@@ -1,0 +1,99 @@
+<%# List or Cards, on every admin page that shows several of something. One switch
+    for the page, remembered on this computer for that page. Included by nav.ejs.
+
+    A new page needs nothing: any table in a card, and the lists and card grids
+    named in ROWS and TILES below, get the switch by themselves. Put class="no-look"
+    on one that should stay as it is. Members has its own (admin/members.ejs),
+    because the server makes its pages. %>
+<style>
+.look{display:inline-flex;margin-left:auto;padding:4px;border-radius:14px;background:var(--tint)}.look button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:11px;background:none;color:#4a2a78;font:600 1rem 'Work Sans',sans-serif;cursor:pointer}.look button:hover{background:#fff}.look button[aria-pressed=true]{background:var(--purple-deep);color:#fff}.look button:focus-visible{outline:3px solid var(--brand-blue);outline-offset:1px}.look .ico{width:18px;height:18px}
+.look-bar{display:flex;margin:0 0 14px}
+
+/* a table as cards: each row a card, the first cell its heading, the buttons at its foot */
+.card:has(table.tc):has(table.tc):not(#_){overflow:visible}.card:has(>table.tc):not(#_){border:0;box-shadow:none;background:none}.card div:has(>table.tc){overflow:visible!important}
+table.tc:not(#_),table.tc:not(#_) tbody{display:block;width:100%;background:none}table.tc:not(#_) tbody{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+table.tc:not(#_) tr{display:flex;flex-direction:column;padding:0 0 14px;border:1px solid var(--rule);border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(40,20,70,.06);overflow:hidden}table.tc:not(#_) tr:has(td):hover{background:#fff;border-color:#c9b3e2;box-shadow:0 14px 30px -18px rgba(74,42,120,.6)}table.tc:not(#_) tr:has(>th),table.tc:not(#_) tr[hidden]{display:none}
+table.tc:not(#_) td{display:block;position:static;min-height:0;max-width:none!important;padding:5px 18px;border:0;text-align:left!important;white-space:normal;overflow-wrap:anywhere}
+table.tc:not(#_) td[data-l]{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 12px;padding:5px 18px;align-items:baseline}table.tc:not(#_) td[data-l]::before{content:attr(data-l);position:static;grid-row:1/span 9;width:auto;color:var(--text-soft);font:400 .9rem/1.5 'Work Sans',sans-serif}table.tc:not(#_) td[data-l]>*{grid-column:2;justify-self:start;max-width:100%}
+table.tc:not(#_) td.t1{order:-1;display:block;position:relative;margin-bottom:8px;padding:16px 18px;background:linear-gradient(115deg,#f1e8fb,#eef4fd 70%,#f2f9ee);font-size:1.08rem;font-weight:600}table.tc:not(#_) td.t1::before{display:none}table.tc:not(#_) td.t1 small,table.tc:not(#_) td.t1 .muted{font-weight:400}
+table.tc:not(#_) td.t1[data-i]{padding-left:76px!important;min-height:44px}table.tc:not(#_) td.t1[data-i]::after{content:attr(data-i);position:absolute;left:18px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:46% 14px 14px 40%/52% 14px 14px 36%;background:var(--face);color:#fff;font-weight:600}
+table.tc:not(#_) td.tf{display:block;margin-top:auto;padding:12px 18px 2px}table.tc:not(#_) td.tf::before{display:none}table.tc:not(#_) td.none{display:none}table.tc:not(#_) tr:has(>td[colspan]){grid-column:1/-1}
+
+/* a list as cards */
+.lc:not(#_){display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));align-items:stretch}.ld-cols:has(.lc){grid-template-columns:minmax(0,1fr)!important}
+.lc:not(#_)>*{display:flex;flex-wrap:wrap;gap:10px;align-items:center;align-content:flex-start;margin:0;padding:18px;border:1px solid var(--rule);border-top:5px solid #7D4AB1;border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(40,20,70,.06)}.lc:not(#_)>*:nth-child(4n+2){border-top-color:#0276AC}.lc:not(#_)>*:nth-child(4n+3){border-top-color:#3b7a00}.lc:not(#_)>*:nth-child(4n){border-top-color:#c22437}
+.lc:not(#_)>*>div{flex:1 1 100%;min-width:0}.lc.ld-people:not(#_)>*{align-content:space-between}.lc.places:not(#_)>*>div{flex:1 1 calc(100% - 40px)}.lc.pg:not(#_)>*{padding:0}.lc.pg:not(#_) a{flex:1;min-height:92px;padding:16px 18px;border:0}.lc.pt:not(#_) .pt-logo{height:96px}.lc.tx-fix:not(#_)>*{padding:4px}.lc.tx-fix:not(#_) details{border:0;box-shadow:none}.ld-cols.links:has(.lc)>:has(.lc){order:-1}.ld-cols:has(.lc)>.ld-card{margin:0}
+
+/* a grid of cards as a list */
+.tl:not(#_){display:block;border:1px solid var(--rule);border-radius:16px;background:#fff;overflow:hidden}.tl:not(#_)>*{display:flex;flex-flow:row wrap;justify-content:flex-start;gap:10px 18px;align-items:center;min-height:0;margin:0;padding:12px 18px;border:0;border-radius:0;background:none;box-shadow:none}.tl:not(#_)>[hidden]{display:none}.tl:not(#_)>*+*{border-top:1px solid var(--rule)}.tl:not(#_)>:hover{background:#fbf9fe}
+.tl:not(#_) h3{margin:0;font-size:1.05rem;text-align:left}.tl:not(#_) p{margin:0;text-align:left}
+.tl.cert-grid:not(#_)>*>a:first-child,.tl.rec-designs:not(#_)>*>a:first-child{display:flex;gap:16px;align-items:center;flex:1 1 280px;min-width:0;margin:0}.tl.cert-grid:not(#_) img,.tl.rec-designs:not(#_) img{flex:none;width:84px;height:60px;object-fit:cover;object-position:top;border-radius:8px;margin:0}.tl.cert-grid:not(#_) .muted{flex:1 1 240px}.tl.cert-grid:not(#_) form{margin:0}.tl.rec-designs:not(#_)>*>a:first-child{flex:none}.tl.rec-designs:not(#_) .muted{flex:1 1 240px}.tl.rec-designs:not(#_) h3{flex:0 0 170px}
+.tl.media-grid:not(#_) .thumb{flex:none;width:84px;height:60px;aspect-ratio:auto;border-radius:8px;overflow:hidden}.tl.media-grid:not(#_) .cap{flex:1 1 240px;padding:0;min-width:0;text-align:left;overflow-wrap:anywhere;font-size:1rem}.tl.media-grid:not(#_) .media-act{padding:0;margin:0}
+/* cards with an edit form: a row with the picture, the name and Edit; the form opens under it */
+.tl-edit,.tl-name{display:none}.tl:not(#_) .tl-edit{display:inline-flex;order:2;margin-left:auto}.tl:not(#_) .tl-name{display:block;flex:1 1 200px;order:1;font-weight:600;color:var(--ink)}
+.tl:not(#_)>.edits:not(.open)>form:first-of-type>:not(.bm-head,.pr-head){display:none}.tl:not(#_)>.edits:not(.open)>form~*:not(.tl-edit,.tl-name),.tl.gl-grid:not(#_)>.edits:not(.open)>form{display:none}.tl:not(#_)>.edits>form{flex:1 1 300px;margin:0;padding:0}.tl:not(#_)>.edits.open{align-items:flex-start;background:#fbf9fe}.tl:not(#_)>.edits.open>form{flex:1 1 100%;order:3}.tl.gl-grid:not(#_)>.edits.open>form{padding:0 0 10px}
+.tl:not(#_) .bm-head,.tl:not(#_) .pr-head{margin:0}.tl:not(#_)>.edits:not(.open) :is(.bm-shot,.pr-shot){width:52px;height:52px;font-size:.8rem}.tl:not(#_) .gl-shot{flex:none;position:relative;width:84px;height:60px;aspect-ratio:auto;border-radius:8px;overflow:hidden}.tl:not(#_) .gl-shot img{width:100%;height:100%;object-fit:cover}
+.tl:not(#_)>.edits:not(.open):not(:has(.bm-head,.pr-head))>form{display:none}
+/* reports */
+.tl.rp:not(#_)>.rp-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 22px;padding:16px 18px;overflow:visible}.tl.rp:not(#_)>.rp-box[hidden]{display:none}.tl.rp:not(#_) .rp-bg{display:none}.tl.rp:not(#_) .rp-top{grid-column:1;grid-row:1}.tl.rp:not(#_) .rp-note{grid-column:1;grid-row:2;padding-left:54px}.tl.rp:not(#_) .rp-num{grid-column:2;grid-row:1;margin:0;text-align:right;font-size:1.5rem}.tl.rp:not(#_) .rp-num+p{grid-column:2;grid-row:2;align-self:start;text-align:right;font-size:.92rem}
+.tl.rp:not(#_)>.rp-box>.rp-end{grid-column:2;grid-row:1/span 2;margin:0;padding:0}.tl.rp:not(#_) .rp-form{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:end;padding:8px 0 0 54px}.tl.rp:not(#_) .rp-pick{margin:0;grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}.tl.rp:not(#_) .rp-pick>div{grid-column:auto}.tl.rp:not(#_) .rp-pick .rp-dates{grid-column:span 2}.tl.rp:not(#_) .rp-form .rp-end{margin:0;padding:0;flex-direction:column-reverse;align-items:flex-end}.tl.rp:not(#_) .rp-end small{padding:0}
+@media(max-width:520px){.look{width:100%}.look button{flex:1;justify-content:center}.tl.rp:not(#_) .rp-form{grid-template-columns:minmax(0,1fr);padding-left:0}.tl.rp:not(#_) .rp-note{padding-left:0}.tl.rp:not(#_) .rp-form .rp-end{flex-direction:row;align-items:center}}
+@media print{.look-bar,.look{display:none!important}}
+</style>
+<template id="lookBtns"><div class="look" role="group" aria-label="How to show this page"><button type="button" data-look="list"><%- include('icon', { name: 'list' }) %>List</button><button type="button" data-look="cards"><%- include('icon', { name: 'grid' }) %>Cards</button></div></template>
+<script>
+(function () {
+  var ROWS = '.ld-people,.mg-list,.of-list,.todo,.pg,.tx-fix', TILES = '.cert-grid,.bm-grid,.media-grid,.gl-grid,.pr-grid,.rec-designs,.rp', bar = null;
+  /* /members/12 and /members/13 are the same kind of page. */
+  var key = 'tkLook:' + location.pathname.replace(/\d+/g, '0').replace(/\/$/, ''), said = null;
+  try { said = localStorage.getItem(key); } catch (e) {}
+  function all(q) { return [].filter.call(document.querySelectorAll(q), function (e) { return !e.closest('.no-look,dialog,.side,.bell') && e.closest('.wrap'); }); }
+  function tables() {
+    return all('.card table').filter(function (t) {
+      return t.querySelector('tr>th') && [].some.call(t.rows, function (r) { return r.cells.length > 1 && r.cells[0].tagName === 'TD'; });
+    });
+  }
+  /* What each cell is: the heading, a labelled line, or the buttons. */
+  function mark(t) {
+    var heads = [].map.call(t.rows[0].cells, function (c) { return c.tagName === 'TH' ? c.textContent.trim() : ''; }), face = Number(t.dataset.face || 0);
+    [].forEach.call(t.rows, function (r) {
+      if (r.dataset.marked || r.cells.length < 2 || r.cells[0].tagName === 'TH') return; r.dataset.marked = 1;
+      [].forEach.call(r.cells, function (c, i) {
+        if (i === face) return c.classList.add('t1');
+        if (!c.children.length && !c.textContent.trim()) return c.classList.add('none');
+        if (c.querySelector('.btn,form,select') && i === r.cells.length - 1) return c.classList.add('tf');
+        if (heads[i]) c.dataset.l = heads[i];
+        /* One child of the label's grid, so text and tags stay together. */
+        if (c.childNodes.length > 1) { var s = document.createElement('span'); while (c.firstChild) s.appendChild(c.firstChild); c.appendChild(s); }
+      });
+    });
+  }
+  function edits(card) {
+    if (card.classList.contains('edits') || !card.querySelector('form [name=title],form [name=name]')) return;
+    var b = document.createElement('button'), f = card.querySelector('form [name=title],form [name=name]'), n;
+    card.classList.add('edits'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm tl-edit'; b.textContent = f.value ? 'Edit' : 'Add new'; b.setAttribute('aria-expanded', 'false'); if (f.value) b.setAttribute('aria-label', 'Edit ' + f.value);
+    b.onclick = function () { var on = card.classList.toggle('open'); b.textContent = on ? 'Close' : f.defaultValue ? 'Edit' : 'Add new'; b.removeAttribute('aria-label'); b.setAttribute('aria-expanded', on); };
+    if (!card.querySelector('.bm-head,.pr-head')) { n = document.createElement('span'); n.className = 'tl-name'; n.textContent = f.value || 'One more'; card.appendChild(n); }
+    card.appendChild(b);
+  }
+  window.TKLook = function () {
+    var ts = tables(), rows = all(ROWS).filter(function (e) { return e.children.length; }), tiles = all(TILES).filter(function (e) { return e.children.length; }), first;
+    if (!ts.length && !rows.length && !tiles.length) return;
+    /* As the page was made, until somebody chooses: tables and lists as a list, pictures and reports as cards. */
+    var look = said || (ts.length || rows.length ? 'list' : 'cards');
+    ts.forEach(function (t) { mark(t); t.classList.toggle('tc', look === 'cards'); });
+    rows.forEach(function (e) { if (e.querySelector('.pl-dot')) e.classList.add('places'); if (e.querySelector('.pt-logo')) e.classList.add('pt'); e.classList.toggle('lc', look === 'cards'); });
+    tiles.forEach(function (e) { [].forEach.call(e.children, edits); e.classList.toggle('tl', look === 'list' && (!!said || !ts.length && !rows.length)); });
+    if (!bar || !bar.isConnected) {
+      first = ts.concat(rows, tiles).sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; })[0];
+      var tools = document.querySelector('.list-tools'), at = first.closest('#live') || first.closest('.ld-cols,.pt-two,.grid') || first.closest('.card,.ld-card,.rp-sec') || first;
+      bar = document.getElementById('lookBtns').content.firstElementChild.cloneNode(true);
+      if (tools && !tools.closest('#live')) tools.appendChild(bar);
+      else { var line = document.createElement('div'); line.className = 'look-bar'; line.appendChild(bar); if (at.previousElementSibling && at.previousElementSibling.matches('h2.dash-h')) at = at.previousElementSibling; at.before(line); }
+      bar.addEventListener('click', function (e) { var b = e.target.closest('[data-look]'); if (!b) return; said = b.dataset.look; try { localStorage.setItem(key, said); } catch (x) {} window.TKLook(); });
+    }
+    bar.querySelectorAll('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === look)); });
+  };
+  document.addEventListener('DOMContentLoaded', window.TKLook);
+})();
+</script>

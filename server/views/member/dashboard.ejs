@@ -1,107 +1,113 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap">
-<p class="eyebrow">My profile</p><h1>Hello, <%= user.name %></h1>
+<%- include('../partials/member-open', { active: 'profile', eyebrow: 'My profile', heading: 'Hello, ' + user.name,
+  lead: 'Your membership, your receipts and your donations, all in one place.' }) %>
 
 <%# Notices posted by the Foundation. Pinned ones sort first. %>
-<% if (typeof notices !== 'undefined' && notices.length) { %>
-  <% notices.forEach(function(n){ %>
-    <div class="card" style="border-left:3px solid <%= n.pinned ? 'var(--clay)' : 'var(--purple)' %>">
-      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
-        <% if (n.pinned) { %><span class="pill warn">Important</span><% } else { %><span class="pill info">Notice</span><% } %>
-        <span class="muted" style="font-size:.76rem"><%= onDay(n.createdAt) %></span>
-      </div>
-      <h3 style="margin:0 0 6px;font-size:1.05rem"><%= n.title %></h3>
-      <p style="white-space:pre-wrap;margin:0;color:var(--text-soft);font-size:.92rem"><%= n.body %></p>
-    </div>
-  <% }) %>
-<% } %>
+<% (typeof notices !== 'undefined' ? notices : []).forEach(function (n) { %>
+  <article class="m-card m-note<%= n.pinned ? ' hot' : '' %>">
+    <p class="m-meta"><span class="m-pill <%= n.pinned ? 'warn' : 'info' %>"><%= n.pinned ? 'Important' : 'Notice' %></span> <%= onDay(n.createdAt) %></p>
+    <h3><%= n.title %></h3>
+    <p class="say-it"><%= n.body %></p>
+  </article>
+<% }) %>
 
+<%# Somebody who joined before we asked for these. A new account cannot get here without them. %>
+<% if (!whole && typeof viewAs === 'undefined') { %><article class="m-card m-note"><h3>Please complete your profile</h3><p class="say-it">We need your photo, address, state and district.</p><div class="m-do" style="margin-top:14px"><a class="btn s" href="/portal/member/profile">Complete my profile</a></div></article><% } %>
+
+<div class="m-top">
 <% if (!user.membershipValid) { %>
-  <div class="card" style="border-color:var(--brand-red)">
+  <div class="m-card m-due">
     <%# Two different reasons this panel appears, and they need different words.
         Telling a long-standing member whose cover merely lapsed to "become a
         member" reads as though their previous years never happened. %>
     <% if (payments.length) { %>
-      <h3 style="margin-top:0">Your membership has expired</h3>
-      <p class="muted">
+      <span class="m-pill warn">Expired</span>
+      <h2>Your membership has expired</h2>
+      <p>
         Your last payment was on <%= onDay((payments[0].paidAt || payments[0].createdAt)) %>,
         and cover ran to <%= payments[0].validTill ? onDay(payments[0].validTill) : '—' %>.
-        Renew below to carry on — your Member ID <span class="serial"><%= user.memberId %></span>
+        Renew below to carry on: your Member ID <b class="m-id"><%= user.memberId %></b>
         stays the same.
       </p>
     <% } else { %>
-      <h3 style="margin-top:0">Membership fee not received yet</h3>
-      <p class="muted">
-        Your account is registered, but the membership fee has not reached us — so you are not an
-        active member yet. Pay below and you get a Member ID and a card with a unique QR
+      <span class="m-pill warn">Not active yet</span>
+      <h2>Membership fee not received yet</h2>
+      <p>
+        Your account is registered, but the membership fee has not reached us, so you are not an
+        active member yet. Pay below and you get a Member ID and a card with its own QR
         code straight away.
       </p>
-      <p class="muted">
-        Already paid in cash, by bank transfer, UPI or cheque? There is nothing more for you to do —
+      <p>
+        Already paid in cash, by bank transfer, UPI or cheque? There is nothing more for you to do:
         we record it at our end and your account activates as soon as we have. If it has been a few
-        days, email <a href="mailto:info@truekindfoundation.org">info@truekindfoundation.org</a>
+        days, email <a href="mailto:<%= org.email %>"><%= org.email %></a>
         with the date and the reference.
       </p>
     <% } %>
-    <form method="post" action="/portal/pay/membership" class="grid g2" style="align-items:end"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (typeof viewAs === 'undefined') { %><form method="post" action="/portal/pay/membership" class="m-form m-pay"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <div>
-        <label>Plan</label>
-        <select name="plan">
-          <option value="annual">Annual — ₹<%= plans.annual.amount/100 %> (recommended)</option>
-          <option value="monthly">Monthly — ₹<%= plans.monthly.amount/100 %></option>
+        <label for="plan">Plan</label>
+        <select name="plan" id="plan">
+          <option value="annual">Annual: ₹<%= (plans.annual.amount/100).toLocaleString('en-IN') %> (recommended)</option>
+          <option value="monthly">Monthly: ₹<%= (plans.monthly.amount/100).toLocaleString('en-IN') %></option>
         </select>
       </div>
-      <div><button class="btn btn-primary" type="submit"><%= payments.length ? 'Renew now' : 'Pay & activate' %></button></div>
-    </form>
+      <button class="btn don" type="submit"><%= payments.length ? 'Renew now' : 'Pay & activate' %></button>
+    </form><% } %>
   </div>
 <% } else { %>
-  <div class="card">
-    <span class="pill ok">Active member</span>
-    <h3 style="margin-top:10px">Member ID <span class="serial"><%= user.memberId %></span></h3>
-    <p class="muted"><%= plans[user.membership.plan] ? plans[user.membership.plan].name : user.membership.plan %> plan · valid till <%= onDay(user.membership.validTill) %></p>
-    <a class="btn btn-purple btn-sm" href="/portal/member/card">View membership card</a>
-    <a class="btn btn-ghost btn-sm" href="/portal/member/card/pdf">Download PDF</a>
+  <div class="m-pass">
+    <div class="who"><% if (photo) { %><img src="<%= photo %>" alt=""><% } else { %><a href="/portal/member/profile">Add photo</a><% } %><div><span class="m-pill ok">Active member</span><b><%= user.name %></b></div></div>
+    <p class="lbl">Member ID</p>
+    <p class="big"><%= user.memberId %></p>
+    <dl><div><dt>Plan</dt><dd><%= plans[user.membership.plan] ? plans[user.membership.plan].name : user.membership.plan %></dd></div>
+      <div><dt>Valid till</dt><dd><%= onDay(user.membership.validTill) %></dd></div></dl>
+    <div class="m-do"><a class="btn w" href="/portal/member/card">View membership card</a>
+      <a class="btn line" href="/portal/member/card/pdf" data-doc="Membership card" target="_blank" rel="noopener">Card PDF</a></div>
+    <svg class="figs" viewBox="0 0 200 130" aria-hidden="true"><g fill="#8E5CC4" transform="translate(52 0) scale(1.083)"><circle cx="50" cy="22" r="19"/><path d="M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z"/></g><g fill="#0392D4" transform="translate(122 42) scale(.733)"><circle cx="50" cy="22" r="19"/><path d="M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z"/></g><g fill="#DF3548" transform="translate(112 73) scale(.475)"><circle cx="50" cy="22" r="19"/><path d="M50 50C28 66 14 92 12 120H88C86 92 72 66 50 50Z"/></g></svg>
   </div>
 <% } %>
+
+  <nav class="m-links" aria-label="Quick actions">
+    <h2>Quick actions</h2>
+    <% [['/portal/member/donate', '#C22437', 'M12 20.500S3.500 15.200 3.500 9.200A4.500 4.500 0 0112 7a4.500 4.500 0 018.500 2.200c0 6-8.500 11.300-8.500 11.300z', 'Add a donation', 'Choose a programme and an amount'],
+        ['/portal/member/donations', '#0276AC', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', 'Your donations & certificates', 'Every receipt and certificate'],
+        ['/portal/member/profile', '#6C3FA3', 'M12 12a4 4 0 100-8 4 4 0 000 8zM4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6', 'Edit profile', 'Photo, name, mobile, address and PAN'],
+        ['/portal/member/password', '#3b7a00', 'M5 11h14v9H5zM8 11V7.500a4 4 0 018 0V11', 'Change password', 'Keep your account safe']].filter(function (q) { return typeof viewAs === 'undefined' || !/donate|password/.test(q[0]); }).forEach(function (q) { %>
+      <a href="<%= q[0] %>" style="--c:<%= q[1] %>"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= q[2] %>"/></svg><span><b><%= q[3] %></b><%= q[4] %></span></a>
+    <% }) %>
+  </nav>
+</div>
 
 <% if (payments.length) { %>
-  <div class="card">
-    <h3 style="margin-top:0">Membership payments</h3>
-    <p class="muted" style="margin-top:-6px">
-      Every fee we have received from you, including any paid in cash or by transfer.
-    </p>
-    <div style="overflow-x:auto">
-    <table>
-    <tr><th>Receipt</th><th>Date</th><th>Plan</th><th>Amount</th><th>Paid by</th><th>Covers to</th><th></th></tr>
+  <div class="m-card">
+    <h2>Membership payments</h2>
+    <p class="m-sub">Every fee we have received from you, including any paid in cash or by transfer.</p>
+    <table class="m-table">
+    <thead><tr><th>Receipt</th><th>Date</th><th>Plan</th><th>Amount</th><th>Paid by</th><th>Covers to</th><th><span class="m-sr">Document</span></th></tr></thead><tbody>
     <% payments.forEach(p => { %>
       <tr>
-        <td class="serial"><%= p.receiptNo %></td>
-        <td><%= onDay((p.paidAt || p.createdAt)) %></td>
-        <td><%= plans[p.plan] ? plans[p.plan].name : (p.plan || '—') %></td>
-        <td>₹<%= (p.amount/100).toLocaleString('en-IN') %></td>
-        <td><%= p.mode === 'online' ? 'Online' : p.mode.charAt(0).toUpperCase() + p.mode.slice(1) %></td>
-        <td><%= p.validTill ? onDay(p.validTill) : '—' %></td>
-        <td><a class="btn btn-ghost btn-sm" href="/portal/member/membership-receipt/<%= p.id %>/pdf" data-doc="Membership receipt <%= p.receiptNo %>" target="_blank" rel="noopener">Receipt PDF</a></td>
+        <td data-l="Receipt" class="m-id"><%= p.receiptNo %></td>
+        <td data-l="Date"><%= onDay((p.paidAt || p.createdAt)) %></td>
+        <td data-l="Plan"><%= plans[p.plan] ? plans[p.plan].name : (p.plan || '—') %></td>
+        <td data-l="Amount"><b>₹<%= (p.amount/100).toLocaleString('en-IN') %></b></td>
+        <td data-l="Paid by"><%= p.mode === 'online' ? 'Online' : p.mode.charAt(0).toUpperCase() + p.mode.slice(1) %></td>
+        <td data-l="Covers to"><%= p.validTill ? onDay(p.validTill) : '—' %></td>
+        <td class="end-c"><a class="m-btn" href="/portal/member/membership-receipt/<%= p.id %>/pdf" data-doc="Membership receipt <%= p.receiptNo %>" target="_blank" rel="noopener">Receipt PDF</a></td>
       </tr>
     <% }) %>
-    </table>
-    </div>
+    </tbody></table>
   </div>
 <% } %>
 
-<div class="grid g2">
-  <div class="card">
-    <h3>Quick actions</h3>
-    <p><a class="btn btn-primary btn-sm" href="/portal/member/donate">Add a donation</a>
-       <a class="btn btn-ghost btn-sm" href="/portal/member/donations">Your donations &amp; certificates</a></p>
-  </div>
-  <div class="card">
-    <h3>Recent donations</h3>
-    <% if (!donations.length) { %><p class="muted">Nothing yet.</p><% } %>
+<div class="m-card">
+  <div class="m-head"><div><h2>Recent donations</h2><% if (gifts) { %><p class="m-sub">₹<%= (given/100).toLocaleString('en-IN') %> given in <%= gifts %> donation<%= gifts === 1 ? '' : 's' %>. Thank you.</p><% } %></div><% if (donations.length) { %><a href="/portal/member/donations">See all</a><% } %></div>
+  <% if (!donations.length) { %>
+    <p class="m-none">Your donations will be listed here. <a href="/portal/member/donate">Add your first one</a>.</p>
+  <% } else { %><ul class="m-list">
     <% donations.forEach(d => { %>
-      <p style="margin:6px 0">₹<%= (d.amount/100).toLocaleString('en-IN') %> — <%= d.category %>
-      <a class="muted" href="/portal/member/receipt/<%= d._id %>">receipt</a></p>
-    <% }) %>
-  </div>
+      <li><b>₹<%= (d.amount/100).toLocaleString('en-IN') %></b><span><%= d.category %><small><%= onDay(d.paidAt || d.createdAt) %></small></span>
+      <a class="m-btn" href="/portal/member/receipt/<%= d._id %>">View receipt</a></li>
+    <% }) %></ul>
+  <% } %>
 </div>
-</div></body></html>
+<%- include('../partials/member-close') %>

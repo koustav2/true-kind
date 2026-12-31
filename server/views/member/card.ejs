@@ -1,16 +1,18 @@
-<%- include('../partials/head') %><%- include('../partials/nav') %>
-<div class="wrap" style="max-width:640px">
-<p class="eyebrow">Membership card</p>
-<div class="card" style="overflow:hidden;padding:0">
-  <div style="background:linear-gradient(120deg,var(--purple-deep),var(--purple));color:#fff;padding:20px 26px">
-    <strong>True Kind Foundation</strong><br><span style="font-size:.72rem;letter-spacing:.2em">MEMBERSHIP CARD</span>
-  </div>
-  <div style="padding:26px">
-    <h2 style="margin-bottom:4px"><%= user.name %></h2>
-    <p class="serial" style="margin:0"><%= user.memberId %></p>
-    <p class="muted"><%= user.membership.plan %> · valid till <%= onDay(user.membership.validTill) %><br><%= user.email %> · <%= user.phone %></p>
-    <div class="codebox"><img src="<%= qr %>" alt="QR code"></div>
-    <p style="margin-top:18px"><a class="btn btn-primary btn-sm" href="/portal/member/card/pdf">Download PDF</a></p>
+<%- include('../partials/member-open', { active: 'profile', eyebrow: 'Membership card', heading: 'Your membership card',
+  lead: 'Show it on your phone, or download it to print. Anybody can scan the QR code to check that it is genuine.' }) %>
+<div class="m-cards">
+  <%- include('../partials/member-idcard') %>
+  <div class="m-card">
+    <span class="m-pill ok">Active member</span>
+    <h2><%= user.name %></h2>
+    <dl class="m-dl">
+      <div><dt>Member ID</dt><dd class="m-id"><%= user.memberId %></dd></div>
+      <div><dt>Plan</dt><dd><%= plans[user.membership.plan] ? plans[user.membership.plan].name : user.membership.plan %></dd></div>
+      <div><dt>Valid till</dt><dd><%= onDay(user.membership.validTill) %></dd></div>
+      <div><dt>Email</dt><dd><%= user.email %></dd></div>
+      <div><dt>Mobile</dt><dd><%= user.phone %></dd></div>
+    </dl>
+    <div class="m-do"><a class="btn" href="/portal/member/card/pdf" data-doc="Membership card" target="_blank" rel="noopener">Open card PDF</a><a class="btn o" href="/portal/member">Back to profile</a></div>
   </div>
 </div>
-</div></body></html>
+<%- include('../partials/member-close') %>
